@@ -7,10 +7,10 @@ namespace Axis75.Animals {
         public bool meshContacts=true;
         [Range(.1f,.85f)] public float stepFraction=.64f;
         [Range(5,48)] public float maxSlope=40;
-        public enum SupportState { Clear, Edge, Step, Slope, Obstacle }
+        public enum SupportState { Clear, Edge, Step, Slope, Obstacle, Busy }
         public SupportState GroundState{get;private set;}
         public bool Grounded{get;private set;}
-        public bool PawPlanted(int index)=>feet[index].planted;
+        public bool PawPlanted(int index)=>!Busy&&feet[index].planted;
         public Transform Paw(int index)=>bones[(index<2?28:37)+5*(index%2)];
         public float PawRadius=>Frame.paw*Unit;
         public float Withers=>Frame.h*Unit;
@@ -42,7 +42,7 @@ namespace Axis75.Animals {
             synchronized=false;ride=null;bias=drop=0;Grounded=false;
             for(int i=0;i<4;i++)feet[i]=default;
         }
-        void OnDisable(){ResetTerrain();}
+        void OnDisable(){CancelFall();ResetTerrain();}
         internal bool Probe(Vector3 origin,float distance,out RaycastHit best){
             int n=Physics.RaycastNonAlloc(origin,Vector3.down,supports,distance,terrain,QueryTriggerInteraction.Ignore);
             best=default;float min=float.PositiveInfinity;
@@ -66,6 +66,7 @@ namespace Axis75.Animals {
         }
         // Optional Y-up root driver. Motion is supplied in world metres, never in normalized rig units.
         public SupportState AdvanceOnGround(Vector3 delta,float dt){
+            if(Busy)return SupportState.Busy;
             float h=Withers;
             Vector3 start=transform.position;
             if(ride&&!ride.gameObject.activeInHierarchy)ride=null;

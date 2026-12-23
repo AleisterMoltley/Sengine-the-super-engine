@@ -53,7 +53,7 @@ namespace Axis75.Animals
         // Only the editor calls this after promoting the generated resources to persistent assets.
         public void RetainAssets(){ownedMesh=null;ownedMat=null;ownedTexture=null;}
         public void Configure(AnimalShape profile,Material template=null,bool lite=false){
-            ResetTerrain();
+            CancelFall();ResetTerrain();
             if(profile==null)throw new ArgumentNullException(nameof(profile));
             if(!template&&body)template=body.sharedMaterial;
             var shader=template?template.shader:Shader.Find("Standard");
@@ -112,9 +112,11 @@ namespace Axis75.Animals
         public bool advanceWithGait;
         public void RestartGait(){
             ReleaseGround();
-            cycle=clock=velocity=move=trot=run=sniff=0;
+            history=false;cycle=clock=velocity=move=trot=run=sniff=0;
         }
         public void Step(float dt){
+            if(!float.IsFinite(dt)||dt<0)return;
+            if(Busy){StepFall(dt);return;}
             dt=Max(0,dt);float k=1-Exp(-11*dt);
             float walk=TravelSpeed(AnimalGait.Walk),jog=TravelSpeed(AnimalGait.Trot),fast=TravelSpeed(AnimalGait.Gallop);
             velocity=Lerp(velocity,driveBySpeed?Max(0,speed):TravelSpeed(gait)*tempo,k);
@@ -133,6 +135,7 @@ namespace Axis75.Animals
         /// <summary>Pose at the normalized cycle phase. Can be used to bake Generic clips.</summary>
         public void Sample(AnimalGait action,float phase)=>Sample(action,phase,0);
         public void Sample(AnimalGait action,float phase,float dt){
+            if(Busy){StepFall(Max(0,dt));return;}
             float m=action==AnimalGait.Idle||action==AnimalGait.Sniff?0:1;
             Animate(Repeat(phase,1),Repeat(phase,1),m,action==AnimalGait.Trot||action==AnimalGait.Gallop?1:0,action==AnimalGait.Gallop?1:0,action==AnimalGait.Sniff?1:0,Max(0,dt));
         }
@@ -207,14 +210,17 @@ namespace Axis75.Animals
                 bones[k+3].rotation=Quaternion.FromToRotation(transform.up,normals[j])*transform.rotation*Quaternion.Euler(swings[j]*11,0,0);
                 if(rear)Rotate(k+4,-swings[j]*8,0,0);
             }
+            if(!Busy)RememberMotion(dt);
         }
-        void Solve(int k,Vector3 target,Vector3 pole){
+        void Solve(int k,Vector3 target,Vector3 pole,bool supportBend=false){
             var f=Frame;var p=f.p;
             Vector3 a=transform.InverseTransformPoint(bones[k].position)/f.unit,x=p[k+1]-p[k],y=p[k+2]-p[k+1];
             float l=x.magnitude,r=y.magnitude,d=Clamp((target-a).magnitude,Abs(l-r)+.0001f,l+r-.0001f);
             Vector3 axis=(target-a).normalized;
             float along=(d*d+l*l-r*r)/(2*d);
-            Vector3 mid=axis*along+Vector3.ProjectOnPlane(pole,axis).normalized*Sqrt(Max(0,l*l-along*along));
+            var bend=Vector3.ProjectOnPlane(pole,axis).normalized*Sqrt(Max(0,l*l-along*along));
+            if(supportBend)bend=SupportBend(k,a+axis*along,axis,bend);
+            Vector3 mid=axis*along+bend;
             bones[k].rotation=transform.rotation*Quaternion.FromToRotation(x,mid);
             bones[k+1].rotation=transform.rotation*Quaternion.FromToRotation(y,axis*d-mid);
         }

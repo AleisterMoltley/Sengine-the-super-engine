@@ -35,11 +35,13 @@ namespace Axis75.Animals {
             }
         }
         public void Finish(float dt){
-            if(!owner||!owner.isActiveAndEnabled||!owner.terrainIK||!owner.Grounded||!owner.meshContacts){
+            if(!owner||!owner.isActiveAndEnabled||(!owner.Busy&&(!owner.terrainIK||!owner.Grounded))||!owner.meshContacts){
                 contacts.Reset();return;
             }
             float size=owner.Withers;
-            field.Start(transform.position.y+size*1.1f,size*2.35f,Clamp(owner.PawRadius,.009f,.04f),Min(.001f,.0025f*size));
+            float high=owner.Busy?Max(owner.Joint(0).position.y,owner.Joint(3).position.y)+size*.85f:
+                transform.position.y+size*1.1f;
+            field.Start(high,size*2.8f,Clamp(owner.PawRadius,.009f,.04f),Min(.001f,.0025f*size));
             contacts.Begin();Resolve(owner.Body);
             if(groom)Resolve(groom.Renderer);
             contacts.Apply(0,dt,field.Adjust);

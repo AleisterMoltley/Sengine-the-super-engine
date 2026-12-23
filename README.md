@@ -1,12 +1,12 @@
 # Sengine - the super engine
 
-**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig over rough ground, slopes and stairs, switch to a physics-driven fall and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs with independent paw placement, and a playable range with 36 weapon profiles.
+**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig over rough ground, slopes and stairs, switch to a physics-driven fall and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs with independent paw placement and physics-driven falls, and a playable range with 36 weapon profiles.
 
 ![A character rising from the floor with the matching collision volumes shown alongside](docs/images/recovery.jpg)
 
 *Recovery from a supine pose. This frame from the motion study pairs the animated mesh with its collision volumes. The Unity scenes below let you control the same rig.*
 
-[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Dogs and cats](#walk-dogs-and-cats-on-terrain) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
+[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Dogs and cats](#walk-dogs-and-cats-on-terrain) · [Animal recovery](#recover-from-a-fall-on-four-legs) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
 
 ## Quick start
 
@@ -23,6 +23,7 @@ The project includes C# source, Unity meshes, materials, animation clips and pre
 |---|---|
 | [Terrain lab](Assets/Axis75Impact/Demo/TerrainLab.unity) | Compare uneven ground, uphill, downhill and both stair directions on each human rig. |
 | [Paw lab](Assets/Axis75Impact/Demo/PawLab.unity) | Switch between the dog and cat. Watch each animal walk, trot and gallop across all five courses. |
+| [Animal recovery lab](Assets/Axis75Impact/Demo/AnimalFallLab.unity) | Watch a dog or cat fall from a trot, roll onto its chest and push back to standing. Replay the landing from another angle. |
 | [Recovery lab](Assets/Axis75Impact/Demo/RecoveryLab.unity) | Compare the four starting poses on both bodies. |
 | [Impact lab](Assets/Axis75Impact/Demo/ImpactLab.unity) | Pick a body zone, then **Reaktion** for a local response or **Ragdoll** for a fall. Once settled, use **Wiederbeleben & aufstehen** to recover from the actual landing pose. |
 | [Character studio](Assets/Axis75/Studio/Axis75_Studio.unity) | Change proportions, gaze, facial expression, hair and fur. Switch to **Hund** or **Katze** to inspect quadruped gaits. |
@@ -165,9 +166,47 @@ public sealed class PawWalk : MonoBehaviour
 - **Paw placement** samples the pad, toes and both sides of each paw. Stance anchors use collider space. During a gait change, phase offsets converge while the paw swings. The spine follows the longitudinal grade and cross slope. Reach calculations use the current animal profile.
 - **Movement** uses a Y-up world and forward travel along local +Z. Select solid terrain layers and exclude characters. `stepFraction` limits step height as a fraction of withers height. `GroundState` reports a ledge, a high step, a slope limit or an obstruction. Call `ReleaseGround()` after teleporting.
 - **Your controller** can own root motion. Leave `advanceWithGait` off and supply the root position or call `AdvanceOnGround(delta, dt)` once per tick. When fully sampling manually, disable `automatic`, call `Sample(gait, phase, dt)` or `Step(dt)`, update the face and coat, then call `FinishPose()`. `PawPlanted(i)` and `Paw(i)` use front left, front right, rear left, rear right order.
-- **Scope** covers quadruped locomotion and contact for readable skin and coat meshes. Human ragdoll and recovery remain separate. The tests use the supplied dog and cat. Check step height, leg reach and fur clearance for custom breeds. Small animals may need smaller steps or a separate jump controller.
+- **Mesh contact** requires readable skin and coat meshes. The tests use the supplied dog and cat. Check step height, leg reach and fur clearance for custom breeds. Small animals may need smaller steps or a separate jump controller.
 
 [AnimalTerrain](Assets/Axis75/Animals/Runtime/AnimalTerrain.cs) · [PawGroundPass](Assets/Axis75/Animals/Runtime/PawGroundPass.cs) · [PawLab](Assets/Axis75Impact/Runtime/PawLab.cs)
+
+## Recover from a fall on four legs
+
+| Dog on a stairway | Cat on uneven ground |
+|---|---|
+| ![Dog bracing with the front paws on a stair tread](docs/images/dog-recovery.jpg) | ![Cat rolling from its side to place its paws under the chest](docs/images/cat-recovery.jpg) |
+
+Open [AnimalFallLab.unity](Assets/Axis75Impact/Demo/AnimalFallLab.unity) and press **Play**. Pick a species and one of the five courses. Use **Rotate L**, **Rotate R** and **Replay** to inspect the fall, then turn off **Auto cycle** to stay on that course. Physics can produce a different landing each time.
+
+For a game, use either animal prefab with a solid 3D floor collider. Use uniform scale, include the floor in **Terrain**, and enable collisions between the animal and floor layers. Attach the following as `AnimalFallExample.cs` and choose **Test fall** in its component menu during Play.
+
+```csharp
+using Axis75.Animals;
+using UnityEngine;
+
+[RequireComponent(typeof(AnimalRig))]
+public sealed class AnimalFallExample : MonoBehaviour
+{
+    [ContextMenu("Test fall")]
+    public void TestFall()
+    {
+        if (!Application.isPlaying) return;
+        var rig = GetComponent<AnimalRig>();
+        if (rig.Busy) return;
+        rig.terrainIK = rig.meshContacts = rig.autoGetUp = true;
+        rig.gait = AnimalGait.Idle;
+        rig.Collapse(transform.right * 0.8f, -transform.forward * 3f);
+    }
+}
+```
+
+- **Fall.** `Collapse(velocityChange, spin)` adds world-space velocity in m/s and angular velocity in rad/s to the current gait. Twenty rigid bodies and nineteen constrained joints drive the trunk, neck, head, legs and tail. The return value reports whether a fall started.
+- **Landing.** The pelvis and chest must settle before recovery. The rig estimates the resting side from the local ground normal, looks for four supporting paw targets and checks head and body clearance. Set `autoGetUp` to false for manual control. `TryGetUp()` returns false while the animal is moving too fast or the stance is blocked.
+- **Recovery.** The rig blends out of the landing pose, lifts the head, rotates the chest, braces the forelegs and extends the hind legs. Each paw follows a planned arc over the terrain. The cat uses a faster push. `restDelay` sets the pause before automatic recovery and `riseSpeed` scales the movement.
+- **Integration.** Observe `Fell`, `StartedRising` and `StoodUp`. Stop writing to the root while `Busy` is true or add your controller to `pauseOnFall`. During a fall, follow `Joint(0)` and `Joint(3)` with the camera. The gameplay root moves to the new stance when recovery begins. `CancelFall()` releases physics and resets the pose for a respawn. Manual drivers must keep calling `Step(dt)` and `FinishPose()`.
+- **Limits.** Physics drives the fall. The stand-up is procedural and assumes the selected footholds remain available during the rise. The reference courses use fixed surfaces, a 23.5% grade and 13.7 cm steps with 42 cm treads. Check contact and joint motion again for unusual proportions, moving terrain or larger drops.
+
+[AnimalRagdoll](Assets/Axis75/Animals/Runtime/AnimalRagdoll.cs) · [AnimalRise](Assets/Axis75/Animals/Runtime/AnimalRise.cs) · [Trial controller](Assets/Axis75Impact/Runtime/AnimalFallTrial.cs)
 
 ## Add a fall and recovery to your game
 
@@ -225,6 +264,15 @@ Run the quadruped checks in a separate editor process.
 ```
 
 Look for **PAWS PASS**. [PawChecks](Assets/Axis75Impact/Editor/PawChecks.cs) exercises both animals on all five courses at three gaits. It checks planted paw movement, skin and coat clearance, transitions through the three gaits, moving and rotating supports, and ledge detection.
+
+Run the animal fall checks in a separate editor process.
+
+```sh
+"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" \
+  -executeMethod Sengine.Editor.AnimalFallChecks.Run -logFile -
+```
+
+Look for **ANIMAL FALL PASS**. [AnimalFallChecks](Assets/Axis75Impact/Editor/AnimalFallChecks.cs) runs ten scenarios at both 50 and 120 physics steps per second. It checks joint connections, recovery events, hip movement, sampled skin and fur clearance, and the final four paw contacts. It also checks a blocked ceiling, manual recovery, cancellation and cleanup.
 
 ## License
 
