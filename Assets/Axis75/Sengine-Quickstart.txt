@@ -1,0 +1,21 @@
+Sengine - the super engine
+Unity 6  |  Built-in Render Pipeline  |  MIT
+
+Try the demo
+Open Assets/Axis75Impact/Demo/TerrainLab.unity and press Play.
+Choose a character and a course. Turn off Auto cycle to repeat one course.
+For dogs and cats, open PawLab.unity or AnimalJumpLab.unity in the same folder.
+For the training range, open Assets/Axis75Gameplay/Demo/Range.unity.
+
+Use the rigs in your game
+Keep all five Axis75 folders together under Assets. They share scripts and meshes.
+Drag Axis_Female_Impact or Axis_Male_Impact from Assets/Axis75Impact/Prefabs
+into a scene with a solid 3D ground collider. Keep uniform scale. Use Terrain
+Contacts on AxisImpactRig with Ground IK on AxisRig disabled. Set Environment
+to include your ground and obstacle layers. Your controller supplies movement.
+Find the dog and cat prefabs under Assets/Axis75/Studio.
+
+For setup examples, input bindings and tests, see the repository README.
+https://github.com/AleisterMoltley/Sengine-the-super-engine#quick-start
+
+Keep the license notice in Sengine-LICENSE.txt with redistributed copies.

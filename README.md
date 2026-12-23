@@ -2,6 +2,8 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Ten playable scenes are included under the [MIT license](LICENSE).
 
+**[Download Sengine v1.0.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.0.0/Sengine-v1.0.0-Unity6.unitypackage)** (`.unitypackage`, 73.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.0.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.0.0/Sengine-v1.0.0-Unity6.unitypackage.sha256)
+
 **30-second overview** · 1080p · 60 fps
 
 https://github.com/user-attachments/assets/8a64e568-836a-4f97-868d-60b299b98d9b
@@ -10,12 +12,20 @@ https://github.com/user-attachments/assets/8a64e568-836a-4f97-868d-60b299b98d9b
 
 ## Quick start
 
-1. Clone the repository or use **Code → Download ZIP** and extract it. The uncompressed Unity assets take about 805 MiB before Unity creates its cache.
-2. In Unity Hub select **Add → Add project from disk**. Pick the directory containing `Assets`, `Packages` and `ProjectSettings`. The tested editor version is **6000.3.21f1** with the **Built-in Render Pipeline**.
-3. In the Project window open [TerrainLab.unity](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**.
-4. Select **Female** or **Male** and a course. Each trial starts with a walk, accelerates to a run and triggers a physics fall. Watch where the hands, knees and feet land during recovery. Use **Rotate L**, **Rotate R** and **Replay** to inspect the same course. Switch off **Auto cycle** to keep the current selection.
+Tested with **Unity 6000.3.21f1** and the **Built-in Render Pipeline**. The assets take about 805 MiB before Unity creates its cache.
 
-The project includes C# source, Unity meshes, materials, animation clips and prefabs. It uses standard Unity modules. The existing `Axis75` folder names and namespaces preserve asset references and compatibility with earlier rigs. Some of the original demo controls are in German.
+### Import into your game
+
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.0.0/Sengine-v1.0.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` folders, back up your changes before importing.
+2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all five folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
+3. After compilation, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
+4. To use a character in your own scene, drag `Axis_Female_Impact` or `Axis_Male_Impact` from [the prefab folder](Assets/Axis75Impact/Prefabs) onto ground with a 3D collider. Follow the [movement example](#walk-on-terrain) to connect your controller. For other modules, start with [dogs and cats](#walk-dogs-and-cats-on-terrain) or [inventory and weapons](#gameplay).
+
+The package includes the C# source, meshes, materials, clips, prefabs, all ten demo scenes, editor checks and the MIT license. Find the [offline quick start](Assets/Axis75/Sengine-Quickstart.txt) under `Assets/Axis75`. Some demo controls are in German.
+
+### Open as a standalone project
+
+Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all five modules.
 
 ## Motion studies
 

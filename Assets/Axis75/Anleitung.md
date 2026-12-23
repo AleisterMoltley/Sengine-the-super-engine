@@ -4,12 +4,12 @@ Ein menschliches Basismodell mit einem gewichteten Mesh, einem Unity-Humanoid-Av
 
 ## Direkt ausprobieren
 
-1. Importiere `Axis75-Unity6.unitypackage` über **Assets → Import Package → Custom Package**. Lass alle Einträge unter `Assets/Axis75` ausgewählt. Bei einem vorhandenen Ordner gleichen Namens sichere zuerst deine Änderungen.
+1. Importiere das vollständige Sengine-Paket über **Assets → Import Package → Custom Package**. Lass alle fünf Ordner unter `Assets/Axis75*` ausgewählt. Sichere zuerst eigene Änderungen in diesen Ordnern.
 2. Die Materialien nutzen den Built-in-Standard-Shader. Für URP oder HDRP wähle nach der Kompilierung **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. Das Werkzeug ändert die Shader der mitgelieferten Materialien. Prüfe bei HDRP zusätzlich Lichtintensität und Belichtung der Szene.
 3. Öffne `Assets/Axis75/Demo/Axis75_Demo.unity` und drücke **Play**. Im Menü kannst du zwischen den sieben Bewegungen und der T-Pose wechseln, das Skelett einblenden, die Zeit verlangsamen und die Kamera drehen.
 4. Wähle **Freies Spiel** und gib dem Game-Fenster den Fokus. **WASD** bewegt die Figur relativ zur Kamera. **Umschalt links** lässt sie laufen, **Leertaste** springt, **C** senkt den Körper. Halte **E** zum Winken oder **Q** für den erhobenen Daumen.
 
-Die Demo unterstützt die klassische Eingabe und das neue Input System über die Unity-Compiler-Symbole. Das Laufzeitmodul liest selbst keine Tasten. Es braucht keinen externen Rigging- oder GLB-Importer. Die zusätzliche GLB-Datei ist für andere Werkzeuge gedacht.
+Die Demo unterstützt die klassische Eingabe und das neue Input System über die Unity-Compiler-Symbole. Das Laufzeitmodul liest selbst keine Tasten. Es braucht keinen externen Rigging- oder GLB-Importer. Die Unity-Assets sind direkt im Paket enthalten.
 
 ## Welches Prefab passt ins Spiel?
 
