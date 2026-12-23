@@ -1,5 +1,13 @@
 Sengine - the super engine
-Unity 6  |  Built-in Render Pipeline  |  MIT
+Unity 6  |  Built-in / URP / HDRP  |  MIT
+
+Choose the render pipeline
+The package ships with Built-in materials. In a configured URP or HDRP project,
+wait for compilation, then choose the following menu command once per import.
+Tools > Axis 75 > Materialien an Render Pipeline anpassen
+Use it again after changing the active pipeline. Keep SengineAnimal.mat in
+Resources for runtime animal creation. HDRP demo exposure is set during Play
+for the original scenes loaded individually. Use your own volumes in your game.
 
 Try the demo
 Open Assets/Axis75Impact/Demo/TerrainLab.unity and press Play.

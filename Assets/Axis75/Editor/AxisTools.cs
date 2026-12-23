@@ -11,23 +11,55 @@ namespace Axis75.Editor
         public static void AdaptMaterials()
         {
             var pipeline=GraphicsSettings.currentRenderPipeline;
-            string type=pipeline?pipeline.GetType().Name:"";
-            var shader=Shader.Find(!pipeline?"Standard":type.Contains("HDRender")?"HDRP/Lit":"Universal Render Pipeline/Lit");
-            if(!shader){Debug.LogError("AXIS 75: Kein kompatibler Lit-Shader gefunden.");return;}
-            string folder=Path.GetDirectoryName(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets("AxisTools t:MonoScript")
-                .First(g=>AssetDatabase.GUIDToAssetPath(g).EndsWith("/Axis75/Editor/AxisTools.cs"))));
-            folder=Path.GetDirectoryName(folder).Replace('\\','/');
-            foreach(string guid in AssetDatabase.FindAssets("t:Material",new[]{folder})){
-                var m=AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
-                if(!m || m.shader==shader)continue;
-                Color c=m.HasProperty("_BaseColor")?m.GetColor("_BaseColor"):m.HasProperty("_Color")?m.GetColor("_Color"):Color.white;
-                float gloss=m.HasProperty("_Smoothness")?m.GetFloat("_Smoothness"):m.HasProperty("_Glossiness")?m.GetFloat("_Glossiness"):.5f;
-                var tex=m.mainTexture;Undo.RecordObject(m,"AXIS 75 Material");m.shader=shader;m.mainTexture=tex;
-                m.SetColor(m.HasProperty("_BaseColor")?"_BaseColor":"_Color",c);
-                m.SetFloat(m.HasProperty("_Smoothness")?"_Smoothness":"_Glossiness",gloss);
+            string name=!pipeline?"Standard":pipeline.GetType().Name switch {
+                "HDRenderPipelineAsset"=>"HDRP/Lit",
+                "UniversalRenderPipelineAsset"=>"Universal Render Pipeline/Lit",
+                _=>throw new System.NotSupportedException("Unsupported pipeline: "+pipeline.name)
+            };
+            var shader=Shader.Find(name);
+            if(!shader)throw new System.InvalidOperationException("Missing shader: "+name);
+            // Restrict conversion to shipped assets, even if a game adds its own materials.
+            var index=AssetDatabase.GUIDToAssetPath("704fb7d085554b099197385f85d94c2a");
+            int converted=0;
+            foreach(string row in File.ReadLines(index)){
+                var path=AssetDatabase.GUIDToAssetPath(row.Split(' ')[0]);
+                var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+                if(!m){Debug.LogWarning("Missing Sengine material: "+row);continue;}
+                if(m.shader==shader)continue;
+                string old=m.shader.name;
+                if(old!="Standard"&&old!="HDRP/Lit"&&old!="Universal Render Pipeline/Lit"){
+                    Debug.LogWarning("Skipped custom shader on "+path);continue;
+                }
+                var color=m.color;
+                var texture=m.mainTexture;
+                var scale=m.mainTextureScale;
+                var offset=m.mainTextureOffset;
+                float gloss=m.GetFloat(old=="Standard"?"_Glossiness":"_Smoothness");
+                float metal=m.GetFloat("_Metallic");
+                var emission=m.GetColor(old=="HDRP/Lit"?"_EmissiveColor":"_EmissionColor");
+                Undo.RecordObject(m,"Convert Sengine material");
+                var defaults=new Material(shader);
+                m.shader=shader;
+                m.CopyPropertiesFromMaterial(defaults);
+                Object.DestroyImmediate(defaults);
+                m.color=color;
+                m.mainTexture=texture;
+                m.mainTextureScale=scale;
+                m.mainTextureOffset=offset;
+                m.SetFloat(name=="Standard"?"_Glossiness":"_Smoothness",gloss);
+                m.SetFloat("_Metallic",metal);
+                m.SetColor(name=="HDRP/Lit"?"_EmissiveColor":"_EmissionColor",emission);
+                if(name!="HDRP/Lit"&&emission.maxColorComponent>0)m.EnableKeyword("_EMISSION");
+                var editor=UnityEditor.Editor.CreateEditor(m) as MaterialEditor;
+                if(editor){
+                    editor.customShaderGUI?.ValidateMaterial(m);
+                    Object.DestroyImmediate(editor);
+                }
                 EditorUtility.SetDirty(m);
+                converted++;
             }
-            AssetDatabase.SaveAssets();Debug.Log("AXIS 75: "+shader.name);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Sengine: converted {converted} materials to {name}.");
         }
         [MenuItem("Tools/Axis 75/Gewähltes Rig für Retargeting vorbereiten")]
         public static void Prepare()

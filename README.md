@@ -2,7 +2,7 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Ten playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.0.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.0.0/Sengine-v1.0.0-Unity6.unitypackage)** (`.unitypackage`, 73.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.0.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.0.0/Sengine-v1.0.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.1.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.1.0/Sengine-v1.1.0-Unity6.unitypackage)** (`.unitypackage`, 73.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.1.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.1.0/Sengine-v1.1.0-Unity6.unitypackage.sha256)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -12,16 +12,40 @@ https://github.com/user-attachments/assets/8a64e568-836a-4f97-868d-60b299b98d9b
 
 ## Quick start
 
-Tested with **Unity 6000.3.21f1** and the **Built-in Render Pipeline**. The assets take about 805 MiB before Unity creates its cache.
+Tested with **Unity 6000.3.21f1** using **Built-in**, **URP 17.3.0** and **HDRP 17.3.0**. The assets take about 805 MiB before Unity creates its cache.
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.0.0/Sengine-v1.0.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` folders, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.1.0/Sengine-v1.1.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` folders, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all five folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
-3. After compilation, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
-4. To use a character in your own scene, drag `Axis_Female_Impact` or `Axis_Male_Impact` from [the prefab folder](Assets/Axis75Impact/Prefabs) onto ground with a 3D collider. Follow the [movement example](#walk-on-terrain) to connect your controller. For other modules, start with [dogs and cats](#walk-dogs-and-cats-on-terrain) or [inventory and weapons](#gameplay).
+3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
+4. Open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
+5. To use a character in your own scene, drag `Axis_Female_Impact` or `Axis_Male_Impact` from [the prefab folder](Assets/Axis75Impact/Prefabs) onto ground with a 3D collider. Follow the [movement example](#walk-on-terrain) to connect your controller. For other modules, start with [dogs and cats](#walk-dogs-and-cats-on-terrain) or [inventory and weapons](#gameplay).
 
 The package includes the C# source, meshes, materials, clips, prefabs, all ten demo scenes, editor checks and the MIT license. Find the [offline quick start](Assets/Axis75/Sengine-Quickstart.txt) under `Assets/Axis75`. Some demo controls are in German.
+
+### Render pipelines
+
+The same download works with all three pipelines. Start in a project configured for the pipeline you want. Installing Sengine leaves the renderer, quality levels and global volume settings under your control.
+
+| Active pipeline | Setup after import | Tested configuration |
+|---|---|---|
+| Built-in | Use the supplied Standard materials. | Unity 6000.3.21f1 |
+| URP | Assign a Universal Render Pipeline Asset with a Universal Renderer, then run the material command. | URP 17.3.0, Linear, Metal |
+| HDRP | Use a High Definition Render Pipeline Asset and Linear color space, then run the material command. | HDRP 17.3.0, Linear, Metal |
+
+Check **Project Settings → Graphics** and the active **Quality** level. A quality override takes precedence. Run **Tools → Axis 75 → Materialien an Render Pipeline anpassen** again after reimporting or switching the active pipeline. Back up local edits first. The [converter](Assets/Axis75/Editor/AxisTools.cs) updates the 47 [listed materials](Assets/Axis75/Editor/SengineMaterials.txt) in place. It preserves their base textures, tints, metallic values, smoothness and emission. Projectile trails use a separate unlit shader. Keep `SengineAnimal.mat` in `Resources` for animals created at runtime without a template.
+
+**HDRP lighting** — Open a supplied demo on its own and press **Play**. The [HDRP component](Assets/Axis75/HD/DemoExposure.cs) sets fixed exposure and directional lighting at runtime for the ten original scene paths. Renamed scenes, additive loads and your own levels use your lighting and exposure settings. The Scene view can look different before Play.
+
+For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS players. Both projects passed the [seven regression suites](#run-the-checks). Other graphics APIs, platforms and custom renderers have not been verified.
+
+| URP · macOS player | HDRP · macOS player |
+|---|---|
+| ![Terrain Lab in URP](docs/images/urp-TerrainLab.png) | ![Terrain Lab in HDRP](docs/images/hdrp-TerrainLab.png) |
+| ![Paw Lab in URP](docs/images/urp-PawLab.png) | ![Paw Lab in HDRP](docs/images/hdrp-PawLab.png) |
+
+*Captured during playback in each build. The two players ran independently, so stride timing differs.*
 
 ### Open as a standalone project
 

@@ -56,11 +56,12 @@ namespace Axis75.Animals
             CancelFall();ResetTerrain();
             if(profile==null)throw new ArgumentNullException(nameof(profile));
             if(!template&&body)template=body.sharedMaterial;
-            var shader=template?template.shader:Shader.Find("Standard");
-            if(!shader)throw new InvalidOperationException("Pass a Lit material compatible with the project's pipeline.");
+            // A serialized material keeps the selected Lit shader in stripped player builds.
+            if(!template)template=Resources.Load<Material>("SengineAnimal");
+            if(!template)throw new InvalidOperationException("Import SengineAnimal.mat or supply a Lit material.");
             var next=new AnimalFrame(profile);
             var generated=new AnimalMesh(next).Build(lite,out var palette);
-            var material=template?new Material(template):new Material(shader);
+            var material=new Material(template);
             material.name="Axis Coat";material.mainTexture=palette;material.color=Color.white;
             if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",.16f);
             if(material.HasProperty("_Smoothness"))material.SetFloat("_Smoothness",.16f);

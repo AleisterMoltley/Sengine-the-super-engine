@@ -5,7 +5,7 @@ Ein menschliches Basismodell mit einem gewichteten Mesh, einem Unity-Humanoid-Av
 ## Direkt ausprobieren
 
 1. Importiere das vollständige Sengine-Paket über **Assets → Import Package → Custom Package**. Lass alle fünf Ordner unter `Assets/Axis75*` ausgewählt. Sichere zuerst eigene Änderungen in diesen Ordnern.
-2. Die Materialien nutzen den Built-in-Standard-Shader. Für URP oder HDRP wähle nach der Kompilierung **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. Das Werkzeug ändert die Shader der mitgelieferten Materialien. Prüfe bei HDRP zusätzlich Lichtintensität und Belichtung der Szene.
+2. Die Materialien nutzen den Built-in-Standard-Shader. Für URP oder HDRP wähle nach der Kompilierung **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. Das Werkzeug ändert die Shader der mitgelieferten Materialien. Die HDRP-Demos verwenden im Einzelmodus eine eigene feste Belichtung. Stelle in eigenen Szenen Leuchten und Belichtung passend zu deinem Projekt ein.
 3. Öffne `Assets/Axis75/Demo/Axis75_Demo.unity` und drücke **Play**. Im Menü kannst du zwischen den sieben Bewegungen und der T-Pose wechseln, das Skelett einblenden, die Zeit verlangsamen und die Kamera drehen.
 4. Wähle **Freies Spiel** und gib dem Game-Fenster den Fokus. **WASD** bewegt die Figur relativ zur Kamera. **Umschalt links** lässt sie laufen, **Leertaste** springt, **C** senkt den Körper. Halte **E** zum Winken oder **Q** für den erhobenen Daumen.
 
@@ -78,6 +78,6 @@ Die 75 gewichteten Gelenke verteilen sich auf 55 Humanoid-Knochen und je Seite v
 
 Die GLB-Datei und die Unity-Clips enthalten **Idle, Walk, Run, Jump, Wave, ThumbsUp und Crouch**. Walk und Run laufen auf der Stelle. Wave, ThumbsUp und Crouch sind als wiederholbare Posen vorgesehen. Die Laufzeitsteuerung erzeugt die Übergänge. In der separaten Offline-Vorschau wechseln die Tasten 1 bis 8 die Pose. Leertaste pausiert. Mit der Maus lässt sich die Figur drehen und zoomen.
 
-Getestet mit Unity **6000.3.21f1**, Built-in Render Pipeline. Die automatisierten Tests prüfen unter anderem Mesh-Gewichte, Avatar, alle sieben Clip-Bindungen, Hand-IK, Bewegung, Sprung und die Übertragung auf eine zweite AXIS-Humanoid-Instanz. Die Vorschau rendert die GLB-Datei in WebGL. Es wurde kein fremdes Zielmodell und kein URP- oder HDRP-Spielerbuild geprüft.
+Getestet mit Unity **6000.3.21f1**, Built-in Render Pipeline. Die automatisierten Tests prüfen unter anderem Mesh-Gewichte, Avatar, alle sieben Clip-Bindungen, Hand-IK, Bewegung, Sprung und die Übertragung auf eine zweite AXIS-Humanoid-Instanz. Die Vorschau rendert die GLB-Datei in WebGL. Die zehn Demos wurden zusätzlich in macOS-Spielerbuilds mit URP und HDRP 17.3.0 geprüft. Fremde Zielmodelle wurden nicht getestet.
 
 Die Referenz zeigt bei etwa 14 bis 17 Sekunden ein Mesh und die Angabe „75 Joints“. Die Gelenkpositionen, Hierarchie, Gewichte, Bewegungen und der Quellcode wurden eigenständig entwickelt. Es wurden weder Charakterdaten noch Texturen, Audio oder Bewegungsdateien aus dem Video übernommen.
