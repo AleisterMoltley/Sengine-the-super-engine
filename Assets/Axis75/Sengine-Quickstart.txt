@@ -1,5 +1,7 @@
 Sengine - the super engine
-Unity 6  |  Built-in / URP / HDRP  |  MIT
+Unity 6  |  v1.2.0  |  MIT
+
+Wildlife uses the Built-in pipeline. URP and HDRP support covers Axis75 only.
 
 Choose the render pipeline
 The package ships with Built-in materials. In a configured URP or HDRP project,
@@ -14,6 +16,12 @@ Open Assets/Axis75Impact/Demo/TerrainLab.unity and press Play.
 Choose a character and a course. Turn off Auto cycle to repeat one course.
 For dogs and cats, open PawLab.unity or AnimalJumpLab.unity in the same folder.
 For the training range, open Assets/Axis75Gameplay/Demo/Range.unity.
+
+Explore the 12 wildlife species
+Open Assets/Wildlife/Wildlife.unity in a Built-in project and press Play.
+Choose a species, then select an action in the bottom row. Use Reset to return
+to ordinary movement. Drag prefabs from Assets/Wildlife/Models into a scene.
+Read Assets/Wildlife/Guide.md for action anchors and controller examples.
 
 Use the rigs in your game
 Keep all five Axis75 folders together under Assets. They share scripts and meshes.

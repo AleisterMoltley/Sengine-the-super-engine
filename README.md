@@ -1,8 +1,10 @@
 # Sengine - the super engine
 
-**Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Ten playable scenes are included under the [MIT license](LICENSE).
+**Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.1.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.1.0/Sengine-v1.1.0-Unity6.unitypackage)** (`.unitypackage`, 73.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.1.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.1.0/Sengine-v1.1.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.2.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-v1.2.0-Unity6.unitypackage)** (`.unitypackage`, 172.8 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.2.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-v1.2.0-Unity6.unitypackage.sha256)
+
+**New in v1.2.0** · [Watch the 12 wildlife rigs in motion](#wildlife) or open the [Wildlife demo](Assets/Wildlife/Wildlife.unity) in Unity. The complete package includes all 12 alongside the human, dog and cat rigs.
 
 **30-second overview** · 1080p · 60 fps
 
@@ -12,21 +14,21 @@ https://github.com/user-attachments/assets/8a64e568-836a-4f97-868d-60b299b98d9b
 
 ## Quick start
 
-Tested with **Unity 6000.3.21f1** using **Built-in**, **URP 17.3.0** and **HDRP 17.3.0**. The assets take about 805 MiB before Unity creates its cache.
+Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP support covers the ten Axis75 demos only. The assets take about 1.3 GiB before Unity creates its cache.
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.1.0/Sengine-v1.1.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` folders, back up your changes before importing.
-2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all five folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-v1.2.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
-4. Open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
+4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
 5. To use a character in your own scene, drag `Axis_Female_Impact` or `Axis_Male_Impact` from [the prefab folder](Assets/Axis75Impact/Prefabs) onto ground with a 3D collider. Follow the [movement example](#walk-on-terrain) to connect your controller. For other modules, start with [dogs and cats](#walk-dogs-and-cats-on-terrain) or [inventory and weapons](#gameplay).
 
-The package includes the C# source, meshes, materials, clips, prefabs, all ten demo scenes, editor checks and the MIT license. Find the [offline quick start](Assets/Axis75/Sengine-Quickstart.txt) under `Assets/Axis75`. Some demo controls are in German.
+The package includes the C# source, meshes, materials, clips, prefabs, all eleven demo scenes, editor checks and the MIT license. Find the [offline quick start](Assets/Axis75/Sengine-Quickstart.txt) under `Assets/Axis75`. Some demo controls are in German.
 
 ### Render pipelines
 
-The same download works with all three pipelines. Start in a project configured for the pipeline you want. Installing Sengine leaves the renderer, quality levels and global volume settings under your control.
+These pipeline instructions apply to Axis75. The material converter does not configure Wildlife. Start in a project configured for the pipeline you want. Installing Sengine leaves the renderer, quality levels and global volume settings under your control.
 
 | Active pipeline | Setup after import | Tested configuration |
 |---|---|---|
@@ -49,7 +51,46 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 
 ### Open as a standalone project
 
-Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all five modules.
+Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Wildlife
+
+[![Wildlife highlights from the Unity demo](docs/images/wildlife.gif)](docs/videos/wildlife.mp4)
+
+**[Watch the full reel on GitHub · 2:08](docs/videos/wildlife.mp4)** · [Original MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Habitat.mp4) · [Still gallery](docs/images/wildlife.jpg)
+
+The reel shows 32 examples with German captions. Use the chapter times below to find each animal.
+
+| Start | Animal | What to watch |
+|---|---|---|
+| 00:00 | Horse | Grazing, walking up a 24° slope, trotting on uneven ground and left-lead canter |
+| 00:16 | Red squirrel | Stairs, a high step, climbing a trunk and descending headfirst |
+| 00:32 | Gorilla | Facial motion, uphill knuckle walking and stair descent |
+| 00:44 | Olive baboon | Facial motion, steep descent, stair ascent and running over uneven ground |
+| 01:00 | Orangutan | Facial motion, stairs and alternating handholds overhead |
+| 01:12 | Herring gull | Takeoff, wingbeats and a gliding turn |
+| 01:20 | Scarlet macaw | Beak-assisted climbing and feather spread in flight |
+| 01:28 | Emperor penguin | Waddling, belly sliding, underwater strokes and porpoising |
+| 01:44 | Great white shark | Ascent from depth |
+| 01:48 | Minnow | C-shaped escape turn |
+| 01:52 | Orca | Diving, spyhopping, breaching and landing on its side |
+| 02:04 | Bottlenose dolphin | Porpoising |
+
+### Horse mane close-up
+
+[![Horse in motion with a synchronized close-up of the mane](docs/images/horse.gif)](docs/videos/horse.mp4)
+
+[Watch the synchronized views · 0:16](docs/videos/horse.mp4) · [Original MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Horse-Mane.mp4)
+
+The mane roots follow the deforming neck mesh. Compare the crest behind the ears with the movement of the free ends as the horse changes gait.
+
+### Try an animal in Unity
+
+Open `Assets/Wildlife/Wildlife.unity` and press **Play**. Pick a species in the top row, then choose an action in the bottom row. **Reset** returns to ordinary locomotion. Try the squirrel on a trunk or the orca at the waterline.
+
+For your own scene, drag a [prefab](Assets/Wildlife/Models) onto a surface with a 3D collider. Set **Environment** to the ground layers. Keep the scale uniform. Check `CanPlay` before calling `BeginMotion`. Each action takes a scene anchor, such as the trunk axis for climbing.
+
+These are procedural prototypes. The water surface is a visual effect. Muscle deformation, fur and feathers use simplified motion. See the [integration guide and anatomical references](Assets/Wildlife/Guide.md) for action anchors and limits.
 
 ## Motion studies
 
@@ -88,6 +129,7 @@ https://github.com/user-attachments/assets/bf824262-5531-4e86-8569-7870e213f370
 
 | Open this scene | Try this first |
 |---|---|
+| [Wildlife](Assets/Wildlife/Wildlife.unity) | Choose a species, course and action. Trigger an impact to test recovery. |
 | [Terrain lab](Assets/Axis75Impact/Demo/TerrainLab.unity) | Compare uneven ground, uphill, downhill and both stair directions on each human rig. |
 | [Paw lab](Assets/Axis75Impact/Demo/PawLab.unity) | Switch between the dog and cat. Watch each animal walk, trot and gallop across all five courses. |
 | [Step jump lab](Assets/Axis75Impact/Demo/AnimalJumpLab.unity) | Choose a profile, switch direction and watch three successive landings. Compare full and half speed with the standard or maximum coat. |
@@ -396,6 +438,10 @@ public sealed class RecoveryExample : MonoBehaviour
 Automatic recovery waits for the body to settle and checks for standing room. Characters at zero health stay down. When your game explicitly grants a revive, call `TryGetUp(revive: true)`. A false result means the transition could not start. If you drive the simulation manually, turn off `automatic`, sample the rig, call `AxisImpactRig.Sample(dt)`, update body, face and hair and call `FinishPose()` last.
 
 ## Run the checks
+
+**Wildlife** — In a disposable project, run Unity with `-batchmode -nographics -quit -executeMethod Sengine.Wildlife.ImportWild.Test`. Look for `RESULT 84 incomplete=0`. The suite covers eight land animals across ten courses each and four underwater cases. Completion checks do not measure anatomical accuracy. [Download the test data](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Checks.zip) or [inspect the generation and capture sources](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Sources.zip).
+
+**Axis75**
 
 Set `UNITY` to your editor executable and run this command from the project root with the project closed in the editor.
 
