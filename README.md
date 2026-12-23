@@ -1,12 +1,13 @@
 # Sengine - the super engine
 
-**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig over rough ground, slopes and stairs, switch to a physics-driven fall and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs with independent paw placement, step jumps, dense coat contact and physics-driven falls, and a playable range with 36 weapon profiles.
+**Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Ten playable scenes are included under the [MIT license](LICENSE).
 
-![A character rising from the floor with the matching collision volumes shown alongside](docs/images/recovery.jpg)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/motion.jpg">
+  <img src="docs/images/motion.gif" width="1080" alt="A person descends stairs, a Pomeranian jumps up a step and a tabby cat changes gait on uneven ground.">
+</picture>
 
-*Recovery from a supine pose. This frame from the motion study pairs the animated mesh with its collision volumes. The Unity scenes below let you control the same rig.*
-
-[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Dogs and cats](#walk-dogs-and-cats-on-terrain) · [Step jumps](#jump-up-and-down-steps) · [Dense coats](#fit-dense-coats-to-the-ground) · [Stair profiles](#test-different-builds-on-stairs) · [Animal recovery](#recover-from-a-fall-on-four-legs) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
+**[Download the 30-second reel](docs/videos/sengine.mp4?raw=true)** · 1080p · 60 fps · 14 MiB &nbsp;&nbsp;|&nbsp;&nbsp; [Three short demos](#motion-studies) · [Quick start](#quick-start) · [All scenes](#explore-the-project) · [Tests](#run-the-checks)
 
 ## Quick start
 
@@ -16,6 +17,18 @@
 4. Select **Female** or **Male** and a course. Each trial starts with a walk, accelerates to a run and triggers a physics fall. Watch where the hands, knees and feet land during recovery. Use **Rotate L**, **Rotate R** and **Replay** to inspect the same course. Switch off **Auto cycle** to keep the current selection.
 
 The project includes C# source, Unity meshes, materials, animation clips and prefabs. It uses standard Unity modules. The existing `Axis75` folder names and namespaces preserve asset references and compatibility with earlier rigs. Some of the original demo controls are in German.
+
+## Motion studies
+
+Each image links to a chaptered MP4. The studies render the animated Unity meshes and physics data with a separate camera and lighting setup. The three downloads run at 720p and 60 fps.
+
+| [Human rigs](docs/videos/humans.mp4?raw=true) | [Dogs and cats](docs/videos/animals.mp4?raw=true) | [Gameplay](docs/videos/gameplay.mp4?raw=true) |
+|:---|:---|:---|
+| [![Human rig and physics proxy with a highlighted thigh hit](docs/images/human-film.jpg)](docs/videos/humans.mp4?raw=true) | [![A Chihuahua jumping over the edge of a compact stair](docs/images/animal-film.jpg)](docs/videos/animals.mp4?raw=true) | [![Full-body pose and a closer view of the hands during aiming](docs/images/range-film.jpg)](docs/videos/gameplay.mp4?raw=true) |
+| **34 s · 6.3 MiB** | **32 s · 8.4 MiB** | **29 s · 4.3 MiB** |
+| See how a hit interrupts a stride, then watch a stair fall and two recovery poses. | Watch the paws clear a riser, the coat compress on landing and the legs absorb the next jump. | Compare one- and two-handed poses, then track the magazine count across weapon switches. |
+
+**Try it in Unity** &nbsp; [Terrain](#walk-on-terrain) · [Human recovery](#add-a-fall-and-recovery-to-your-game) · [Paw placement](#walk-dogs-and-cats-on-terrain) · [Step jumps](#jump-up-and-down-steps) · [Coat contact](#fit-dense-coats-to-the-ground) · [Stair profiles](#test-different-builds-on-stairs) · [Animal recovery](#recover-from-a-fall-on-four-legs) · [Range](#gameplay)
 
 ## Explore the project
 
@@ -34,7 +47,12 @@ The project includes C# source, Unity meshes, materials, animation clips and pre
 
 ### Ground contact and recovery
 
-![Unity camera capture of the hands and knees supporting the body during recovery](docs/images/kneel.jpg)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/recovery.jpg">
+  <img src="docs/images/stand-up.gif" width="800" alt="The male rig rolls from its back, plants a hand, comes up to one knee and stands. The collision volumes follow the movement on the right.">
+</picture>
+
+*From the back to standing. Compare the mesh on the left with its collision volumes on the right. [Inspect hand and knee contact in a still frame](docs/images/kneel.jpg).*
 
 A hit can briefly redirect a limb while locomotion continues. A full fall transfers the current pose and velocity to 16 rigidbodies linked by 15 constrained joints. Nineteen hit volumes share one health component.
 
@@ -82,6 +100,8 @@ Open **Tools → Axis 75 → Charakterstudio** to combine breed presets, change 
 ![A running player firing at a shielded training drone in the Unity range scene](docs/images/range.jpg)
 
 [GameArsenal.asset](Assets/Axis75Gameplay/GameArsenal.asset) stores the 36 editable profiles. [ArsenalPlayer](Assets/Axis75Gameplay/Runtime/ArsenalPlayer.cs) owns the per-character inventory. A weapon switch preserves the magazine and reserve and cancels an unfinished reload. `SaveInventory()` and `RestoreInventory(json)` integrate with your save system.
+
+In the [gameplay demo](docs/videos/gameplay.mp4?raw=true), watch the inventory in the lower right as the player switches from the machine gun to a pistol and back. The in-game inventory labels are in German.
 
 The range uses game-tuned projectile values, swept collision checks, shields, direct and area damage and an assisted training target. To use the component in your own scene, assign the catalog, set the teams, and send press and release events through `SetTrigger(true)` and `SetTrigger(false)`. Use `Reload()` and `Equip(id)` for the other actions.
 
@@ -176,6 +196,10 @@ public sealed class PawWalk : MonoBehaviour
 | Chihuahua pushing off | Persian cat descending |
 |---|---|
 | ![A Chihuahua pulling the hind legs up over the step](docs/images/chihuahua-jump.jpg) | ![Persian cat reaching for the lower tread](docs/images/persian-down.jpg) |
+| **Compact ascent · 17 cm rise** | **Compact descent · 13.7 cm drop** |
+| ![Long-haired Chihuahua landing on a tread 28 cm deep](docs/images/compact-up.jpg) | ![Mini cat jumping down towards a tread 35 cm deep](docs/images/compact-down.jpg) |
+
+The last two chapters of the [animal demo](docs/videos/animals.mp4?raw=true) show both compact courses at normal speed. Watch the front paws touch down before the hind paws.
 
 Open [AnimalJumpLab](Assets/Axis75Impact/Demo/AnimalJumpLab.unity), press **Play** and switch off **Auto cycle**. Choose a profile and **Up** or **Down**. Each run covers three steps. Use **Replay**, **Rotate L**, **Rotate R**, **Closer** and **Wider** to inspect the front paws and the following hind paws. Switch between 0.5× and 1× speed. The coat button switches between the profile setting and maximum density, volume and requested length.
 
