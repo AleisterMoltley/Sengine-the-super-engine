@@ -8,7 +8,7 @@ namespace Axis75.Animals
 
     /// <summary>Procedural quadruped. Root motion is owned by the game. Local +Z points forward.</summary>
     [DisallowMultipleComponent,DefaultExecutionOrder(80)]
-    public sealed class AnimalRig : MonoBehaviour
+    public sealed partial class AnimalRig : MonoBehaviour
     {
         [SerializeField,HideInInspector] AnimalShape shape;
         [SerializeField,HideInInspector] Transform[] bones;
@@ -31,7 +31,7 @@ namespace Axis75.Animals
         [NonSerialized] Texture2D ownedTexture;
         [NonSerialized] float clock,cycle,move,trot,run,sniff,velocity;
         readonly Vector3[] targets=new Vector3[4],normals=new Vector3[4];
-        readonly float[] offsets=new float[4],swings=new float[4];
+        readonly float[] swings=new float[4];
         public AnimalShape Profile=>shape?.Copy();
         public bool Lightweight=>lightweight;
         public SkinnedMeshRenderer Body=>body;
@@ -53,6 +53,7 @@ namespace Axis75.Animals
         // Only the editor calls this after promoting the generated resources to persistent assets.
         public void RetainAssets(){ownedMesh=null;ownedMat=null;ownedTexture=null;}
         public void Configure(AnimalShape profile,Material template=null,bool lite=false){
+            ResetTerrain();
             if(profile==null)throw new ArgumentNullException(nameof(profile));
             if(!template&&body)template=body.sharedMaterial;
             var shader=template?template.shader:Shader.Find("Standard");
@@ -74,7 +75,7 @@ namespace Axis75.Animals
             if(!body){body=new GameObject("Skin").AddComponent<SkinnedMeshRenderer>();body.transform.SetParent(transform,false);}
             body.sharedMesh=generated;body.sharedMaterial=material;body.rootBone=bones[0];body.bones=bones;
             body.quality=SkinQuality.Bone4;body.localBounds=new Bounds(Vector3.zero,new Vector3(3.2f,4.6f,6f)*next.unit);
-            Array.Clear(offsets,0,4);ResetPose();
+            ResetPose();
             var face=GetComponent<FaceRig>();if(!face)face=gameObject.AddComponent<FaceRig>();
             face.Setup(body,bones[6],bones[8],bones[9],bones[7],false);
             var hair=GetComponent<Groom>();if(!hair)hair=gameObject.AddComponent<Groom>();
@@ -107,11 +108,20 @@ namespace Axis75.Animals
             return 2*Reach(t,r)*Frame.unit/(Support(t,r)*CycleDuration(action));
         }
         void LateUpdate(){if(automatic&&body)Step(Time.deltaTime);}
+        [Tooltip("Move the root with the gait on supported terrain. Leave off if your controller drives the root.")]
+        public bool advanceWithGait;
+        public void RestartGait(){
+            ReleaseGround();
+            cycle=clock=velocity=move=trot=run=sniff=0;
+        }
         public void Step(float dt){
             dt=Max(0,dt);float k=1-Exp(-11*dt);
             float walk=TravelSpeed(AnimalGait.Walk),jog=TravelSpeed(AnimalGait.Trot),fast=TravelSpeed(AnimalGait.Gallop);
             velocity=Lerp(velocity,driveBySpeed?Max(0,speed):TravelSpeed(gait)*tempo,k);
+            if(advanceWithGait&&terrainIK&&AdvanceOnGround(transform.forward*(velocity*Abs(transform.lossyScale.y)*dt),dt)!=SupportState.Clear)
+                velocity=0;
             float m=driveBySpeed?Ease(velocity/(walk*.55f)):gait==AnimalGait.Idle||gait==AnimalGait.Sniff?0:1;
+            if(advanceWithGait&&terrainIK&&GroundState!=SupportState.Clear)m=0;
             float t=driveBySpeed?Ease(InverseLerp(walk,jog,velocity)):gait==AnimalGait.Trot||gait==AnimalGait.Gallop?1:0;
             float r=driveBySpeed?Ease(InverseLerp(jog,fast,velocity)):gait==AnimalGait.Gallop?1:0;
             move=Lerp(move,m,k);trot=Lerp(trot,t,k);run=Lerp(run,r,k);sniff=Lerp(sniff,!driveBySpeed&&gait==AnimalGait.Sniff?1:0,k);
@@ -121,9 +131,10 @@ namespace Axis75.Animals
             Animate(cycle,clock*.25f,move,trot,run,sniff,dt);
         }
         /// <summary>Pose at the normalized cycle phase. Can be used to bake Generic clips.</summary>
-        public void Sample(AnimalGait action,float phase){
+        public void Sample(AnimalGait action,float phase)=>Sample(action,phase,0);
+        public void Sample(AnimalGait action,float phase,float dt){
             float m=action==AnimalGait.Idle||action==AnimalGait.Sniff?0:1;
-            Animate(Repeat(phase,1),Repeat(phase,1),m,action==AnimalGait.Trot||action==AnimalGait.Gallop?1:0,action==AnimalGait.Gallop?1:0,action==AnimalGait.Sniff?1:0,0);
+            Animate(Repeat(phase,1),Repeat(phase,1),m,action==AnimalGait.Trot||action==AnimalGait.Gallop?1:0,action==AnimalGait.Gallop?1:0,action==AnimalGait.Sniff?1:0,Max(0,dt));
         }
         void Rotate(int i,float x,float y,float z)=>bones[i].localRotation=Quaternion.Euler(x,y,z);
         void Animate(float u,float time,float m,float t,float r,float nose,float dt){
@@ -159,36 +170,40 @@ namespace Axis75.Animals
                 float y=(1-cat*.53f)*(i==0?15:4)*wave*wag;
                 Rotate(i+14,1.1f*m*Cos01(u-delay),y,0);
             }
+            bool grounded=PrepareSupport(dt);
             float down=0;
             for(int j=0;j<4;j++){
                 bool rear=j>=2;
                 int side=j%2,k=rear?34+5*side:25+5*side;
                 float shift=(rear?Lerp(.28f,.5f,t):0)+.5f*side;
                 shift=Lerp(shift,rear?.49f+.115f*side:.115f*side,r);
-                float phase=Repeat(u+shift,1),support=Support(t,r),swing=Clamp01((phase-support)/(1-support));
+                float phase=Repeat(u+shift,1),support=Support(t,r);
+                if(grounded)phase=PawPhase(j,u,phase,support,dt);
+                float swing=Clamp01((phase-support)/(1-support));
                 float amount=Pow(Sin(PI*swing),2)*m;swings[j]=amount;
                 float reach=Reach(t,r)*m;
                 float forward=phase<support?reach*(1-2*phase/support):reach*(2*Ease(swing)-1);
                 float lift=amount*(.086f+.044f*t+.047f*r)*Min(f.a.legs,1.2f);
                 if(!rear)Rotate(k-1,-12*forward/Max(.17f,reach)*m,0,0);
                 Vector3 goal=p[k+3]+new Vector3(0,lift,forward);
-                Vector3 normal=transform.up;float ground=0;
-                if(dt>0&&terrainIK&&Physics.Raycast(transform.TransformPoint((goal+Vector3.up*(.33f-lift))*f.unit),-transform.up,
-                    out RaycastHit hit,.68f*f.unit*transform.lossyScale.y,terrain,QueryTriggerInteraction.Ignore)){
-                    ground=Clamp(transform.InverseTransformPoint(hit.point).y/f.unit,-.105f,.145f);normal=Vector3.Slerp(normal,hit.normal,1-amount);
-                }
-                offsets[j]=dt==0?0:Lerp(offsets[j],ground,1-Exp(-26*dt));goal.y+=offsets[j];targets[j]=goal;normals[j]=normal;
-                Vector3 top=transform.InverseTransformPoint(bones[k].position)/f.unit;
-                float reachMax=(p[k+1]-p[k]).magnitude+(p[k+2]-p[k+1]).magnitude-.001f;
-                var diff=top-(goal-(p[k+3]-p[k+2]));
-                down=Max(down,diff.y-Sqrt(Max(0,reachMax*reachMax-diff.x*diff.x-diff.z*diff.z)));
+                Vector3 normal=transform.up;
+                if(grounded)PlacePaw(j,lift,phase,swing,reach,support,m,dt,ref goal,ref normal);
+                targets[j]=goal;normals[j]=normal;
             }
-            bones[0].localPosition-=Vector3.up*(Min(down,.15f)*f.unit);
+            // The shoulder girdle and hips can reach different treads. Pitch about
+            // the hindquarters before solving the remaining common height constraint.
+            if(grounded)Balance(dt);
+            for(int j=0;j<4;j++){
+                int k=(j<2?25:34)+5*(j%2);
+                down=Max(down,Shortening(j,k,grounded));
+            }
+            if(grounded)down=Settle(down,dt);
+            bones[0].localPosition-=Vector3.up*(Min(down,grounded?.58f:.15f)*f.unit);
             for(int j=0;j<4;j++){
                 bool rear=j>=2;int k=(rear?34:25)+5*(j%2);
-                Vector3 target=targets[j]-(p[k+3]-p[k+2]);
+                Vector3 target=targets[j]-pasterns[j]*(p[k+3]-p[k+2]);
                 Solve(k,target,rear?Vector3.forward:Vector3.back);
-                bones[k+2].rotation=transform.rotation;
+                bones[k+2].rotation=transform.rotation*pasterns[j];
                 bones[k+3].rotation=Quaternion.FromToRotation(transform.up,normals[j])*transform.rotation*Quaternion.Euler(swings[j]*11,0,0);
                 if(rear)Rotate(k+4,-swings[j]*8,0,0);
             }

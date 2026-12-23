@@ -1,12 +1,12 @@
 # Sengine - the super engine
 
-**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig over rough ground, slopes and stairs, switch to a physics-driven fall and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs, and a playable range with 36 weapon profiles.
+**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig over rough ground, slopes and stairs, switch to a physics-driven fall and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs with independent paw placement, and a playable range with 36 weapon profiles.
 
 ![A character rising from the floor with the matching collision volumes shown alongside](docs/images/recovery.jpg)
 
 *Recovery from a supine pose. This frame from the motion study pairs the animated mesh with its collision volumes. The Unity scenes below let you control the same rig.*
 
-[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
+[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Dogs and cats](#walk-dogs-and-cats-on-terrain) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
 
 ## Quick start
 
@@ -22,6 +22,7 @@ The project includes C# source, Unity meshes, materials, animation clips and pre
 | Open this scene | Try this first |
 |---|---|
 | [Terrain lab](Assets/Axis75Impact/Demo/TerrainLab.unity) | Compare uneven ground, uphill, downhill and both stair directions on each human rig. |
+| [Paw lab](Assets/Axis75Impact/Demo/PawLab.unity) | Switch between the dog and cat. Watch each animal walk, trot and gallop across all five courses. |
 | [Recovery lab](Assets/Axis75Impact/Demo/RecoveryLab.unity) | Compare the four starting poses on both bodies. |
 | [Impact lab](Assets/Axis75Impact/Demo/ImpactLab.unity) | Pick a body zone, then **Reaktion** for a local response or **Ragdoll** for a fall. Once settled, use **Wiederbeleben & aufstehen** to recover from the actual landing pose. |
 | [Character studio](Assets/Axis75/Studio/Axis75_Studio.unity) | Change proportions, gaze, facial expression, hair and fur. Switch to **Hund** or **Katze** to inspect quadruped gaits. |
@@ -48,6 +49,14 @@ For recovery, the rig reads chest and pelvis orientation relative to the support
 | ![One leg in support while the other clears the next step](docs/images/stairs.jpg) | ![Transferring weight from the hands after a stair fall](docs/images/steps-recovery.jpg) |
 
 The study renders the deformed Unity meshes and the same course geometry used by the physics simulation. The slopes have a 23.5% grade (about 13.2°). The stairs use separate box colliders with a 13.7 cm rise and a 42 cm tread. [TerrainTrial](Assets/Axis75Impact/Runtime/TerrainLab.cs) sets the speeds, cadence and trip time. Landing poses vary with the physics timestep.
+
+### Contact during a stair fall
+
+![A human rig supporting its weight across adjacent treads](docs/images/stair-fall.jpg)
+
+In terrain mode the final pass separates a small, damped pelvis adjustment from local corrections to the visible skin. [ContactOffsets](Assets/Axis75/Runtime/ContactOffsets.cs) distributes support across nearby joints in the rendering skeleton. Points still in contact can move out toward a nearby riser or up to the tread. The physical fall follows the original rigidbodies. The corrections use temporary, per-character render data.
+
+For diagnostics, `LastLift` measures common vertical displacement and `LocalCorrection(0)` measures the additional pelvis skin offset, both in metres. The change in their sum is the correction measured by the stair test. The actual pelvis also moves with the fall and the get-up animation. The test allows up to 7.5 mm of correction change per 60 Hz tick during the four stair falls and recoveries.
 
 ### Characters
 
@@ -119,7 +128,46 @@ public sealed class TerrainWalk : MonoBehaviour
 
 If your own controller moves the root, skip `AdvanceOnGround` and keep the terrain pose pass. Face the rig along its direction of travel. Use your controller for jumps and free falls. Platform carry applies to supported movement. A loose ragdoll follows Unity physics.
 
-The solver uses vertical probes and an upright clearance capsule. Thin ledges, overhangs, moving stairs, slippery surfaces and extreme body shapes need scene-specific tests. On sharp transitions the final mesh pass may lift the whole body briefly. CPU skinning and additional raycasts have a cost. Profile on target hardware and disable **Mesh Contacts** on distant characters if appropriate. This terrain pass targets the two human rigs.
+The solver uses vertical probes and an upright clearance capsule. Thin ledges, overhangs, moving stairs, slippery surfaces and extreme body shapes need scene-specific tests. Use readable, four-weight skinned meshes for local corrections. Sharp edges can still compress the skin locally. Unreadable custom skins can require a larger whole-body correction. CPU skinning and additional raycasts have a cost. Profile on target hardware and disable **Mesh Contacts** on distant characters if appropriate.
+
+## Walk dogs and cats on terrain
+
+| Dog climbing stairs | Cat descending stairs |
+|---|---|
+| ![Dog with front and rear paws on separate treads](docs/images/dog-steps.jpg) | ![Cat lowering its forepaws to the next tread](docs/images/cat-steps.jpg) |
+
+Open [PawLab.unity](Assets/Axis75Impact/Demo/PawLab.unity) and press **Play**. Pick **Dog** or **Cat**, then select a surface. Each six-second trial moves through walk, trot and gallop. Turn off **Auto cycle** to inspect the last pose, or use **Replay** to repeat the run.
+
+To drive the [dog](Assets/Axis75/Studio/Axis_Dog/Axis_Dog.prefab) or [cat](Assets/Axis75/Studio/Axis_Cat/Axis_Cat.prefab) in another scene, add this script as `PawWalk.cs` to the prefab root.
+
+```csharp
+using Axis75.Animals;
+using UnityEngine;
+
+[RequireComponent(typeof(AnimalRig))]
+public sealed class PawWalk : MonoBehaviour
+{
+    public LayerMask surfaces = 1;
+
+    void Start()
+    {
+        var rig = GetComponent<AnimalRig>();
+        rig.terrain = surfaces;
+        rig.terrainIK = true;
+        rig.meshContacts = true;
+        rig.automatic = true;
+        rig.advanceWithGait = true;
+        rig.gait = AnimalGait.Walk;
+    }
+}
+```
+
+- **Paw placement** samples the pad, toes and both sides of each paw. Stance anchors use collider space. During a gait change, phase offsets converge while the paw swings. The spine follows the longitudinal grade and cross slope. Reach calculations use the current animal profile.
+- **Movement** uses a Y-up world and forward travel along local +Z. Select solid terrain layers and exclude characters. `stepFraction` limits step height as a fraction of withers height. `GroundState` reports a ledge, a high step, a slope limit or an obstruction. Call `ReleaseGround()` after teleporting.
+- **Your controller** can own root motion. Leave `advanceWithGait` off and supply the root position or call `AdvanceOnGround(delta, dt)` once per tick. When fully sampling manually, disable `automatic`, call `Sample(gait, phase, dt)` or `Step(dt)`, update the face and coat, then call `FinishPose()`. `PawPlanted(i)` and `Paw(i)` use front left, front right, rear left, rear right order.
+- **Scope** covers quadruped locomotion and contact for readable skin and coat meshes. Human ragdoll and recovery remain separate. The tests use the supplied dog and cat. Check step height, leg reach and fur clearance for custom breeds. Small animals may need smaller steps or a separate jump controller.
+
+[AnimalTerrain](Assets/Axis75/Animals/Runtime/AnimalTerrain.cs) · [PawGroundPass](Assets/Axis75/Animals/Runtime/PawGroundPass.cs) · [PawLab](Assets/Axis75Impact/Runtime/PawLab.cs)
 
 ## Add a fall and recovery to your game
 
@@ -167,7 +215,16 @@ Run the terrain suite in a separate editor process.
   -executeMethod Sengine.Editor.TerrainChecks.Run -logFile -
 ```
 
-Look for **TERRAIN PASS**. [TerrainChecks](Assets/Axis75Impact/Editor/TerrainChecks.cs) exercises ten walk–run–fall–recovery trials with 60 Hz animation and 120 Hz ragdoll physics. It samples skinned geometry every sixth tick and checks the final standing pose against the course height. Additional cases cover edges, curbs, excessive steps, cross slopes, steep slopes, low ceilings, platform translation and rotation, and release of foot locks while airborne.
+Look for **TERRAIN PASS**. [TerrainChecks](Assets/Axis75Impact/Editor/TerrainChecks.cs) exercises ten walk–run–fall–recovery trials with 60 Hz animation and 120 Hz ragdoll physics. It samples skinned geometry every sixth tick, on every stair fall and recovery tick, and on return to standing. It compares skin vertices against the course height. Additional cases cover edges, curbs, excessive steps, cross slopes, steep slopes, low ceilings, platform translation and rotation, and release of foot locks while airborne.
+
+Run the quadruped checks in a separate editor process.
+
+```sh
+"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" \
+  -executeMethod Sengine.Editor.PawChecks.Run -logFile -
+```
+
+Look for **PAWS PASS**. [PawChecks](Assets/Axis75Impact/Editor/PawChecks.cs) exercises both animals on all five courses at three gaits. It checks planted paw movement, skin and coat clearance, transitions through the three gaits, moving and rotating supports, and ledge detection.
 
 ## License
 

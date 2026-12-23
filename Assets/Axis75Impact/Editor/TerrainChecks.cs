@@ -88,7 +88,7 @@ namespace Sengine.Editor {
             Physics.simulationMode=SimulationMode.Script;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             var grip=TerrainCourse.Traction();var mesh=new Mesh();var vertices=new List<Vector3>(64000);
-            float min=10;int samples=0;
+            float min=10,peakStep=0;int samples=0;
             try{
                 Guards(true);Guards(false);
                 for(int take=0;take<10;take++){
@@ -98,15 +98,25 @@ namespace Sengine.Editor {
                     var form=actor.GetComponent<BodyProfile>();var face=actor.GetComponent<FaceRig>();
                     actor.Rig.ResetPose();form.Apply();face.ResetMotion();Physics.SyncTransforms();
                     var trial=new TerrainTrial(actor,course);
-                    int stages=0;
+                    int stages=0;float previous=0;bool hadContact=false;
                     var skins=new[]{form.Skin,face.Skin};
                     for(int i=0;i<1080;i++){
                         if(actor.Falling){Physics.Simulate(.5f*Dt);Physics.Simulate(.5f*Dt);}
                         trial.Tick(Dt);form.Step(Dt);face.Step(Dt);
                         stages|=1<<trial.Stage;
                         Verify(actor.GroundState==Result.Clear,"unexpected stop in trial "+take);
-                        if(i%6!=0&&trial.Stage!=4)continue;
+                        bool stairFall=course>=3&&actor.Busy;
+                        if(i%6!=0&&trial.Stage!=4&&!stairFall)continue;
                         actor.FinishPose();
+                        if(stairFall){
+                            float correction=actor.LastLift+actor.LocalCorrection(0);
+                            if(hadContact){
+                                float step=Mathf.Abs(correction-previous);
+                                peakStep=Mathf.Max(step,peakStep);
+                                Verify(step<.0075f,"pelvis correction spike at "+take+"/"+i);
+                            }
+                            previous=correction;hadContact=true;
+                        }
                         float low=100;
                         foreach(var skin in skins){
                             skin.BakeMesh(mesh,true);mesh.GetVertices(vertices);
@@ -131,7 +141,7 @@ namespace Sengine.Editor {
             }finally{
                 Physics.simulationMode=original;Object.DestroyImmediate(grip);Object.DestroyImmediate(mesh);
             }
-            Debug.Log($"TERRAIN PASS 10 trials, both rigs, edge / curb / step / headroom / slopes / platform / air, {samples} mesh samples, minimum {min:F6} m");
+            Debug.Log($"TERRAIN PASS 10 trials, both rigs, edge / curb / step / headroom / slopes / platform / air, {samples} mesh samples, minimum {min:F6} m, peak change in stair pelvis correction {peakStep:F6} m/frame");
         }
     }
 }

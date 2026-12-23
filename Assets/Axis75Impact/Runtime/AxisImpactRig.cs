@@ -134,6 +134,7 @@ namespace Axis75.Gameplay {
             if(!Ready)Build();
             if(!float.IsFinite(dt)||dt<0)return;
             if(pendingCheck){pendingCheck=false;if(Life.Down&&!Falling)Collapse(BodyZone.Pelvis,Vector3.zero,0);}
+            contactDelta=dt;
             SinceHit+=dt;
             if(GettingUp){StepRise(dt);return;}
             if(Falling){ReadPhysics();CheckRest(dt);return;}
