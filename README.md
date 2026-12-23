@@ -2,12 +2,11 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Ten playable scenes are included under the [MIT license](LICENSE).
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/motion.jpg">
-  <img src="docs/images/motion.gif" width="1080" alt="A person descends stairs, a Pomeranian jumps up a step and a tabby cat changes gait on uneven ground.">
-</picture>
+**30-second overview** · 1080p · 60 fps
 
-**[Download the 30-second reel](docs/videos/sengine.mp4?raw=true)** · 1080p · 60 fps · 14 MiB &nbsp;&nbsp;|&nbsp;&nbsp; [Three short demos](#motion-studies) · [Quick start](#quick-start) · [All scenes](#explore-the-project) · [Tests](#run-the-checks)
+https://github.com/user-attachments/assets/8a64e568-836a-4f97-868d-60b299b98d9b
+
+[Quick start](#quick-start) · [Human rigs](#human-rigs) · [Dogs and cats](#dogs-and-cats) · [Weapon motion and inventory](#weapon-motion-and-inventory) · [All scenes](#explore-the-project) · [Tests](#run-the-checks)
 
 ## Quick start
 
@@ -20,17 +19,38 @@ The project includes C# source, Unity meshes, materials, animation clips and pre
 
 ## Motion studies
 
-Each image links to a chaptered MP4. The studies render the animated Unity meshes and physics data with a separate camera and lighting setup. The three downloads run at 720p and 60 fps.
+Play each demo here or open the [original MP4 files](docs/videos). These studies use the animated Unity meshes and physics data with a separate camera and lighting setup.
 
-| [Human rigs](docs/videos/humans.mp4?raw=true) | [Dogs and cats](docs/videos/animals.mp4?raw=true) | [Gameplay](docs/videos/gameplay.mp4?raw=true) |
-|:---|:---|:---|
-| [![Human rig and physics proxy with a highlighted thigh hit](docs/images/human-film.jpg)](docs/videos/humans.mp4?raw=true) | [![A Chihuahua jumping over the edge of a compact stair](docs/images/animal-film.jpg)](docs/videos/animals.mp4?raw=true) | [![Full-body pose and a closer view of the hands during aiming](docs/images/range-film.jpg)](docs/videos/gameplay.mp4?raw=true) |
-| **34 s · 6.3 MiB** | **32 s · 8.4 MiB** | **29 s · 4.3 MiB** |
-| See how a hit interrupts a stride, then watch a stair fall and two recovery poses. | Watch the paws clear a riser, the coat compress on landing and the legs absorb the next jump. | Compare one- and two-handed poses, then track the magazine count across weapon switches. |
+### Human rigs
 
-**Try it in Unity** &nbsp; [Terrain](#walk-on-terrain) · [Human recovery](#add-a-fall-and-recovery-to-your-game) · [Paw placement](#walk-dogs-and-cats-on-terrain) · [Step jumps](#jump-up-and-down-steps) · [Coat contact](#fit-dense-coats-to-the-ground) · [Stair profiles](#test-different-builds-on-stairs) · [Animal recovery](#recover-from-a-fall-on-four-legs) · [Range](#gameplay)
+**34 seconds** · A hit interrupts a stride. Watch the character fall on stairs and regain balance, then compare the back and side recoveries with their collision volumes.
+
+https://github.com/user-attachments/assets/2189fd9c-f22a-4bd2-b254-ad839e2000c7
+
+[Terrain setup](#walk-on-terrain) · [Fall and recovery API](#add-a-fall-and-recovery-to-your-game)
+
+### Dogs and cats
+
+**32 seconds** · Follow the paws from takeoff to landing. The last two sequences show a Chihuahua and a miniature cat on compact stairs at normal speed.
+
+https://github.com/user-attachments/assets/215d5c93-d7f2-431a-a8a0-705dad459e71
+
+[Paw placement](#walk-dogs-and-cats-on-terrain) · [Step jumps](#jump-up-and-down-steps) · [Coat contact](#fit-dense-coats-to-the-ground) · [Stair profiles](#test-different-builds-on-stairs) · [Animal recovery](#recover-from-a-fall-on-four-legs)
+
+### Weapon motion and inventory
+
+**29 seconds** · Compare two grip and reload sequences. In the range, follow the magazine count as the player switches weapons and returns to the first one.
+
+https://github.com/user-attachments/assets/bf824262-5531-4e86-8569-7870e213f370
+
+[Range setup and inventory](#gameplay)
 
 ## Explore the project
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/motion.jpg">
+  <img src="docs/images/motion.gif" width="1080" alt="A person descends stairs, a Pomeranian jumps up a step and a tabby cat changes gait on uneven ground.">
+</picture>
 
 | Open this scene | Try this first |
 |---|---|
@@ -101,7 +121,7 @@ Open **Tools → Axis 75 → Charakterstudio** to combine breed presets, change 
 
 [GameArsenal.asset](Assets/Axis75Gameplay/GameArsenal.asset) stores the 36 editable profiles. [ArsenalPlayer](Assets/Axis75Gameplay/Runtime/ArsenalPlayer.cs) owns the per-character inventory. A weapon switch preserves the magazine and reserve and cancels an unfinished reload. `SaveInventory()` and `RestoreInventory(json)` integrate with your save system.
 
-In the [gameplay demo](docs/videos/gameplay.mp4?raw=true), watch the inventory in the lower right as the player switches from the machine gun to a pistol and back. The in-game inventory labels are in German.
+The [gameplay video](#weapon-motion-and-inventory) shows the inventory in the lower right. The in-game labels are in German.
 
 The range uses game-tuned projectile values, swept collision checks, shields, direct and area damage and an assisted training target. To use the component in your own scene, assign the catalog, set the teams, and send press and release events through `SetTrigger(true)` and `SetTrigger(false)`. Use `Reload()` and `Equip(id)` for the other actions.
 
@@ -199,7 +219,7 @@ public sealed class PawWalk : MonoBehaviour
 | **Compact ascent · 17 cm rise** | **Compact descent · 13.7 cm drop** |
 | ![Long-haired Chihuahua landing on a tread 28 cm deep](docs/images/compact-up.jpg) | ![Mini cat jumping down towards a tread 35 cm deep](docs/images/compact-down.jpg) |
 
-The last two chapters of the [animal demo](docs/videos/animals.mp4?raw=true) show both compact courses at normal speed. Watch the front paws touch down before the hind paws.
+The last two chapters of the [animal demo](#dogs-and-cats) show both compact courses at normal speed. Watch the front paws touch down before the hind paws.
 
 Open [AnimalJumpLab](Assets/Axis75Impact/Demo/AnimalJumpLab.unity), press **Play** and switch off **Auto cycle**. Choose a profile and **Up** or **Down**. Each run covers three steps. Use **Replay**, **Rotate L**, **Rotate R**, **Closer** and **Wider** to inspect the front paws and the following hind paws. Switch between 0.5× and 1× speed. The coat button switches between the profile setting and maximum density, volume and requested length.
 
