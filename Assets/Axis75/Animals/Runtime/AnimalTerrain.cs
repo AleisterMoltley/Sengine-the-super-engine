@@ -26,7 +26,7 @@ namespace Axis75.Animals {
                 local=anchor.InverseTransformPoint(hit.point);normal=anchor.InverseTransformDirection(hit.normal);
             }
         }
-        readonly Contact[] feet=new Contact[4];
+        readonly Contact[] feet=new Contact[4],landing=new Contact[4];
         readonly RaycastHit[] supports=new RaycastHit[16];
         readonly Collider[] obstacles=new Collider[16];
         Transform ride;
@@ -40,7 +40,7 @@ namespace Axis75.Animals {
         }
         public void ReleaseGround(){
             synchronized=false;ride=null;bias=drop=0;Grounded=false;
-            for(int i=0;i<4;i++)feet[i]=default;
+            for(int i=0;i<4;i++)feet[i]=landing[i]=default;
         }
         void OnDisable(){CancelFall();ResetTerrain();}
         internal bool Probe(Vector3 origin,float distance,out RaycastHit best){
@@ -88,7 +88,7 @@ namespace Axis75.Animals {
                 if(Abs(floor.point.y-y)>stepFraction*h){GroundState=SupportState.Step;break;}
                 if(floor.normal.y<Cos(maxSlope*Deg2Rad)){GroundState=SupportState.Slope;break;}
                 if(delta.sqrMagnitude>1e-10f){
-                    var toe=floor.point+delta.normalized*(Frame.front+.11f)*Unit;
+                    var toe=floor.point+delta.normalized*(Frame.front+.11f+Reach(1,1))*Unit;
                     if(!Surface(toe,out var ahead)||ahead.point.y<floor.point.y-h*stepFraction){GroundState=SupportState.Edge;break;}
                     if(ahead.point.y>floor.point.y+h*stepFraction){GroundState=SupportState.Step;break;}
                 }
@@ -141,18 +141,22 @@ namespace Axis75.Animals {
             return Surface(p,out var h)&&Vector3.Dot(h.normal,pad.normal)>.84f&&
                    Abs(Vector3.Dot(h.point-pad.point,pad.normal))<PawRadius*.42f;
         }
-        bool Foothold(Vector3 p,out RaycastHit best){
-            var foot=transform.forward*PawRadius;var edge=transform.right*PawRadius;
+        bool Foothold(Vector3 p,out RaycastHit best)=>Foothold(p,transform.rotation,out best);
+        bool Foothold(Vector3 p,Quaternion facing,out RaycastHit best){
+            var foot=facing*Vector3.forward*PawRadius;var edge=facing*Vector3.right*PawRadius;
             best=default;
-            for(int i=0;i<=12;i++){
-                Vector3 c=p+foot*((i%2==1?-1:1)*((i+1)/2)*.41f);
+            for(int i=0;i<=16;i++){
+                Vector3 c=p+foot*((i%2==1?-1:1)*((i+1)/2)*.40f);
                 if(!Surface(c,out var h)||h.normal.y<Cos(maxSlope*Deg2Rad))continue;
-                if(i==0)best=h;
-                if(!SameTread(h,c+foot*2.19f)||!SameTread(h,c-foot*1.04f)||
-                   !SameTread(h,c+foot*.6f+edge)||!SameTread(h,c+foot*.6f-edge))continue;
+                // Include the outer toes and heel. A pad centred over a tread
+                // can still straddle the nosing, especially at an angle.
+                if(!SameTread(h,c+foot*2.23f)||!SameTread(h,c-foot*1.14f)||
+                   !SameTread(h,c+foot*.6f+edge*1.13f)||!SameTread(h,c+foot*.6f-edge*1.13f)||
+                   !SameTread(h,c+foot*1.97f+edge*.94f)||!SameTread(h,c+foot*1.97f-edge*.94f)||
+                   !SameTread(h,c-foot*.73f+edge*.84f)||!SameTread(h,c-foot*.73f-edge*.84f))continue;
                 best=h;return true;
             }
-            return best.collider;
+            return false;
         }
         readonly float[] phases=new float[4];
         float previousCycle;
@@ -171,6 +175,38 @@ namespace Axis75.Animals {
             if(j==3){previousCycle=u;synchronized=true;}
             return phases[j];
         }
+        readonly float[] swingDelay=new float[4];
+        // Find the phase at which the leading toe (heel on descent) reaches
+        // the first riser. Time the horizontal swing once, before the edge.
+        float SwingDelay(Vector3 start,Vector3 end){
+            bool up=end.y>start.y;
+            var lower=up?start:end;var span=(up?end:start)-lower;
+            if(span.y<PawRadius*.48f)return 0;
+            var probe=lower+transform.forward*((up?2.23f:-1.14f)*PawRadius);
+            float lo=0,hi=1;
+            for(int i=0;i<6;i++){
+                float t=(lo+hi)*.5f;
+                if(Surface(probe+t*span,out var h)&&h.point.y-lower.y<span.y*.45f)lo=t;
+                else hi=t;
+            }
+            float crossing=.5f-Sin(Asin(1-2*lo)/3);
+            float clearance=Lerp(.38f,.51f,InverseLerp(2,7,span.y/PawRadius));
+            return Clamp((clearance-crossing)/Max(.001f,1-crossing),0,.51f);
+        }
+        bool ReachableSwing(Vector3 from,Vector3 to){
+            float limit=Withers*stepFraction;
+            if(Abs(to.y-from.y)<=limit)return true;
+            // A galloping animal may span two or three reachable risers.
+            // One isolated wall of the same total height is still blocked.
+            int count=Clamp(CeilToInt((to-from).magnitude/(.18f*Withers)),2,24);
+            float last=from.y;
+            for(int i=1;i<=count;i++){
+                if(!Surface(Vector3.Lerp(from,to,i/(float)count),out var floor)||
+                    Abs(floor.point.y-last)>limit)return false;
+                last=floor.point.y;
+            }
+            return true;
+        }
         void PlacePaw(int j,float raised,float phase,float swing,float reach,float support,float m,float dt,
                       ref Vector3 goal,ref Vector3 normal){
             ref var step=ref feet[j];
@@ -181,27 +217,48 @@ namespace Axis75.Animals {
             float stride=2*reach/support;
             bool planted=swing<=0||m<.04f;
             Vector3 predicted=home+dir*((reach-phase*stride)*size);
-            if(!step.anchor||!step.anchor.gameObject.activeInHierarchy||
-               Vector3.ProjectOnPlane(step.At-predicted,Vector3.up).sqrMagnitude>size*size*.32f*.32f||dt<=0)
-                step=default;
-            if(!step.valid||planted&&!step.planted){
-                if(!Foothold(predicted,out var hit)){step=default;return;}
+            ref var next=ref landing[j];
+            if(!step.anchor||!step.anchor.gameObject.activeInHierarchy||dt<=0||
+               (step.planted&&Vector3.ProjectOnPlane(step.At-predicted,Vector3.up).sqrMagnitude>size*size*1.1f*1.1f)){
+                step=next=default;
+            }
+            if(next.valid&&(!next.anchor||!next.anchor.gameObject.activeInHierarchy))next=default;
+            if(!step.valid){
+                if(!Foothold(predicted,out var hit))return;
                 step.Set(hit);
+                if(!planted&&swing>.48f)next=step;
+            }
+            if(planted){
+                if(next.valid&&m>=.04f)step=next;
+                next=default;
             }
             step.planted=planted;
             var at=step.At;
             normal=step.Up;
             if(!planted){
-                Vector3 ahead=predicted+dir*(stride*size);
-                if(!Foothold(ahead,out var next)){step=default;return;}
-                float t=Ease((swing-.12f)/.77f);
-                Vector3 end=next.point,path=Vector3.Lerp(at,end,t);
+                // Fix the landing in collider space at toe-off. Re-selecting a
+                // tread every tick can move the target a full step in one frame.
+                var ahead=predicted+dir*(stride*size);
+                bool stretch=next.valid&&swing<.78f&&m>.94f&&
+                    Vector3.Dot(ahead-next.At,dir)>Max(PawRadius*3.4f,size*.18f);
+                if(!next.valid||stretch){
+                    if(Foothold(ahead,out var hit)&&ReachableSwing(at,hit.point))next.Set(hit);
+                    else if(!next.valid)next=step;
+                    swingDelay[j]=SwingDelay(at,next.At);
+                }
+                var end=next.At;
                 float rise=end.y-at.y;
+                float abrupt=Abs(Vector3.Dot(end-at,normal));
+                float edge=Ease(InverseLerp(.45f*PawRadius,1.65f*PawRadius,abrupt));
+                float wait=swingDelay[j]*edge;
+                float t=Ease((swing-(rise>0?wait:0))/(1-wait));
+                float window=Lerp(.36f,.18f,InverseLerp(2.6f,4.7f,abrupt/PawRadius)*InverseLerp(.6f,1,Withers));
+                float vertical=Ease((swing-(rise<0?window*edge:0))/(1-window*edge));
+                var path=Vector3.Lerp(at,end,t);
                 float arc=Sin(PI*swing);
-                float lift=raised*size;
-                path.y=Lerp(at.y,end.y,Ease(rise>0?swing/.60f:(swing-.40f)/.60f))+
-                    Max(lift,arc*(PawRadius*.88f+Abs(rise)*.28f));
-                at=path;normal=Vector3.Slerp(normal,next.normal,t);
+                float lift=Max(raised*size,arc*arc*(PawRadius*.97f+Min(abrupt*.16f,PawRadius*.54f)));
+                path.y=Lerp(at.y,end.y,vertical)+lift;
+                at=path;normal=Vector3.Slerp(normal,next.Up,t);
             }
             Vector3 contact=at+normal*(PawRadius+Min(.0015f,.003f*size));
             if(!planted){
@@ -228,6 +285,23 @@ namespace Axis75.Animals {
             Vector3 d=q*end-rest;
             float required=d.y-Sqrt(Max(0,reach*reach-d.x*d.x-d.z*d.z));
             return Max(0,required)*(grounded?1-swings[j]:1);
+        }
+        // A short foreleg can fold against a high tread when the other
+        // paw reaches down. Recheck the carpus after the common body drop.
+        void FoldPastern(int j,int k){
+            if(!feet[j].planted)return;
+            var p=Frame.p;
+            Vector3 from=transform.InverseTransformPoint(bones[k].position)/Frame.unit;
+            Vector3 reach=targets[j]-from,tip=p[k+3]-p[k+2];
+            float limit=(p[k+1]-p[k]).magnitude+(p[k+2]-p[k+1]).magnitude-.0003f;
+            Vector3 current=pasterns[j]*tip;
+            if((reach-current).sqrMagnitude<=limit*limit||reach.sqrMagnitude<.000001f)return;
+            float radius=tip.magnitude;
+            float cosine=(reach.sqrMagnitude+radius*radius-limit*limit)/(2*reach.magnitude*radius);
+            float turn=Vector3.Angle(current,reach)-Acos(Clamp(cosine,-1,1))*Rad2Deg;
+            float available=Max(0,93-Quaternion.Angle(Quaternion.identity,pasterns[j]));
+            var bend=Quaternion.FromToRotation(current,reach);
+            pasterns[j]=Quaternion.RotateTowards(Quaternion.identity,bend,Clamp(turn+.3f,0,available))*pasterns[j];
         }
         float bias;
         void Balance(float dt){

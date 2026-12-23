@@ -5,8 +5,8 @@ namespace Axis75 {
     internal sealed class ContactField {
         internal delegate bool Probe(Vector3 origin,float distance,out RaycastHit best);
         readonly Probe probe;
-        public readonly ContactOffsets.Correction Adjust;
-        public ContactField(Probe query){probe=query;Adjust=ClosestSurface;}
+        public readonly ContactOffsets.Correction Adjust,AdjustPaw;
+        public ContactField(Probe query){probe=query;Adjust=ClosestSurface;AdjustPaw=NearestTread;}
         public void Start(float top,float range,float cell,float margin){
             if(cells==null)cells=new Sample[(Mask+1)*(Mask+1)];
             stamp++;high=top;inv=1/cell;depth=range;skinGap=margin;
@@ -48,6 +48,28 @@ namespace Axis75 {
             }
             return best;
         }
+        // A toe or strand may intersect both faces at the foot of a riser.
+        // Leave the vertical face and retain only the necessary lower-tread lift.
+        // The airborne/biped contact path keeps its existing projection.
+        public Vector3 NearestTread(Vector3 p,float distance){
+            Vector3 best=Vector3.up*distance;
+            if(distance<.006f)return best;
+            foreach(var dir in directions){
+                float hi=best.magnitude;
+                var end=p+dir*hi;
+                float floor=Height(end.x,end.z);
+                if(floor<=high-depth||p.y+distance-skinGap-floor<hi*1.03f)continue;
+                float target=Max(p.y,floor+skinGap+.0001f);
+                float lo=0;
+                for(int i=0;i<7;i++){
+                    float mid=.5f*(lo+hi);var q=p+dir*mid;
+                    if(Height(q.x,q.z)+skinGap>target)lo=mid;else hi=mid;
+                }
+                var delta=dir*hi+Vector3.up*(target-p.y);
+                if(delta.sqrMagnitude<best.sqrMagnitude)best=delta;
+            }
+            return best;
+        }
         public float Gap(Vector3 p){
             if(p.y>high+skinGap)return 1;
             float x=p.x*inv,z=p.z*inv;
@@ -56,7 +78,7 @@ namespace Axis75 {
             float hi=Max(Max(a,b),Max(c,d)),lo=Min(Min(a,b),Min(c,d));
             if(p.y-hi>.055f)return 1;
             float y=Lerp(Lerp(a,b,x-i),Lerp(c,d,x-i),z-j);
-            if(hi-lo>.051f||(p.y-y<.009f&&hi-lo>.00001f))y=Height(p.x,p.z);
+            if(hi-lo>Min(.051f,1.05f/inv)||(p.y-y<.009f&&hi-lo>.00001f))y=Height(p.x,p.z);
             return p.y-y-skinGap;
         }
     }

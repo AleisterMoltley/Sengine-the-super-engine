@@ -88,9 +88,12 @@ namespace Axis75 {
             if(!active||fresh)b.skin.bones=b.render;
             current=b;return true;
         }
-        public void Require(int index,float lift,Vector3 point){
+        public void Require(int index,float lift,Vector3 point,float jointLift=float.PositiveInfinity){
             if(current==null||lift<=0)return;
             current.hits.Add(new Touch{vertex=index,lift=lift,point=point});
+            // Only the shared vertical component belongs in the bone palette.
+            // Keep the full depth above for the local vertex pass.
+            lift=Min(lift,jointLift);
             BoneWeight w=current.weights[index];
             var table=current.nodes;
             Mark(table[w.boneIndex0],w.weight0,lift);

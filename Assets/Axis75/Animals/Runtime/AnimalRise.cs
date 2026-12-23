@@ -9,6 +9,7 @@ namespace Axis75.Animals {
         readonly Quaternion[] tailMotion=new Quaternion[9];
         readonly Quaternion[] landedWorld=new Quaternion[AnimalFrame.Count];
         readonly Vector3[] landedFeet=new Vector3[4],landedBend=new Vector3[4];
+        readonly Vector3[] wristTarget=new Vector3[4];
         readonly float[] stepHeight=new float[4];
         readonly Vector3[] standAt=new Vector3[4],braceAt=new Vector3[4];
         readonly Quaternion[] standRot=new Quaternion[4],braceRot=new Quaternion[4];
@@ -32,7 +33,7 @@ namespace Axis75.Animals {
             for(int j=0;j<4;j++){
                 var p=f.p[(j<2?28:37)+5*(j%2)];p.y=0;
                 var home=center+facing*p*size;
-                if(!Foothold(home,out var hit)||hit.normal.y<Cos(Min(35,maxSlope)*Deg2Rad)||
+                if(!Foothold(home,facing,out var hit)||hit.normal.y<Cos(Min(35,maxSlope)*Deg2Rad)||
                    Abs(hit.point.y-center.y)>stepFraction*h)return false;
                 Vector3 test=hit.point+Vector3.up*(h*.82f);
                 if(!Clearance(test,h*.23f))return false;
@@ -48,6 +49,7 @@ namespace Axis75.Animals {
             for(int i=0;i<count;i++)if(!obstacles[i].transform.IsChildOf(transform))return false;
             return true;
         }
+        static readonly float[] stanceAngles={0,16,-16,34,-34,59,-59,86,-86};
         bool FindStand(out Vector3 root,out Quaternion facing){
             root=Vector3.zero;facing=Quaternion.identity;
             var hip=bones[0].position;var chest=bones[3].position;
@@ -59,8 +61,8 @@ namespace Axis75.Animals {
                hip.y<back.point.y-.08f*Withers||chest.y<fore.point.y-.08f*Withers||
                hip.y-back.point.y>Withers*.84f||chest.y-fore.point.y>Withers*.84f)return false;
             var middle=(hip+chest)*.5f;
-            for(int i=0;i<15;i++){
-                float angle=i<5?0:i<10?16:-16;
+            for(int i=0;i<45;i++){
+                float angle=stanceAngles[i/5];
                 facing=yaw*Quaternion.AngleAxis(angle,Vector3.up);
                 float stride=i%5==1?.105f:i%5==2?-.105f:0;
                 float lateral=i%5==3?.115f:i%5==4?-.115f:0;
@@ -86,13 +88,16 @@ namespace Axis75.Animals {
             for(int j=0;j<4;j++){
                 landedFeet[j]=Paw(j).position;
                 int k=(j<2?25:34)+5*(j%2);
+                wristTarget[j]=bones[k+2].position;
                 landedBend[j]=transform.InverseTransformDirection(bones[k+1].position-bones[k].position).normalized;
             }
-            for(int i=14;i<23;i++)tailMotion[i-14]=landedWorld[i];
             RestartGait();ResetPose();
-            bool wasIK=terrainIK;terrainIK=true;
+            bool wasIK=terrainIK;float frameDt=sampleDt;terrainIK=true;
             Animate(0,0,0,0,0,0,0);
-            terrainIK=wasIK;
+            terrainIK=wasIK;sampleDt=frameDt;
+            // The stance sample has its own tail pose. Restore the live chain
+            // before integrating the first frame from the actual landing.
+            for(int i=14;i<23;i++)tailMotion[i-14]=landedWorld[i];
             idleHip=hip.localPosition;
             for(int i=0;i<standing.Length;i++)standing[i]=bones[i].localRotation;
             float span=Unit;
@@ -115,8 +120,8 @@ namespace Axis75.Animals {
             // before the paw centre crosses its edge, including diagonal steps.
             for(int j=0;j<4;j++){
                 float lift=0;
-                for(int n=1;n<20;n++){
-                    float t=n*.05f;
+                for(int n=1;n<32;n++){
+                    float t=n/32f;
                     var waypoint=Vector3.Lerp(landedFeet[j],braceAt[j],t);
                     float floor=FloorAt(waypoint,PawRadius+.008f*span);
                     lift=Max(lift,(floor-waypoint.y)/Sin(PI*t));
@@ -146,8 +151,13 @@ namespace Axis75.Animals {
                 }
                 return (y-ground)/Unit;
             }
-            rear=PadY(0)+Min(Frame.h*.45f,.345f+.03f*Frame.a.fluff);
-            front=PadY(3)+Min(Frame.h*.54f,.371f+.05f*Frame.a.fluff);
+            float bulk=Max(0,Frame.a.build-1);
+            rear=PadY(0)+Min(Frame.h*.51f,.345f+.03f*Frame.a.fluff+.135f*bulk);
+            front=PadY(3)+Min(Frame.h*.59f,.371f+.05f*Frame.a.fluff+.1f*bulk);
+            // A long underside may bridge the nosing between fore and rear.
+            float high=PadY(2)+Frame.bodyR+.077f;
+            float correction=Clamp(high-(rear+front)*.5f,0,.12f);
+            rear+=correction;front+=correction;
         }
         void StepRise(float dt){
             riseTime=Min(RiseDuration,riseTime+dt*Clamp(riseSpeed,.5f,1.6f));
@@ -168,7 +178,7 @@ namespace Axis75.Animals {
             float lean=Sin(PI*unwind);
             var position=idleHip+new Vector3(rollSide*.039f*brace,0,-.093f*(1-drive)+.079f*brace)*f.unit;
             position.y=height*f.unit;
-            hip.localPosition=Vector3.Lerp(startHip,position,unwind)+Vector3.up*(lean*.064f*f.unit);
+            hip.localPosition=Vector3.Lerp(startHip,position,unwind)+Vector3.up*(lean*.026f*f.unit);
             float bank=DeltaAngle(0,standing[0].eulerAngles.z);
             hip.localRotation=Quaternion.Slerp(landed[0],Quaternion.Euler(tilt,0,bank*.55f),unwind);
             bones[1].localRotation=Pitch((f.cat?9:5)*brace)*Roll(-rollSide*lean*11);
@@ -187,7 +197,7 @@ namespace Axis75.Animals {
                 }
                 b.localRotation=Quaternion.Slerp(landed[i],b.localRotation,weight);
             }
-            for(int j=0;j<4;j++)Plant(j,u,a);
+            for(int j=0;j<4;j++)Plant(j,u,a,dt);
             for(int i=0;i<AnimalFrame.Count;i++){
                 var b=bones[i];b.localRotation=Quaternion.Slerp(b.localRotation,standing[i],finish);
             }
@@ -208,7 +218,7 @@ namespace Axis75.Animals {
             float vertical=up.magnitude,radius=bend.magnitude;
             if(vertical<.001f||radius<.001f)return bend;
             var world=transform.TransformPoint((center+bend)*Frame.unit);
-            float margin=Unit*(k<34?.065f:.084f);
+            float margin=Unit*(k<34?.065f:.084f)*Max(1,Frame.a.build);
             float delta=PadFloor(world,margin)-world.y;
             if(delta<=0)return bend;
             up/=vertical;
@@ -234,7 +244,7 @@ namespace Axis75.Animals {
         // Three rigid tail links drive ten skin joints. Bend the intermediate
         // segments above the next tread without stretching their rest lengths.
         void SupportTail(){
-            float radius=Unit*(.046f*Frame.a.tailWidth+.008f);
+            float radius=Unit*(.046f*Frame.a.tailWidth*(1+.67f*Frame.a.fluff)+.008f);
             for(int i=14;i<23;i++){
                 var origin=bones[i].position;
                 Vector3 d=bones[i+1].position-origin;
@@ -255,15 +265,16 @@ namespace Axis75.Animals {
         }
         // Interpolate in world space while the trunk rolls. Local joint blending
         // alone would swing the lower paws in an arc through the supporting floor.
-        void Plant(int j,float u,float a){
+        void Plant(int j,float u,float a,float dt){
             var f=Frame;bool hind=j>=2;
             int k=(hind?34:25)+(j%2)*5;float side=j%2==0?-1:1;
             bool upper=side==rollSide;
             float start=hind?.17f:upper?.08f:.01f;
             float take=Ramp(start*turnEnd,turnEnd+(hind?.09f:upper?.04f:0),u);
-            if(take<=0){bones[k].rotation=landedWorld[k];return;}
-            float step=hind?Ramp(upper?.63f:.49f,upper?.90f:.76f,a):
-                Ramp(upper?.47f:.28f,upper?.68f:.50f,a);
+            if(take<=0){bones[k].rotation=landedWorld[k];wristTarget[j]=bones[k+2].position;return;}
+            // Touch down before the opposite paw leaves the tread.
+            float step=hind?Ramp(upper?.70f:.49f,upper?.92f:.69f,a):
+                Ramp(upper?.48f:.28f,upper?.68f:.47f,a);
             float lift=Sin(PI*step),arc=Sin(PI*take);
             Vector3 paw=Vector3.Lerp(landedFeet[j],Vector3.Lerp(braceAt[j],standAt[j],step),take);
             paw+=Vector3.up*(Unit*.093f*lift+arc*Max(stepHeight[j],Unit*(upper?.14f:.038f)));
@@ -275,12 +286,23 @@ namespace Axis75.Animals {
             var ankle=Quaternion.Slerp(landedWorld[k+2],transform.rotation*distal,take);
             Vector3 wrist=paw-ankle*(f.p[k+3]-f.p[k+2])*Unit;
             wrist.y=Max(wrist.y,FloorAt(wrist,Unit*.057f));
+            // Crossing a vertical face must not move a joint by one whole riser.
+            float travel=Withers*3.25f*dt*Clamp(riseSpeed,.5f,1.6f);
+            wrist=wristTarget[j]=Vector3.MoveTowards(wristTarget[j],wrist,travel);
             var pole=new Vector3(side*Lerp(hind?.49f:.36f,.045f,flex),hind?.08f:-.69f*(1-flex),hind?1:-1);
-            Solve(k,transform.InverseTransformPoint(wrist)/f.unit,Vector3.Slerp(landedBend[j],pole,take),true);
-            var mid=bones[k+1].rotation;
-            float w=Ramp(0,.35f,take);
-            bones[k].rotation=Quaternion.Slerp(landedWorld[k],bones[k].rotation,w);
-            bones[k+1].rotation=Quaternion.Slerp(landedWorld[k+1],mid,w);
+            Solve(k,transform.InverseTransformPoint(wrist)/f.unit,Vector3.Slerp(landedBend[j],pole,take),Ramp(.09f,.76f,take));
+            // Match the solved directions first. Blending only twist preserves
+            // the IK endpoint even when the landing and standing axes oppose.
+            Quaternion Twist(int id){
+                var axis=f.p[id+1]-f.p[id];
+                var solved=bones[id].rotation;
+                var from=landedWorld[id];
+                var aligned=Quaternion.FromToRotation(from*axis,solved*axis)*from;
+                return Quaternion.Slerp(aligned,solved,Ramp(0,.67f,take));
+            }
+            var mid=Twist(k+1);
+            bones[k].rotation=Twist(k);
+            bones[k+1].rotation=mid;
             bones[k+2].rotation=ankle;
             bones[k+3].rotation=Quaternion.Slerp(landedWorld[k+3],
                 Quaternion.Slerp(braceRot[j],standRot[j],step)*Pitch(lift*12),take);

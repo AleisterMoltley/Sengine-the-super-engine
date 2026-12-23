@@ -6,7 +6,7 @@
 
 *Recovery from a supine pose. This frame from the motion study pairs the animated mesh with its collision volumes. The Unity scenes below let you control the same rig.*
 
-[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Dogs and cats](#walk-dogs-and-cats-on-terrain) · [Animal recovery](#recover-from-a-fall-on-four-legs) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
+[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Dogs and cats](#walk-dogs-and-cats-on-terrain) · [Stair profiles](#test-different-builds-on-stairs) · [Animal recovery](#recover-from-a-fall-on-four-legs) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
 
 ## Quick start
 
@@ -166,9 +166,29 @@ public sealed class PawWalk : MonoBehaviour
 - **Paw placement** samples the pad, toes and both sides of each paw. Stance anchors use collider space. During a gait change, phase offsets converge while the paw swings. The spine follows the longitudinal grade and cross slope. Reach calculations use the current animal profile.
 - **Movement** uses a Y-up world and forward travel along local +Z. Select solid terrain layers and exclude characters. `stepFraction` limits step height as a fraction of withers height. `GroundState` reports a ledge, a high step, a slope limit or an obstruction. Call `ReleaseGround()` after teleporting.
 - **Your controller** can own root motion. Leave `advanceWithGait` off and supply the root position or call `AdvanceOnGround(delta, dt)` once per tick. When fully sampling manually, disable `automatic`, call `Sample(gait, phase, dt)` or `Step(dt)`, update the face and coat, then call `FinishPose()`. `PawPlanted(i)` and `Paw(i)` use front left, front right, rear left, rear right order.
-- **Mesh contact** requires readable skin and coat meshes. The tests use the supplied dog and cat. Check step height, leg reach and fur clearance for custom breeds. Small animals may need smaller steps or a separate jump controller.
+- **Mesh contact** requires readable skin and coat meshes. Fur tips compress locally against the surface. Check step height, leg reach and fur clearance for custom breeds. Small animals may need smaller steps or a separate jump controller.
 
 [AnimalTerrain](Assets/Axis75/Animals/Runtime/AnimalTerrain.cs) · [PawGroundPass](Assets/Axis75/Animals/Runtime/PawGroundPass.cs) · [PawLab](Assets/Axis75Impact/Runtime/PawLab.cs)
+
+## Test different builds on stairs
+
+| Short legs and a long back | Large paws and a dense coat |
+|---|---|
+| ![Dachshund descending steps](docs/images/dachshund-down.jpg) | ![Maine Coon on the stair course](docs/images/maine-coon-up.jpg) |
+
+Open [AnimalFallLab](Assets/Axis75Impact/Demo/AnimalFallLab.unity), press **Play**, switch off **Auto cycle** and choose **Dog** or **Cat**. Use **Previous** and **Next** to browse the profiles. The number beside the profile is the height at the withers. Choose **Stairs up** or **Stairs down**. Use **Replay** to repeat the run.
+
+- The standard staircase has 13.7 cm risers and 42 cm treads. **Use lower pet stairs** caps the rise at 32% of the current animal's height. This changes the demo staircase only.
+- Each paw checks the centre, outer toes, sides and heel of its footprint. The rig selects a landing at toe-off, delays the toes on ascent and waits until the heel has cleared the edge before lowering the paw on descent. A rapid speed increase can extend the planned swing.
+- In your own scene, handle `GroundState` after `AdvanceOnGround`. A step above `stepFraction * Withers` can stop the approach. The demo still triggers a fall after 2.2 seconds to test recovery at that location. A game controller can choose another route or trigger a jump.
+- The [profile list](Assets/Axis75Impact/Runtime/AnimalStairProfiles.cs) includes the 24 dog and 16 cat presets and four synthetic stress tests. These are rig parameters, not measurements of real breeds.
+
+| Synthetic profile | Withers | Parameters under test |
+|---|---:|---|
+| Low long dog | 23 cm | Minimum leg ratio and maximum back length |
+| Giant dog | 110 cm | Maximum leg length, body build, paw size and coat setting |
+| Mini cat | 14 cm | Minimum height with short legs |
+| Long-legged cat | 43 cm | Minimum build with maximum leg and tail length |
 
 ## Recover from a fall on four legs
 
@@ -273,6 +293,17 @@ Run the animal fall checks in a separate editor process.
 ```
 
 Look for **ANIMAL FALL PASS**. [AnimalFallChecks](Assets/Axis75Impact/Editor/AnimalFallChecks.cs) runs ten scenarios at both 50 and 120 physics steps per second. It checks joint connections, recovery events, hip movement, sampled skin and fur clearance, and the final four paw contacts. It also checks a blocked ceiling, manual recovery, cancellation and cleanup.
+
+Run the stair profile suite in its own editor process.
+
+```sh
+"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" \
+  -executeMethod Sengine.Editor.BreedStairChecks.Run -logFile -
+```
+
+Look for **BREED STAIRS PASS**. [BreedStairChecks](Assets/Axis75Impact/Editor/BreedStairChecks.cs) runs all 44 profiles in both directions. The Chihuahua and Mini cat stop before the standard riser and repeat both directions at 6.08 cm and 4.48 cm respectively. These four additional runs bring the total to 92. The suite measures planted paw drift, swing height changes, tail continuity at the transition out of physics and return to a four-paw stance. It samples skin and coat vertices every 16 frames, at the handoff and in the final stance. Check custom meshes, diagonal approaches and moving stairs separately.
+
+[Download the 92 recorded trials](docs/stair-results.csv). This run used 60 Hz animation, 120 Hz physics and the medium coat detail setting. The drift column measures consecutive stance frames. The last three columns report shared bone adjustment, the remaining local mesh correction and the tail tip movement at handoff as a fraction of withers height. Mesh corrections include fur compression. On very thick coats they can be substantial even when planted paws are stable. Physics results can differ between machines.
 
 ## License
 

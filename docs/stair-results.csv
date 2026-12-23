@@ -1,0 +1,93 @@
+Profile,Direction,Riser_mm,Approach,Recovered,Travel_m,Max_trot_paw_vertical_change_mm_per_frame,Max_rise_paw_travel_mm_per_frame,Max_stance_drift_mm_per_frame,Max_stance_height_error_mm,Min_sampled_mesh_clearance_mm,Peak_sampled_bone_offset_mm,Peak_sampled_vertex_adjustment_mm,Tail_handoff_fraction_of_withers
+Deutscher Schäferhund,up,137.0,traverse,yes,1.862,74.3,15.7,0.0,1.5,1.08,20.1,61.6,0.0032
+Deutscher Schäferhund,down,137.0,traverse,yes,1.862,48.5,21.2,0.0,1.5,1.08,14.2,29.3,0.0
+Labrador,up,137.0,traverse,yes,1.75,78.2,16.4,0.0,1.5,1.08,8.3,55.7,0.0025
+Labrador,down,137.0,traverse,yes,1.75,48.9,16.3,0.2,1.5,1.08,12.7,30.1,0.0
+Golden Retriever,up,137.0,traverse,yes,1.784,75.9,12.1,0.0,1.5,1.08,23.9,62.3,0.0007
+Golden Retriever,down,137.0,traverse,yes,1.784,49.3,15.9,0.0,1.5,1.03,20.1,137.8,0.003
+Dackel,up,137.0,traverse,yes,0.808,76.8,9.9,0.0,1.1,0.65,32.5,26.6,0.0004
+Dackel,down,137.0,traverse,yes,0.808,66.2,10.8,0.0,1.1,0.65,20.6,58.8,0.0007
+Welsh Corgi,up,137.0,traverse,yes,1.01,67.6,10.9,0.0,1.3,0.74,5.0,26.1,0.0017
+Welsh Corgi,down,137.0,traverse,yes,1.01,62.5,11.4,0.0,1.3,0.73,19.1,75.4,0.0016
+Windhund,up,137.0,traverse,yes,2.081,68.1,17.3,0.0,1.5,1.08,22.8,52.3,0.0003
+Windhund,down,137.0,traverse,yes,2.081,54.1,17.0,0.3,1.5,1.08,28.3,60.6,0.0
+Border Collie,up,137.0,traverse,yes,1.702,80.1,15.3,0.0,1.5,1.08,14.6,99.6,0.0012
+Border Collie,down,137.0,traverse,yes,1.702,50.0,16.0,0.0,1.5,1.08,21.0,49.1,0.0
+Siberian Husky,up,137.0,traverse,yes,1.779,77.6,12.3,0.0,1.5,1.07,10.6,34.0,0.0003
+Siberian Husky,down,137.0,traverse,yes,1.779,49.4,15.7,0.0,1.5,1.08,23.3,152.8,0.0009
+Beagle,up,137.0,traverse,yes,1.362,52.0,15.1,0.0,1.2,0.97,3.6,8.3,0.0001
+Beagle,down,137.0,traverse,yes,1.362,35.7,10.5,0.0,1.2,0.98,12.4,34.4,0.0019
+Dalmatiner,up,137.0,traverse,yes,1.846,77.8,9.7,0.0,1.5,1.08,30.9,33.7,0.0003
+Dalmatiner,down,137.0,traverse,yes,1.846,50.5,12.0,0.0,1.5,1.08,24.8,44.2,0.0042
+Mops,up,137.0,traverse,yes,1.136,34.6,10.2,0.0,1.1,0.8,8.4,47.9,0.0037
+Mops,down,137.0,traverse,yes,1.136,32.2,10.5,0.0,1.1,0.8,18.6,17.2,0.0001
+Französische Bulldogge,up,137.0,traverse,yes,1.175,33.5,9.0,0.0,1.2,0.85,12.5,50.4,0.0024
+Französische Bulldogge,down,137.0,traverse,yes,1.175,50.7,12.4,0.0,1.2,0.85,27.0,40.4,0.0047
+Deutsche Dogge,up,137.0,traverse,yes,2.241,63.4,41.5,0.0,1.5,1.08,41.5,50.7,0.0005
+Deutsche Dogge,down,137.0,traverse,yes,2.241,83.5,17.2,0.0,1.5,1.08,28.4,88.3,0.0
+Chihuahua,up,137.0,safe stop,yes,0.059,9.6,5.1,0.1,0.7,0.55,8.8,24.3,0.0016
+Chihuahua,up,60.8,traverse,yes,0.851,19.0,5.4,0.0,0.6,0.55,5.1,11.8,0.0013
+Chihuahua,down,137.0,safe stop,yes,0.059,9.6,6.3,0.1,0.7,0.55,8.0,11.2,0.0
+Chihuahua,down,60.8,traverse,yes,0.851,18.5,8.0,0.0,0.6,0.54,7.4,14.5,0.0
+Shiba Inu,up,137.0,traverse,yes,1.452,48.9,14.1,0.0,1.2,1.0,13.0,59.7,0.0062
+Shiba Inu,down,137.0,traverse,yes,1.452,33.6,12.3,0.0,1.2,0.99,21.2,38.8,0.0002
+Akita,up,137.0,traverse,yes,1.907,71.3,20.7,0.0,1.5,1.05,22.4,37.3,0.0
+Akita,down,137.0,traverse,yes,1.907,49.1,15.4,0.0,1.5,1.08,22.8,53.3,0.0006
+Rottweiler,up,137.0,traverse,yes,1.871,73.9,18.7,0.0,1.5,1.08,12.1,39.6,0.005
+Rottweiler,down,137.0,traverse,yes,1.871,48.2,16.5,0.0,1.5,1.08,20.3,45.8,0.0044
+Dobermann,up,137.0,traverse,yes,2.01,72.0,14.5,0.0,1.5,1.08,18.1,20.9,0.0001
+Dobermann,down,137.0,traverse,yes,2.01,47.5,15.9,0.0,1.5,1.08,26.7,56.2,0.0
+Australian Shepherd,up,137.0,traverse,yes,1.722,77.7,16.3,0.0,1.5,1.04,15.4,35.1,0.0
+Australian Shepherd,down,137.0,traverse,yes,1.722,48.4,13.5,0.0,1.5,1.02,18.2,42.8,0.0005
+Berner Sennenhund,up,137.0,traverse,yes,1.914,71.4,19.2,0.0,1.5,1.01,18.9,50.8,0.0017
+Berner Sennenhund,down,137.0,traverse,yes,1.914,48.2,15.2,0.0,1.5,1.08,19.5,49.9,0.0697
+Zwergspitz,up,137.0,traverse,yes,0.977,36.2,7.7,0.0,0.8,0.61,25.7,71.3,0.0007
+Zwergspitz,down,137.0,traverse,yes,0.977,38.8,7.8,0.0,0.8,0.63,12.1,156.9,0.0011
+Jack Russell Terrier,up,137.0,traverse,yes,1.17,55.7,9.1,0.0,1.0,0.78,7.4,22.2,0.01
+Jack Russell Terrier,down,137.0,traverse,yes,1.17,38.9,9.6,0.0,1.0,0.78,9.2,27.5,0.0002
+Weimaraner,up,137.0,traverse,yes,1.922,75.4,19.1,0.0,1.5,1.08,23.5,16.1,0.0032
+Weimaraner,down,137.0,traverse,yes,1.922,49.1,34.8,0.0,1.5,1.08,25.0,50.1,0.0
+Samojede,up,137.0,traverse,yes,1.738,79.0,16.0,0.0,1.5,1.03,12.4,62.0,0.0011
+Samojede,down,137.0,traverse,yes,1.738,48.7,30.3,0.0,1.5,1.03,26.0,142.5,0.0011
+Low long dog,up,137.0,traverse,yes,0.741,58.2,8.8,0.0,1.2,0.65,21.0,38.2,0.0006
+Low long dog,down,137.0,traverse,yes,0.741,56.4,11.7,0.0,1.1,0.65,31.3,57.0,0.0016
+Giant dog,up,137.0,traverse,yes,2.858,83.0,23.5,0.3,1.5,1.06,22.6,163.4,0.0013
+Giant dog,down,137.0,traverse,yes,2.858,91.9,17.0,0.0,1.5,1.08,29.1,190.7,0.0001
+Europäisch Kurzhaar,up,137.0,traverse,yes,1.155,37.7,8.8,0.0,0.8,0.7,19.5,23.4,0.0264
+Europäisch Kurzhaar,down,137.0,traverse,yes,1.155,39.2,9.8,0.0,0.8,0.63,7.0,19.1,0.0
+Maine Coon,up,137.0,traverse,yes,1.416,64.3,14.4,0.0,1.1,0.9,24.2,52.6,0.0015
+Maine Coon,down,137.0,traverse,yes,1.416,55.4,13.5,0.0,1.1,0.9,14.9,140.8,0.0024
+Siamkatze,up,137.0,traverse,yes,1.268,36.9,15.2,0.0,0.8,0.78,10.6,23.7,0.0054
+Siamkatze,down,137.0,traverse,yes,1.268,38.5,13.1,0.0,0.8,0.75,8.8,55.8,0.0115
+Britisch Kurzhaar,up,137.0,traverse,yes,1.195,35.8,10.8,0.9,1.0,0.78,7.5,34.0,0.0193
+Britisch Kurzhaar,down,137.0,traverse,yes,1.195,36.1,9.7,0.0,0.9,0.78,4.8,27.6,0.0003
+Perserkatze,up,137.0,traverse,yes,1.112,35.7,9.8,0.0,0.9,0.65,8.7,56.7,0.001
+Perserkatze,down,137.0,traverse,yes,1.112,35.7,11.2,0.0,0.9,0.67,8.5,143.7,0.0264
+Bengalkatze,up,137.0,traverse,yes,1.24,36.4,10.0,0.0,0.8,0.78,12.9,29.4,0.0103
+Bengalkatze,down,137.0,traverse,yes,1.24,37.6,11.8,0.1,0.9,0.78,9.8,65.4,0.0002
+Sphynx,up,137.0,traverse,yes,1.169,37.9,9.3,0.0,0.8,0.7,10.9,24.6,0.0341
+Sphynx,down,137.0,traverse,yes,1.169,39.2,8.8,0.0,0.8,0.7,7.9,5.9,0.0
+Ragdoll,up,137.0,traverse,yes,1.283,53.6,15.1,0.0,1.0,0.79,19.3,50.4,0.0008
+Ragdoll,down,137.0,traverse,yes,1.283,41.7,11.3,0.0,1.0,0.79,24.9,49.8,0.0045
+Russisch Blau,up,137.0,traverse,yes,1.233,36.7,12.3,0.0,0.8,0.75,8.0,37.3,0.0002
+Russisch Blau,down,137.0,traverse,yes,1.233,36.4,11.3,0.0,0.8,0.75,9.9,52.6,0.0005
+Norwegische Waldkatze,up,137.0,traverse,yes,1.346,53.2,12.8,0.0,1.0,0.83,24.2,65.5,0.0
+Norwegische Waldkatze,down,137.0,traverse,yes,1.346,47.1,15.2,0.0,1.0,0.84,19.3,55.6,0.013
+Scottish Fold,up,137.0,traverse,yes,1.132,37.3,9.1,0.0,0.9,0.63,15.3,29.4,0.0198
+Scottish Fold,down,137.0,traverse,yes,1.132,39.3,10.3,0.0,0.8,0.63,6.4,25.6,0.0006
+Manx,up,137.0,traverse,yes,1.167,37.9,8.7,0.0,0.8,0.7,12.5,26.3,0.0009
+Manx,down,137.0,traverse,yes,1.167,37.7,12.9,0.0,0.8,0.7,21.6,27.1,0.0008
+Abessinier,up,137.0,traverse,yes,1.238,36.8,11.8,0.0,0.8,0.75,9.3,27.7,0.0006
+Abessinier,down,137.0,traverse,yes,1.238,38.5,10.9,0.0,0.8,0.7,12.7,52.0,0.0002
+Türkisch Van,up,137.0,traverse,yes,1.276,53.8,10.1,0.0,0.9,0.79,23.1,42.2,0.0024
+Türkisch Van,down,137.0,traverse,yes,1.276,39.2,12.6,2.6,0.9,0.77,15.6,72.7,0.0001
+Orientalisch Kurzhaar,up,137.0,traverse,yes,1.23,37.5,8.8,0.0,0.7,0.73,13.6,22.7,0.0055
+Orientalisch Kurzhaar,down,137.0,traverse,yes,1.23,38.0,9.7,0.0,0.7,0.73,9.7,70.6,0.0003
+Hauskatze dreifarbig,up,137.0,traverse,yes,1.112,37.4,11.5,0.0,0.7,0.68,8.5,21.3,0.0268
+Hauskatze dreifarbig,down,137.0,traverse,yes,1.112,38.0,8.2,0.0,0.7,0.68,7.1,35.6,0.0
+Mini cat,up,137.0,safe stop,yes,0.04,8.4,5.8,0.0,0.6,0.43,20.4,25.6,0.0013
+Mini cat,up,44.8,traverse,yes,0.507,12.7,7.0,0.0,0.6,0.43,16.2,16.9,0.0004
+Mini cat,down,137.0,safe stop,yes,0.04,8.4,8.1,0.0,0.6,0.36,5.6,14.2,0.0009
+Mini cat,down,44.8,traverse,yes,0.507,13.9,6.8,0.0,0.6,0.43,8.1,14.5,0.0002
+Long-legged cat,up,137.0,traverse,yes,1.627,59.4,17.3,0.0,1.0,1.08,14.1,37.2,0.0004
+Long-legged cat,down,137.0,traverse,yes,1.627,50.6,14.8,0.0,1.0,1.08,22.4,35.7,0.0007

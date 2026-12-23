@@ -204,22 +204,29 @@ namespace Axis75.Animals
             bones[0].localPosition-=Vector3.up*(Min(down,grounded?.58f:.15f)*f.unit);
             for(int j=0;j<4;j++){
                 bool rear=j>=2;int k=(rear?34:25)+5*(j%2);
+                if(grounded)FoldPastern(j,k);
                 Vector3 target=targets[j]-pasterns[j]*(p[k+3]-p[k+2]);
-                Solve(k,target,rear?Vector3.forward:Vector3.back);
+                Solve(k,target,rear?Vector3.forward:Vector3.back,grounded&&f.a.legs<.70f?1:0);
                 bones[k+2].rotation=transform.rotation*pasterns[j];
                 bones[k+3].rotation=Quaternion.FromToRotation(transform.up,normals[j])*transform.rotation*Quaternion.Euler(swings[j]*11,0,0);
                 if(rear)Rotate(k+4,-swings[j]*8,0,0);
             }
+            if(grounded){
+                SupportTail();
+                float follow=history&&dt>0?1-Exp(-dt*26):1;
+                for(int i=14;i<23;i++)tailMotion[i-14]=Quaternion.Slerp(tailMotion[i-14],bones[i].rotation,follow);
+                for(int i=14;i<23;i++)bones[i].rotation=tailMotion[i-14];
+            }
             if(!Busy)RememberMotion(dt);
         }
-        void Solve(int k,Vector3 target,Vector3 pole,bool supportBend=false){
+        void Solve(int k,Vector3 target,Vector3 pole,float supportBend=0){
             var f=Frame;var p=f.p;
             Vector3 a=transform.InverseTransformPoint(bones[k].position)/f.unit,x=p[k+1]-p[k],y=p[k+2]-p[k+1];
             float l=x.magnitude,r=y.magnitude,d=Clamp((target-a).magnitude,Abs(l-r)+.0001f,l+r-.0001f);
             Vector3 axis=(target-a).normalized;
             float along=(d*d+l*l-r*r)/(2*d);
             var bend=Vector3.ProjectOnPlane(pole,axis).normalized*Sqrt(Max(0,l*l-along*along));
-            if(supportBend)bend=SupportBend(k,a+axis*along,axis,bend);
+            if(supportBend>0)bend=Vector3.Slerp(bend,SupportBend(k,a+axis*along,axis,bend),supportBend);
             Vector3 mid=axis*along+bend;
             bones[k].rotation=transform.rotation*Quaternion.FromToRotation(x,mid);
             bones[k+1].rotation=transform.rotation*Quaternion.FromToRotation(y,axis*d-mid);
