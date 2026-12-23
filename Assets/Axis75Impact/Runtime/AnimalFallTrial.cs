@@ -13,7 +13,8 @@ namespace Axis75.Gameplay {
             actor.CancelFall();actor.RestartGait();actor.ResetPose();
             actor.automatic=false;actor.advanceWithGait=true;actor.driveBySpeed=false;
             actor.terrainIK=true;actor.meshContacts=true;actor.autoGetUp=true;
-            actor.tempo=1;actor.restDelay=.51f;actor.riseSpeed=1;
+            // Keep the scheduled fall independent from optional ledge traversal.
+            actor.autoStepJumps=false;actor.tempo=1;actor.restDelay=.51f;actor.riseSpeed=1;
             actor.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
             actor.AdvanceOnGround(Vector3.zero,0);actor.gait=AnimalGait.Trot;
         }

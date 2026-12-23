@@ -112,16 +112,25 @@ namespace Axis75.Animals
         public bool advanceWithGait;
         public void RestartGait(){
             ReleaseGround();
-            history=false;cycle=clock=velocity=move=trot=run=sniff=0;
+            history=false;cycle=clock=velocity=move=trot=run=sniff=jumpRetry=0;
         }
         public void Step(float dt){
             if(!float.IsFinite(dt)||dt<0)return;
+            if(Jumping){StepJump(dt);return;}
             if(Busy){StepFall(dt);return;}
             dt=Max(0,dt);float k=1-Exp(-11*dt);
             float walk=TravelSpeed(AnimalGait.Walk),jog=TravelSpeed(AnimalGait.Trot),fast=TravelSpeed(AnimalGait.Gallop);
-            velocity=Lerp(velocity,driveBySpeed?Max(0,speed):TravelSpeed(gait)*tempo,k);
-            if(advanceWithGait&&terrainIK&&AdvanceOnGround(transform.forward*(velocity*Abs(transform.lossyScale.y)*dt),dt)!=SupportState.Clear)
+            float requested=driveBySpeed?Max(0,speed):TravelSpeed(gait)*tempo;
+            velocity=Lerp(velocity,requested,k);
+            jumpRetry=Max(0,jumpRetry-dt);
+            if(advanceWithGait&&terrainIK&&AdvanceOnGround(transform.forward*(velocity*Abs(transform.lossyScale.y)*dt),dt)!=SupportState.Clear){
+                if(CanAutoJump&&jumpRetry==0&&requested>.001f&&velocity>.001f&&
+                   (GroundState==SupportState.Step||GroundState==SupportState.Edge)){
+                    if(TryJumpStep())return;
+                    jumpRetry=.15f;
+                }
                 velocity=0;
+            }
             float m=driveBySpeed?Ease(velocity/(walk*.55f)):gait==AnimalGait.Idle||gait==AnimalGait.Sniff?0:1;
             if(advanceWithGait&&terrainIK&&GroundState!=SupportState.Clear)m=0;
             float t=driveBySpeed?Ease(InverseLerp(walk,jog,velocity)):gait==AnimalGait.Trot||gait==AnimalGait.Gallop?1:0;
@@ -135,6 +144,7 @@ namespace Axis75.Animals
         /// <summary>Pose at the normalized cycle phase. Can be used to bake Generic clips.</summary>
         public void Sample(AnimalGait action,float phase)=>Sample(action,phase,0);
         public void Sample(AnimalGait action,float phase,float dt){
+            if(Jumping){StepJump(Max(0,dt));return;}
             if(Busy){StepFall(Max(0,dt));return;}
             float m=action==AnimalGait.Idle||action==AnimalGait.Sniff?0:1;
             Animate(Repeat(phase,1),Repeat(phase,1),m,action==AnimalGait.Trot||action==AnimalGait.Gallop?1:0,action==AnimalGait.Gallop?1:0,action==AnimalGait.Sniff?1:0,Max(0,dt));
@@ -212,6 +222,7 @@ namespace Axis75.Animals
                 if(rear)Rotate(k+4,-swings[j]*8,0,0);
             }
             if(grounded){
+                if(autoStepJumps)LookOverRiser(1);
                 SupportTail();
                 float follow=history&&dt>0?1-Exp(-dt*26):1;
                 for(int i=14;i<23;i++)tailMotion[i-14]=Quaternion.Slerp(tailMotion[i-14],bones[i].rotation,follow);

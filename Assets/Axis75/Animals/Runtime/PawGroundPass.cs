@@ -6,6 +6,10 @@ namespace Axis75.Animals {
     [DisallowMultipleComponent,DefaultExecutionOrder(180)]
     public sealed class PawGroundPass:MonoBehaviour {
         readonly ContactOffsets contacts=new ContactOffsets();
+        readonly CoatContact guides=new CoatContact();
+        public float MaxCoatDeflection=>guides.MaxDeflection;
+        public float MaxCoatStretch=>guides.MaxStretch;
+        public int CoatContacts=>guides.Contacts;
         readonly List<Vector3> vertices=new List<Vector3>();
         internal bool finishManualPose;
         AnimalRig owner;
@@ -18,7 +22,7 @@ namespace Axis75.Animals {
             owner=actor;groom=actor.GetComponent<Groom>();field=new ContactField(actor.Probe);
             if(!baked){baked=new Mesh{name="Paw contacts",hideFlags=HideFlags.HideAndDontSave};baked.MarkDynamic();}
         }
-        public void Release(){contacts.Dispose();}
+        public void Release(){guides.Release();contacts.Dispose();}
         void OnDisable(){Release();}
         void OnDestroy(){
             Release();
@@ -43,8 +47,9 @@ namespace Axis75.Animals {
         }
         public void Finish(float dt){
             if(!owner||!owner.isActiveAndEnabled||(!owner.Busy&&(!owner.terrainIK||!owner.Grounded))||!owner.meshContacts){
-                contacts.Reset();return;
+                guides.Release();contacts.Reset();return;
             }
+            if(groom)groom.EnsureCoatGuides();
             float size=owner.Withers;
             // A long animal can span several steps. Start above the higher
             // end of its back even when the root has crossed a descending edge.
@@ -53,8 +58,10 @@ namespace Axis75.Animals {
             if(!owner.Busy)high=Max(high,transform.position.y+size*1.1f);
             field.Start(high,Max(size*2.8f,size*1.9f+span),Clamp(owner.PawRadius,.009f,.04f),Min(.001f,.0025f*size));
             contacts.Begin();Resolve(owner.Body);
-            if(groom)Resolve(groom.Renderer,true);
+            bool guided=groom&&guides.Bind(groom.Renderer,owner.Body);
+            if(!guided&&groom)Resolve(groom.Renderer,true);
             contacts.Apply(0,dt,field.AdjustPaw);
+            if(guided)guides.Apply(owner.Body,baked,field,dt);
         }
     }
 }

@@ -15,7 +15,7 @@ namespace Axis75.Animals {
         public Behaviour[] pauseOnFall;
         public bool Falling{get;private set;}
         public bool GettingUp{get;private set;}
-        public bool Busy=>Falling||GettingUp;
+        public bool Busy=>Falling||GettingUp||Jumping;
         public AnimalRestPose RiseFrom{get;private set;}
         public event Action Fell,StoodUp;
         public event Action<AnimalRestPose> StartedRising;
@@ -183,6 +183,7 @@ namespace Axis75.Animals {
             shapes.Clear();Array.Clear(links,0,LinkCount);
         }
         public void CancelFall(){
+            if(Jumping){CancelJump();return;}
             if(!Busy)return;
             RemoveProxies();Falling=GettingUp=false;Resume();RestartGait();
             if(body)ResetPose();

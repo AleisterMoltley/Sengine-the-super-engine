@@ -1,0 +1,35 @@
+Profile,Direction,Rate_Hz,Coat,Rise_mm,Tread_mm,Landings,Duration_s,Max_gravity_error_m_per_s2,Sampled_mesh_frames,Min_vertex_clearance_mm,Max_planted_pad_height_error_mm,Max_added_coat_segment_length_mm,Max_head_and_neck_skin_correction_mm
+Chihuahua,up,30,profile,137.0,420.0,3,3.800,0.00004,39,0.709,0.765,0.0,0.0
+Chihuahua,down,30,profile,137.0,420.0,3,3.667,0.00004,38,0.555,3.093,0.0,0.0
+Mini cat,up,30,profile,137.0,420.0,3,3.267,0.00004,34,0.352,2.294,0.0,2.513
+Mini cat,down,30,profile,137.0,420.0,3,3.033,0.00007,31,0.43,2.294,0.0,0.0
+Zwergspitz,up,30,profile,185.0,420.0,3,3.733,0.00009,38,0.613,4.074,0.0,0.0
+Zwergspitz,down,30,profile,185.0,420.0,3,3.567,0.00004,37,0.55,5.04,0.0,0.0
+Perserkatze,up,30,profile,205.0,580.0,3,3.800,0.00007,39,0.65,2.564,0.0,0.0
+Perserkatze,down,30,profile,205.0,580.0,3,3.633,0.00002,37,0.656,2.564,0.0,0.0
+Europäisch Kurzhaar,up,30,profile,190.0,540.0,3,3.700,0.00007,38,0.717,2.078,0.0,0.0
+Europäisch Kurzhaar,down,30,profile,190.0,540.0,3,3.567,0.00004,37,0.72,2.078,0.0,0.0
+Chihuahua,up,60,profile,137.0,420.0,3,3.800,0.00012,39,0.622,1.463,0.0,0.0
+Chihuahua,down,60,profile,137.0,420.0,3,3.650,0.00010,38,0.555,2.531,0.0,0.0
+Mini cat,up,60,profile,137.0,420.0,3,3.217,0.00014,33,0.352,1.459,0.0,0.0
+Mini cat,down,60,profile,137.0,420.0,3,3.000,0.00023,31,0.43,1.459,0.0,0.0
+Zwergspitz,up,60,profile,185.0,420.0,3,3.667,0.00020,38,0.552,3.814,0.0,0.0
+Zwergspitz,down,60,profile,185.0,420.0,3,3.483,0.00020,36,0.553,4.642,0.0,0.0
+Perserkatze,up,60,profile,205.0,580.0,3,3.750,0.00045,39,0.65,4.397,0.0,0.0
+Perserkatze,down,60,profile,205.0,580.0,3,3.583,0.00012,37,0.651,2.402,0.0,0.0
+Europäisch Kurzhaar,up,60,profile,190.0,540.0,3,3.700,0.00023,38,0.663,4.086,0.0,0.0
+Europäisch Kurzhaar,down,60,profile,190.0,540.0,3,3.567,0.00012,37,0.666,1.972,0.0,0.0
+Chihuahua,up,120,profile,137.0,420.0,3,3.758,0.00084,39,0.625,1.576,0.0,0.0
+Chihuahua,down,120,profile,137.0,420.0,3,3.617,0.00066,38,0.51,2.834,0.0,0.0
+Mini cat,up,120,profile,137.0,420.0,3,3.250,0.00045,34,0.37,2.87,0.0,0.286
+Mini cat,down,120,profile,137.0,420.0,3,2.975,0.00088,31,0.389,2.87,0.0,0.0
+Zwergspitz,up,120,profile,185.0,420.0,3,3.642,0.00130,38,0.556,2.74,0.0,0.0
+Zwergspitz,down,120,profile,185.0,420.0,3,3.475,0.00127,36,0.552,3.564,0.0,0.0
+Perserkatze,up,120,profile,205.0,580.0,3,3.717,0.00130,39,0.65,3.449,0.0,0.0
+Perserkatze,down,120,profile,205.0,580.0,3,3.542,0.00130,37,0.651,1.826,0.0,0.0
+Europäisch Kurzhaar,up,120,profile,190.0,540.0,3,3.667,0.00130,38,0.662,4.062,0.0,0.0
+Europäisch Kurzhaar,down,120,profile,190.0,540.0,3,3.533,0.00127,37,0.665,2.068,0.0,0.0
+Chihuahua,up,60,max,170.0,280.0,3,3.117,0.00023,187,0.475,4.066,0.0,0.0
+Chihuahua,down,60,max,170.0,280.0,3,2.900,0.00018,174,0.475,0.641,0.0,0.0
+Mini cat,up,60,max,137.0,350.0,3,2.883,0.00014,173,0.35,3.423,0.0,4.344
+Mini cat,down,60,max,137.0,350.0,3,2.417,0.00023,145,0.351,3.423,0.0,0.0

@@ -61,6 +61,7 @@ namespace Axis75
         }
         public bool UseVariant(int index){
             if(index<0||index>=looks.Count||!layer)return false;
+            if(fur&&TryGetComponent<PawGroundPass>(out var pass))pass.Release();
             var saved=looks[index];if(saved.source!=Source()||!saved.material)return false;
             ReleaseOwned();
             close=saved.near;medium=saved.mid;layer.sharedMaterial=saved.material;
@@ -80,9 +81,26 @@ namespace Axis75
         static void Free(Object o){if(o){if(Application.isPlaying)Destroy(o);else DestroyImmediate(o);}}
         void OnDestroy()=>ReleaseOwned();
         void ReleaseOwned(){Free(ownedA);Free(ownedB);Free(ownedMat);Free(ownedTex);RetainAssets();}
+        // Earlier studio prefabs contain the procedural ingredients and
+        // four wind shapes but lack the root bindings. Upgrade only saved
+        // generated variants, leaving arbitrary custom renderers untouched.
+        internal void EnsureCoatGuides(){
+            if(!fur||!close||!medium||!layer||!layer.enabled||ownedA||
+                close.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord2)||
+                close.blendShapeCount!=4||close.GetBlendShapeName(0)!="Left"||
+                close.GetBlendShapeName(3)!="Back")return;
+            foreach(var look in looks){
+                if(look.near!=close||look.mid!=medium)continue;
+                int lod=level;
+                var material=layer.sharedMaterial;
+                Rebuild();SetDetail(lod);layer.sharedMaterial=material;
+                break;
+            }
+        }
         public void SetLength(float cm){lengthCm=cm;Rebuild();}
         public void Rebuild(){
             var animal=GetComponent<AnimalRig>();fur=animal;
+            if(fur&&TryGetComponent<PawGroundPass>(out var pass))pass.Release();
             var skin=fur?animal.Body:GetComponent<FaceRig>()?.Skin;
             if(!skin||!skin.sharedMesh)return;
             anchor=skin.bones[fur?3:5];
@@ -153,6 +171,8 @@ namespace Axis75
             layer.SetBlendShapeWeight(0,100*Max(0,offset.x));layer.SetBlendShapeWeight(1,100*Max(0,-offset.x));
             layer.SetBlendShapeWeight(2,100*Max(0,offset.z));layer.SetBlendShapeWeight(3,100*Max(0,-offset.z));
         }
+        // Mesh channels 1 and 2 hold the parent triangle, its barycentric
+        // coordinates and the guide mobility on generated coat strips.
         sealed class Locks
         {
             readonly Groom g;
@@ -163,6 +183,7 @@ namespace Axis75
             readonly List<BoneWeight> bw=new();
             readonly List<int> tri=new();
             readonly List<float> mobility=new();
+            readonly List<Vector4> surface=new(),binding=new();
             System.Random rng;
             float R()=>(float)rng.NextDouble();
             float S()=>2*R()-1;
@@ -175,12 +196,13 @@ namespace Axis75
                 tri.Add(a);tri.Add(b);tri.Add(c);tri.Add(b);tri.Add(d);tri.Add(c);
             }
             public Mesh Build(bool low){
-                v.Clear();norm.Clear();uv.Clear();bw.Clear();tri.Clear();mobility.Clear();
+                v.Clear();norm.Clear();uv.Clear();bw.Clear();tri.Clear();mobility.Clear();surface.Clear();binding.Clear();
                 rng=new System.Random(g.seed);
                 if(f==null)Hair(low);else Coat(low);
                 var mesh=new Mesh{name=(f==null?"Hair":"Fur")+(low?"_Mid":"_Near")};
                 if(v.Count>65534)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.SetVertices(v);mesh.SetNormals(norm);mesh.SetUVs(0,uv);mesh.SetTriangles(tri,0);
+                if(f!=null){mesh.SetUVs(1,surface);mesh.SetUVs(2,binding);}
                 mesh.bindposes=source.bindposes;mesh.boneWeights=bw.ToArray();
                 var delta=new Vector3[v.Count];
                 for(int j=0;j<4;j++){
@@ -273,7 +295,7 @@ namespace Axis75
                         var across=Vector3.Cross(n,d).normalized;
                         d=(d.normalized+across*S()*.26f).normalized;
                         float width=Min(.26f*length,(low?.024f:.011f)*f.unit)*(.54f+.6f*R());
-                        int steps=low?1:2;
+                        int steps=g.builtLength>.045f?(low?2:3):(low?1:2);
                         for(int k=0;k<=steps;k++){
                             float t=k/(float)steps;
                             float puff=(.21f+g.volume*.43f)*t*(1.46f-.56f*t)-.059f;
@@ -282,6 +304,10 @@ namespace Axis75
                             float free=.23f*length*t*t;
                             int id=Push(p-w,n-across*.24f,pigment,weight,free);
                             Push(p+w,n+across*.24f,pigment,weight,free);
+                            for(int l=0;l<2;l++){
+                                surface.Add(new Vector4(a,b,c,2*(steps+1)));
+                                binding.Add(new Vector4(z,x,y,free));
+                            }
                             if(k>0)Quad(id-2,id-1,id,id+1);
                         }
                     }

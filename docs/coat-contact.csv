@@ -1,0 +1,9 @@
+Profile,LOD,Locks,Sampled_frames,Previous_segments_measured,New_segments_measured,Previous_over_1mm,New_over_1mm,Previous_max_added_length_mm,New_max_added_length_mm,New_min_vertex_clearance_mm
+Perserkatze,0,18317,37,1355458,2033187,3137,0,102.162,0.0,0.65
+Perserkatze,1,3370,37,124690,249380,379,0,60.629,0.0,0.65
+Maine Coon,0,20863,47,1961122,2941683,2076,0,103.316,0.0,0.9
+Maine Coon,1,3728,48,178944,357888,89,0,71.573,0.0,0.901
+Samojede,0,18831,48,1807776,2711664,1083,0,64.12,0.0,1.0
+Samojede,1,3438,45,154710,309420,60,0,21.791,0.0,1.0
+Giant dog,0,26360,55,2899600,4349400,2089,0,141.541,0.001,1.0
+Giant dog,1,4690,55,257950,515900,128,0,75.112,0.0,1.001

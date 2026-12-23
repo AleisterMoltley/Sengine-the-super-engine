@@ -1,12 +1,12 @@
 # Sengine - the super engine
 
-**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig over rough ground, slopes and stairs, switch to a physics-driven fall and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs with independent paw placement and physics-driven falls, and a playable range with 36 weapon profiles.
+**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig over rough ground, slopes and stairs, switch to a physics-driven fall and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs with independent paw placement, step jumps, dense coat contact and physics-driven falls, and a playable range with 36 weapon profiles.
 
 ![A character rising from the floor with the matching collision volumes shown alongside](docs/images/recovery.jpg)
 
 *Recovery from a supine pose. This frame from the motion study pairs the animated mesh with its collision volumes. The Unity scenes below let you control the same rig.*
 
-[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Dogs and cats](#walk-dogs-and-cats-on-terrain) · [Stair profiles](#test-different-builds-on-stairs) · [Animal recovery](#recover-from-a-fall-on-four-legs) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
+[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Dogs and cats](#walk-dogs-and-cats-on-terrain) · [Step jumps](#jump-up-and-down-steps) · [Dense coats](#fit-dense-coats-to-the-ground) · [Stair profiles](#test-different-builds-on-stairs) · [Animal recovery](#recover-from-a-fall-on-four-legs) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
 
 ## Quick start
 
@@ -23,6 +23,7 @@ The project includes C# source, Unity meshes, materials, animation clips and pre
 |---|---|
 | [Terrain lab](Assets/Axis75Impact/Demo/TerrainLab.unity) | Compare uneven ground, uphill, downhill and both stair directions on each human rig. |
 | [Paw lab](Assets/Axis75Impact/Demo/PawLab.unity) | Switch between the dog and cat. Watch each animal walk, trot and gallop across all five courses. |
+| [Step jump lab](Assets/Axis75Impact/Demo/AnimalJumpLab.unity) | Choose a profile, switch direction and watch three successive landings. Compare full and half speed with the standard or maximum coat. |
 | [Animal recovery lab](Assets/Axis75Impact/Demo/AnimalFallLab.unity) | Watch a dog or cat fall from a trot, roll onto its chest and push back to standing. Replay the landing from another angle. |
 | [Recovery lab](Assets/Axis75Impact/Demo/RecoveryLab.unity) | Compare the four starting poses on both bodies. |
 | [Impact lab](Assets/Axis75Impact/Demo/ImpactLab.unity) | Pick a body zone, then **Reaktion** for a local response or **Ragdoll** for a fall. Once settled, use **Wiederbeleben & aufstehen** to recover from the actual landing pose. |
@@ -166,9 +167,69 @@ public sealed class PawWalk : MonoBehaviour
 - **Paw placement** samples the pad, toes and both sides of each paw. Stance anchors use collider space. During a gait change, phase offsets converge while the paw swings. The spine follows the longitudinal grade and cross slope. Reach calculations use the current animal profile.
 - **Movement** uses a Y-up world and forward travel along local +Z. Select solid terrain layers and exclude characters. `stepFraction` limits step height as a fraction of withers height. `GroundState` reports a ledge, a high step, a slope limit or an obstruction. Call `ReleaseGround()` after teleporting.
 - **Your controller** can own root motion. Leave `advanceWithGait` off and supply the root position or call `AdvanceOnGround(delta, dt)` once per tick. When fully sampling manually, disable `automatic`, call `Sample(gait, phase, dt)` or `Step(dt)`, update the face and coat, then call `FinishPose()`. `PawPlanted(i)` and `Paw(i)` use front left, front right, rear left, rear right order.
-- **Mesh contact** requires readable skin and coat meshes. Fur tips compress locally against the surface. Check step height, leg reach and fur clearance for custom breeds. Small animals may need smaller steps or a separate jump controller.
+- **Mesh contact** requires readable skin and coat meshes. Fur tips compress locally against the surface. Check step height, leg reach and fur clearance for custom breeds. For high risers on static stairs, enable `autoStepJumps` or call `TryJumpStep()` from your own movement controller.
 
 [AnimalTerrain](Assets/Axis75/Animals/Runtime/AnimalTerrain.cs) · [PawGroundPass](Assets/Axis75/Animals/Runtime/PawGroundPass.cs) · [PawLab](Assets/Axis75Impact/Runtime/PawLab.cs)
+
+## Jump up and down steps
+
+| Chihuahua pushing off | Persian cat descending |
+|---|---|
+| ![A Chihuahua pulling the hind legs up over the step](docs/images/chihuahua-jump.jpg) | ![Persian cat reaching for the lower tread](docs/images/persian-down.jpg) |
+
+Open [AnimalJumpLab](Assets/Axis75Impact/Demo/AnimalJumpLab.unity), press **Play** and switch off **Auto cycle**. Choose a profile and **Up** or **Down**. Each run covers three steps. Use **Replay**, **Rotate L**, **Rotate R**, **Closer** and **Wider** to inspect the front paws and the following hind paws. Switch between 0.5× and 1× speed. The coat button switches between the profile setting and maximum density, volume and requested length.
+
+| Profile | Standard rise × tread | Compact rise × tread |
+|---|---|---|
+| Chihuahua | 13.7 × 42 cm | 17 × 28 cm |
+| Mini cat (synthetic) | 13.7 × 42 cm | 13.7 × 35 cm |
+| Zwergspitz | 18.5 × 42 cm | — |
+| Perserkatze | 20.5 × 58 cm | — |
+| Europäisch Kurzhaar | 19 × 54 cm | — |
+
+The first two profiles support **Compact stairs**. Dimensions are test cases for the supplied rigs. The planner uses the colliders in your scene.
+
+In the `PawWalk` example, `autoStepJumps` defaults to true. The built-in gait driver can start a jump when a rise or drop exceeds `stepFraction * Withers`. It checks the takeoff, the landing area under all four paws, and room along the arc for the torso and head. An unsupported drop, a high wall, a blocked arc or a narrow landing can stop the run. Set `autoStepJumps = false` for games where a player decides when to jump.
+
+If your controller owns movement, set `advanceWithGait = false`, keep `terrainIK` enabled and call this on a jump request.
+
+```csharp
+bool RequestStepJump(Axis75.Animals.AnimalRig rig)
+{
+    if (rig.Busy) return false;
+    return rig.TryJumpStep();
+}
+```
+
+- Let the rig own its transform while `Busy` is true. With `automatic = false`, keep calling `Step(dt)`, then the face, coat and `FinishPose()`. `JumpStarted` fires on acceptance. `Landed` fires once the rig finishes absorbing the impact. `CancelJump()` returns the rig to its takeoff position.
+- Read `JumpStage` for Gather, Push, Flight, Land and Recover. `JumpProgress` runs from zero toward one during traversal. `StepRiseMetres` is signed. `Grounded` and all four `PawPlanted(i)` flags are false during flight. The forepaws take weight before the hind paws.
+- `maxJumpUp` and `maxJumpDown` scale with height at the withers. The defaults are 1.42 and 1.55 for cats. Dogs apply factors of 0.86 and 0.91 to those limits. Leg reach, headroom and the footprint can reduce the usable range.
+- [AnimalJump](Assets/Axis75/Animals/Runtime/AnimalJump.cs) drives a kinematic arc using the vertical component of Unity gravity. Use stationary, solid stairs, a Y-up world and a uniform rig scale. Face the riser directly. The clearance tests sample the route before launch. Moving platforms, obstacles entering the path after takeoff and arbitrary gaps need a separate traversal policy.
+
+## Fit dense coats to the ground
+
+| Samoyed on the descent | Maine Coon getting up |
+|---|---|
+| ![Long white fur around the Samoyed’s legs on separate treads](docs/images/samoyed-coat.jpg) | ![Maine Coon bracing the front paws with its tail on a higher tread](docs/images/coon-coat.jpg) |
+
+[CoatContact](Assets/Axis75/Animals/Runtime/CoatContact.cs) attaches each generated strip to a triangle of the posed skin. The two sides move together. Each section can bend or compress against the tread or riser, then ease back towards its wind-driven shape. The solver limits added length along the centre of each strip. It works on a private mesh and leaves the shared asset intact.
+
+```csharp
+void ApplyDenseCoat(Axis75.Animals.AnimalRig rig)
+{
+    rig.meshContacts = true;
+    var coat = rig.GetComponent<Axis75.Groom>();
+    coat.density = 1.5f;
+    coat.volume = 1f;
+    coat.SetLength(14f);
+}
+```
+
+Call this once on a customization change. `SetLength` rebuilds the two visible detail levels. The requested 14 cm is capped by body scale and shortened around the face and paws. The supplied legacy studio variants regenerate their guide data on first contact. Use `Groom.Rebuild()` once for older procedural coats you authored yourself. Preserve UV channels 1 and 2 (zero-based) on saved generated meshes. Custom meshes without this data keep the vertex contact path.
+
+For nearby animals, use readable skin and coat meshes with four bone influences. Near detail has the highest CPU and memory cost. Leave `automaticLOD` on for distance switching, or use `SetDetail(1)` for the medium coat and `SetDetail(2)` to hide the coat. Profile the intended number of animals on your target device. The solver handles contact with the environment and does not simulate collisions between individual hairs.
+
+On `PawGroundPass`, inspect `CoatContacts` for the count of constrained ribbon sections in the current pass. `MaxCoatDeflection` reports tip or section movement and `MaxCoatStretch` reports added segment length in metres. A lock can move substantially while keeping its length.
 
 ## Test different builds on stairs
 
@@ -180,7 +241,7 @@ Open [AnimalFallLab](Assets/Axis75Impact/Demo/AnimalFallLab.unity), press **Play
 
 - The standard staircase has 13.7 cm risers and 42 cm treads. **Use lower pet stairs** caps the rise at 32% of the current animal's height. This changes the demo staircase only.
 - Each paw checks the centre, outer toes, sides and heel of its footprint. The rig selects a landing at toe-off, delays the toes on ascent and waits until the heel has cleared the edge before lowering the paw on descent. A rapid speed increase can extend the planned swing.
-- In your own scene, handle `GroundState` after `AdvanceOnGround`. A step above `stepFraction * Withers` can stop the approach. The demo still triggers a fall after 2.2 seconds to test recovery at that location. A game controller can choose another route or trigger a jump.
+- In your own scene, handle `GroundState` after `AdvanceOnGround`. A step above `stepFraction * Withers` can stop the approach. The recovery demo disables automatic jumps so it can trigger a scheduled fall after 2.2 seconds. Use AnimalJumpLab for step traversal.
 - The [profile list](Assets/Axis75Impact/Runtime/AnimalStairProfiles.cs) includes the 24 dog and 16 cat presets and four synthetic stress tests. These are rig parameters, not measurements of real breeds.
 
 | Synthetic profile | Withers | Parameters under test |
@@ -301,9 +362,27 @@ Run the stair profile suite in its own editor process.
   -executeMethod Sengine.Editor.BreedStairChecks.Run -logFile -
 ```
 
-Look for **BREED STAIRS PASS**. [BreedStairChecks](Assets/Axis75Impact/Editor/BreedStairChecks.cs) runs all 44 profiles in both directions. The Chihuahua and Mini cat stop before the standard riser and repeat both directions at 6.08 cm and 4.48 cm respectively. These four additional runs bring the total to 92. The suite measures planted paw drift, swing height changes, tail continuity at the transition out of physics and return to a four-paw stance. It samples skin and coat vertices every 16 frames, at the handoff and in the final stance. Check custom meshes, diagonal approaches and moving stairs separately.
+Look for **BREED STAIRS PASS**. [BreedStairChecks](Assets/Axis75Impact/Editor/BreedStairChecks.cs) runs all 44 profiles in both directions. With automatic jumps disabled, the Chihuahua and Mini cat stop before the standard riser and repeat both directions at 6.08 cm and 4.48 cm respectively. These four additional runs bring the total to 92. The suite measures planted paw drift, swing height changes, tail continuity at the transition out of physics and return to a four-paw stance. It samples skin and coat vertices every 16 frames, at the handoff and in the final stance. Check custom meshes, diagonal approaches and moving stairs separately.
 
-[Download the 92 recorded trials](docs/stair-results.csv). This run used 60 Hz animation, 120 Hz physics and the medium coat detail setting. The drift column measures consecutive stance frames. The last three columns report shared bone adjustment, the remaining local mesh correction and the tail tip movement at handoff as a fraction of withers height. Mesh corrections include fur compression. On very thick coats they can be substantial even when planted paws are stable. Physics results can differ between machines.
+[Download the 92 recorded trials](docs/stair-results.csv). This run used 60 Hz animation, 120 Hz physics and the medium coat detail setting. The drift column measures consecutive stance frames. The last three columns report shared bone adjustment, the remaining local mesh correction and the tail tip movement at handoff as a fraction of withers height. The vertex column measures residual skin correction. The separate coat test below measures strand deformation. Physics results can differ between machines.
+
+### Step jumps and coat contact
+
+Run each check in its own editor process.
+
+```sh
+"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" \
+  -executeMethod Sengine.Editor.JumpChecks.Run -logFile -
+
+"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" \
+  -executeMethod Sengine.Editor.CoatChecks.Run -logFile -
+```
+
+**JUMPS PASS** covers 102 landings. [JumpChecks](Assets/Axis75Impact/Editor/JumpChecks.cs) exercises five profiles in both directions at 30, 60 and 120 Hz, plus four compact stair runs at 60 Hz with maximum coat settings. It checks gravity during flight, paw release, front-first landing, head correction, mesh clearance, rejected paths and cancellation. The standard runs sample meshes at 10 Hz and at the finish. The compact runs sample every frame. [Download the jump measurements](docs/step-jumps.csv).
+
+**COAT PASS** covers a Persian cat, Maine Coon, Samoyed and the synthetic giant dog at both visible detail levels. [CoatChecks](Assets/Axis75Impact/Editor/CoatChecks.cs) compares the rendered coat with a second skinning of the undeformed coat using the same pose and wind. It samples every eighth frame and the final standing pose during a stair fall and recovery. The suite also switches the saved dog and cat variants.
+
+[Compare the coat measurements](docs/coat-contact.csv). The previous revision (`3071c13`) recorded 9,041 segment samples with more than 1 mm of added length in 8,740,250 measurements. The updated solver recorded zero in 13,468,522 measurements. The difference in sample count comes from the added sections in long coats. These numbers measure added centreline length on the tested poses. Total fur movement is a separate quantity.
 
 ## License
 

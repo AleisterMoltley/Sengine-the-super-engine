@@ -10,7 +10,7 @@ namespace Axis75.Animals {
         public enum SupportState { Clear, Edge, Step, Slope, Obstacle, Busy }
         public SupportState GroundState{get;private set;}
         public bool Grounded{get;private set;}
-        public bool PawPlanted(int index)=>!Busy&&feet[index].planted;
+        public bool PawPlanted(int index)=>Jumping?(jumpMask&(1<<index))!=0:!Busy&&feet[index].planted;
         public Transform Paw(int index)=>bones[(index<2?28:37)+5*(index%2)];
         public float PawRadius=>Frame.paw*Unit;
         public float Withers=>Frame.h*Unit;
