@@ -1,0 +1,9 @@
+* text=auto
+*.cs text eol=lf
+*.md text eol=lf
+*.asset binary
+*.anim binary
+*.png binary
+*.jpg binary
+*.unity text eol=lf
+*.prefab text eol=lf

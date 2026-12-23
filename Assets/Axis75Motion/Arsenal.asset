@@ -1,0 +1,663 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc1f4e1135ea04d6697f073cf70c64d9, type: 3}
+  m_Name: Arsenal
+  m_EditorClassIdentifier: Assembly-CSharp::Axis75.Motion.WeaponSet
+  entries:
+  - title: Kiesel Compact
+    id: 1
+    model: {fileID: 8694241848683178671, guid: 13a49361f6a424a12b7e8a84bedfc558, type: 3}
+    style: 0
+    rise: 9
+    push: 0.032
+    settle: 0.48
+    drift: 1.0530001
+    aimTime: 0.2906
+    reloadTime: 1.4599999
+    support: {x: 0, y: -0.00796, z: 0.034}
+    muzzle: {x: 0, y: 0.08004, z: 0.112}
+    sight: {x: 0, y: 0.11104, z: 0}
+    stock: {x: 0, y: 0.05004, z: -0.044}
+    feed: {x: 0, y: -0.0122820195, z: -0.011409782}
+    action: {x: 0, y: 0.08104, z: 0.031000001}
+    verticalGrip: 0
+    burst: 0
+  - title: Patrol 9
+    id: 2
+    model: {fileID: 2771451630438148826, guid: bbcd3711c3d574a9ea691ebd9bb7b271, type: 3}
+    style: 0
+    rise: 7.8
+    push: 0.027
+    settle: 0.51
+    drift: 1.0374
+    aimTime: 0.2992
+    reloadTime: 1.52
+    support: {x: 0, y: 0.00212, z: 0.034}
+    muzzle: {x: 0, y: 0.09012, z: 0.157}
+    sight: {x: 0, y: 0.12112, z: 0}
+    stock: {x: 0, y: 0.06012, z: -0.044}
+    feed: {x: 0, y: -0.041472655, z: -0.016097326}
+    action: {x: 0, y: 0.09112, z: 0.053500004}
+    verticalGrip: 0
+    burst: 0
+  - title: Mantis SD
+    id: 3
+    model: {fileID: 7568429589158383635, guid: b27308359d8be4affac27b1128209464, type: 3}
+    style: 0
+    rise: 6
+    push: 0.024
+    settle: 0.45999998
+    drift: 0.89400005
+    aimTime: 0.2918
+    reloadTime: 1.62
+    support: {x: 0, y: 0.008, z: 0.034}
+    muzzle: {x: 0, y: 0.096, z: 0.297}
+    sight: {x: 0, y: 0.127, z: 0}
+    stock: {x: 0, y: 0.066, z: -0.044}
+    feed: {x: 0, y: -0.015162982, z: -0.013147878}
+    action: {x: 0, y: 0.097, z: 0.0595}
+    verticalGrip: 0
+    burst: 0
+  - title: Atlas Heavy
+    id: 4
+    model: {fileID: 4036359858203166117, guid: a444d9e77cf2543f39c24939068d5798, type: 3}
+    style: 0
+    rise: 12.4
+    push: 0.043
+    settle: 0.65999997
+    drift: 2.046
+    aimTime: 0.3344
+    reloadTime: 1.65
+    support: {x: 0, y: 0.008, z: 0.034}
+    muzzle: {x: 0, y: 0.096, z: 0.205}
+    sight: {x: 0, y: 0.127, z: 0}
+    stock: {x: 0, y: 0.066, z: -0.044}
+    feed: {x: 0, y: -0.015162982, z: -0.013147878}
+    action: {x: 0, y: 0.097, z: 0.0775}
+    verticalGrip: 0
+    burst: 0
+  - title: Rook Revolver
+    id: 5
+    model: {fileID: 4153927106338578031, guid: 5c1a049b405214c15a99dcf978b61c0f, type: 3}
+    style: 1
+    rise: 14
+    push: 0.048
+    settle: 0.74
+    drift: 1.414
+    aimTime: 0.35300002
+    reloadTime: 2.22
+    support: {x: 0, y: 0.008, z: 0.034}
+    muzzle: {x: 0, y: 0.096, z: 0.158}
+    sight: {x: 0, y: 0.127, z: 0}
+    stock: {x: 0, y: 0.066, z: -0.044}
+    feed: {x: 0, y: 0.086, z: 0.045}
+    action: {x: 0, y: 0, z: 0}
+    verticalGrip: 0
+    burst: 0
+  - title: Longhorn
+    id: 6
+    model: {fileID: 1375193133950550370, guid: 8044206965945485b8bda7aeb3577887, type: 3}
+    style: 1
+    rise: 16
+    push: 0.057000004
+    settle: 0.79999995
+    drift: 1.8720001
+    aimTime: 0.36760002
+    reloadTime: 2.3899999
+    support: {x: 0, y: 0.008, z: 0.034}
+    muzzle: {x: 0, y: 0.096, z: 0.308}
+    sight: {x: 0, y: 0.127, z: 0}
+    stock: {x: 0, y: 0.066, z: -0.044}
+    feed: {x: 0, y: 0.086, z: 0.045}
+    action: {x: 0, y: 0, z: 0}
+    verticalGrip: 0
+    burst: 0
+  - title: Swift Micro
+    id: 7
+    model: {fileID: 5937773113006334865, guid: 393f11fea27614006a6ded1bb8cc3f52, type: 3}
+    style: 0
+    rise: 6.6
+    push: 0.029000001
+    settle: 0.39999998
+    drift: 0.87780005
+    aimTime: 0.2902
+    reloadTime: 1.49
+    support: {x: 0, y: -0.011, z: 0.174}
+    muzzle: {x: 0, y: 0.089, z: 0.283}
+    sight: {x: 0, y: 0.158, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.061}
+    feed: {x: 0, y: -0.06554432, z: -0.016219657}
+    action: {x: 0, y: 0.087, z: 0.059499998}
+    verticalGrip: 1
+    burst: 1
+  - title: Vektor PDW
+    id: 8
+    model: {fileID: 3642147205909182032, guid: 23ea7a8b1088c47cbadb45a0fc0c0221, type: 3}
+    style: 2
+    rise: 4.4
+    push: 0.025
+    settle: 0.44
+    drift: 0.6556
+    aimTime: 0.3008
+    reloadTime: 1.73
+    support: {x: 0, y: -0.011, z: 0.2105}
+    muzzle: {x: 0, y: 0.089, z: 0.358}
+    sight: {x: 0, y: 0.253, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.222}
+    feed: {x: 0, y: -0.06649999, z: 0.11464724}
+    action: {x: 0, y: 0.087, z: 0.059499998}
+    verticalGrip: 1
+    burst: 1
+  - title: Viper SD
+    id: 9
+    model: {fileID: 555738266607787256, guid: 54bce95b95fa1421b84807d8af326930, type: 3}
+    style: 2
+    rise: 3.8
+    push: 0.024
+    settle: 0.47
+    drift: 0.62700003
+    aimTime: 0.3094
+    reloadTime: 1.81
+    support: {x: 0, y: 0.03, z: 0.2125}
+    muzzle: {x: 0, y: 0.089, z: 0.47}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.274}
+    feed: {x: 0, y: -0.028090658, z: 0.08416523}
+    action: {x: 0, y: 0.087, z: 0.059499998}
+    verticalGrip: 0
+    burst: 1
+  - title: Harbor 45
+    id: 10
+    model: {fileID: 875051984417751857, guid: 7d9d62233c39d42598854b3f97fbf183, type: 3}
+    style: 4
+    rise: 5.6
+    push: 0.038000003
+    settle: 0.52
+    drift: 0.56560004
+    aimTime: 0.322
+    reloadTime: 2.1399999
+    support: {x: 0, y: 0.03, z: 0.226}
+    muzzle: {x: 0, y: 0.089, z: 0.521}
+    sight: {x: 0, y: 0.144, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.389}
+    feed: {x: 0, y: -0.022000004, z: 0.098000005}
+    action: {x: 0, y: 0.087, z: 0.059499998}
+    verticalGrip: 0
+    burst: 1
+  - title: Cobra K
+    id: 11
+    model: {fileID: 4273370764266967213, guid: a88469ea3f7ae4de7b3c9232bdee57ea, type: 3}
+    style: 2
+    rise: 4.7
+    push: 0.028
+    settle: 0.47
+    drift: 0.5499
+    aimTime: 0.31460002
+    reloadTime: 1.77
+    support: {x: 0, y: 0.03, z: 0.237}
+    muzzle: {x: 0, y: 0.089, z: 0.513}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.06649999, z: 0.11464724}
+    action: {x: 0, y: 0.087, z: 0.059499998}
+    verticalGrip: 0
+    burst: 1
+  - title: Lynx BP
+    id: 12
+    model: {fileID: 3028872548673957577, guid: 7a32af4e99ab24af5be5290556c81a82, type: 3}
+    style: 5
+    rise: 3.5
+    push: 0.021000002
+    settle: 0.48
+    drift: 0.46550003
+    aimTime: 0.3192
+    reloadTime: 1.92
+    support: {x: 0, y: 0.03, z: 0.1935}
+    muzzle: {x: 0, y: 0.089, z: 0.319}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.334}
+    feed: {x: 0, y: 0.0035000034, z: -0.15536486}
+    action: {x: 0, y: 0.087, z: 0.059499998}
+    verticalGrip: 0
+    burst: 1
+  - title: AK-47 Classic
+    id: 13
+    model: {fileID: 1616728428412106481, guid: f1751663bb7b84b569da69939a056d24, type: 3}
+    style: 3
+    rise: 6.8
+    push: 0.048
+    settle: 0.57
+    drift: 1.0132
+    aimTime: 0.3398
+    reloadTime: 2.04
+    support: {x: 0, y: 0.03, z: 0.3075}
+    muzzle: {x: 0, y: 0.089, z: 0.596}
+    sight: {x: 0, y: 0.144, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.389}
+    feed: {x: 0, y: -0.06824353, z: 0.18672931}
+    action: {x: 0, y: 0.087, z: 0.1325}
+    verticalGrip: 0
+    burst: 1
+  - title: Orion Carbine
+    id: 14
+    model: {fileID: 7029570792902124409, guid: 85b5341baead34e7181daa52189acfb4, type: 3}
+    style: 2
+    rise: 4.85
+    push: 0.036000002
+    settle: 0.53999996
+    drift: 0.80025
+    aimTime: 0.3364
+    reloadTime: 1.8199999
+    support: {x: 0, y: -0.011, z: 0.32}
+    muzzle: {x: 0, y: 0.089, z: 0.564}
+    sight: {x: 0, y: 0.225, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.028090658, z: 0.12716523}
+    action: {x: 0, y: 0.087, z: 0.1325}
+    verticalGrip: 1
+    burst: 1
+  - title: Kestrel R
+    id: 15
+    model: {fileID: 6296569129475463871, guid: 13e21e2cc32884417a02268df20de55f, type: 3}
+    style: 2
+    rise: 4.25
+    push: 0.032
+    settle: 0.5
+    drift: 0.42925
+    aimTime: 0.331
+    reloadTime: 1.93
+    support: {x: 0, y: 0.03, z: 0.3625}
+    muzzle: {x: 0, y: 0.089, z: 0.643}
+    sight: {x: 0, y: 0.191, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.028090658, z: 0.12716523}
+    action: {x: 0, y: 0.087, z: 0.1325}
+    verticalGrip: 0
+    burst: 1
+  - title: Mako Bullpup
+    id: 16
+    model: {fileID: 3117342689875249473, guid: ac3cee4b7a84c424ab7618ddb7386678, type: 3}
+    style: 5
+    rise: 4.62
+    push: 0.031000001
+    settle: 0.51
+    drift: 0.54054
+    aimTime: 0.33560002
+    reloadTime: 2.01
+    support: {x: 0, y: -0.011, z: 0.211}
+    muzzle: {x: 0, y: 0.089, z: 0.433}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.334}
+    feed: {x: 0, y: -0.028090658, z: -0.16083477}
+    action: {x: 0, y: 0.087, z: 0.025500001}
+    verticalGrip: 1
+    burst: 1
+  - title: Kodiak GL
+    id: 17
+    model: {fileID: 7460917346302800631, guid: ddf9185ac84fd4755a2c8ca8087b4fe6, type: 3}
+    style: 2
+    rise: 4.96
+    push: 0.034
+    settle: 0.53
+    drift: 0.65968
+    aimTime: 0.3422
+    reloadTime: 1.87
+    support: {x: 0, y: -0.011, z: 0.3255}
+    muzzle: {x: 0, y: 0.089, z: 0.623}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.028090658, z: 0.12716523}
+    action: {x: 0, y: 0.087, z: 0.1325}
+    verticalGrip: 0
+    burst: 1
+  - title: Tempest R
+    id: 18
+    model: {fileID: 1926055401095333453, guid: e6b7e506010a445318ba20284874625e, type: 3}
+    style: 4
+    rise: 4.08
+    push: 0.032
+    settle: 0.55
+    drift: 0.60792
+    aimTime: 0.3488
+    reloadTime: 2.09
+    support: {x: 0, y: 0.03, z: 0.3165}
+    muzzle: {x: 0, y: 0.089, z: 0.551}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.022000004, z: 0.141}
+    action: {x: 0, y: 0.087, z: 0.1325}
+    verticalGrip: 0
+    burst: 1
+  - title: Alpin Scout
+    id: 19
+    model: {fileID: 2237022898833966899, guid: 2c1dc5d8e00c14d3ba935152dfe16428, type: 3}
+    style: 2
+    rise: 7.9
+    push: 0.049000002
+    settle: 0.71999997
+    drift: 1.3035
+    aimTime: 0.3854
+    reloadTime: 2.11
+    support: {x: 0, y: 0.03, z: 0.3545}
+    muzzle: {x: 0, y: 0.089, z: 0.744}
+    sight: {x: 0, y: 0.177, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.389}
+    feed: {x: 0, y: 0.0035000034, z: 0.13263515}
+    action: {x: 0, y: 0.087, z: 0.1325}
+    verticalGrip: 0
+    burst: 0
+  - title: Fjord M
+    id: 20
+    model: {fileID: 790644741904393068, guid: a7aa3f5cbc8c247fc9fba61f3189443e, type: 3}
+    style: 2
+    rise: 8.2
+    push: 0.056
+    settle: 0.78999996
+    drift: 0.8282
+    aimTime: 0.402
+    reloadTime: 2.1299999
+    support: {x: 0, y: 0.03, z: 0.381}
+    muzzle: {x: 0, y: 0.089, z: 0.875}
+    sight: {x: 0, y: 0.199, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: 0.0035000034, z: 0.13263515}
+    action: {x: 0.02625, y: 0.07625, z: 0.09625}
+    verticalGrip: 0
+    burst: 0
+  - title: Titan AM
+    id: 21
+    model: {fileID: 1017273896595254568, guid: 9ad0d1c78c86c4eb6bb784cb215ba9de, type: 3}
+    style: 2
+    rise: 10.8
+    push: 0.074
+    settle: 0.90999997
+    drift: 1.2636001
+    aimTime: 0.4286
+    reloadTime: 2.46
+    support: {x: 0, y: 0.03, z: 0.4485}
+    muzzle: {x: 0, y: 0.089, z: 1.035}
+    sight: {x: 0, y: 0.199, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.028090658, z: 0.12716523}
+    action: {x: 0.02625, y: 0.07625, z: 0.09625}
+    verticalGrip: 0
+    burst: 0
+  - title: Eclipse SD
+    id: 22
+    model: {fileID: 7420082865124527248, guid: 948e3a71303b84a919a2d79238165abf, type: 3}
+    style: 2
+    rise: 6.3
+    push: 0.045
+    settle: 0.69
+    drift: 0.83790004
+    aimTime: 0.3872
+    reloadTime: 2.11
+    support: {x: 0, y: 0.03, z: 0.3825}
+    muzzle: {x: 0, y: 0.089, z: 0.872}
+    sight: {x: 0, y: 0.199, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: 0.0035000034, z: 0.13263515}
+    action: {x: 0.02625, y: 0.07625, z: 0.09625}
+    verticalGrip: 0
+    burst: 0
+  - title: Polar BP
+    id: 23
+    model: {fileID: 2701676994123537696, guid: e8fa5296b02e4407c920fcb2e89e386e, type: 3}
+    style: 5
+    rise: 7.18
+    push: 0.054
+    settle: 0.75
+    drift: 1.06982
+    aimTime: 0.4018
+    reloadTime: 2.23
+    support: {x: 0, y: 0.03, z: 0.282}
+    muzzle: {x: 0, y: 0.089, z: 0.765}
+    sight: {x: 0, y: 0.199, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.334}
+    feed: {x: 0, y: -0.028090658, z: -0.16083477}
+    action: {x: 0.02625, y: 0.07625, z: 0.025500001}
+    verticalGrip: 0
+    burst: 0
+  - title: Meridian DMR
+    id: 24
+    model: {fileID: 1205218000233291577, guid: 9d02ec02ee5a144a6b8b38fafaa0fac4, type: 3}
+    style: 2
+    rise: 6.75
+    push: 0.046000004
+    settle: 0.64
+    drift: 1.1137501
+    aimTime: 0.3824
+    reloadTime: 1.9599999
+    support: {x: 0, y: 0.03, z: 0.3825}
+    muzzle: {x: 0, y: 0.089, z: 0.737}
+    sight: {x: 0, y: 0.191, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.028090658, z: 0.12716523}
+    action: {x: 0.02625, y: 0.07625, z: 0.09625}
+    verticalGrip: 0
+    burst: 0
+  - title: Duo Side
+    id: 25
+    model: {fileID: 5628511432832272494, guid: b4c9da95fe5b74efbafa6653f4c8ba4b, type: 3}
+    style: 6
+    rise: 14.4
+    push: 0.071
+    settle: 0.78
+    drift: 1.4544001
+    aimTime: 0.41300002
+    reloadTime: 2.1699998
+    support: {x: 0, y: 0.03, z: 0.3}
+    muzzle: {x: 0, y: 0.089, z: 0.48}
+    sight: {x: 0, y: 0.144, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.061}
+    feed: {x: 0, y: 0.085, z: 0.16275}
+    action: {x: 0, y: 0.06, z: 0.215}
+    verticalGrip: 0
+    burst: 0
+  - title: Canyon Sport
+    id: 26
+    model: {fileID: 3059965690472344844, guid: ab45ac71b3bf84588a29cc8bd4aa25aa, type: 3}
+    style: 6
+    rise: 10.6
+    push: 0.065000005
+    settle: 0.78999996
+    drift: 1.2402
+    aimTime: 0.4176
+    reloadTime: 2.32
+    support: {x: 0, y: 0.03, z: 0.3635}
+    muzzle: {x: 0, y: 0.089, z: 0.837}
+    sight: {x: 0, y: 0.144, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.389}
+    feed: {x: 0, y: 0.088, z: 0.16275}
+    action: {x: 0, y: 0.06, z: 0.215}
+    verticalGrip: 0
+    burst: 0
+  - title: Patrol Pump
+    id: 27
+    model: {fileID: 3200159030613448042, guid: 7eba36f4529d2478fa7a736ea5e15688, type: 3}
+    style: 7
+    rise: 9.9
+    push: 0.057000004
+    settle: 0.72999996
+    drift: 1.3167
+    aimTime: 0.4082
+    reloadTime: 2.24
+    support: {x: 0, y: 0.03, z: 0.323}
+    muzzle: {x: 0, y: 0.089, z: 0.682}
+    sight: {x: 0, y: 0.158, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: 0.085, z: 0.10675}
+    action: {x: 0, y: 0.059, z: 0.26500002}
+    verticalGrip: 0
+    burst: 0
+  - title: Breach 12
+    id: 28
+    model: {fileID: 3197455463589664650, guid: 0153f6088e1f849158abf6d6ab81e1cf, type: 3}
+    style: 7
+    rise: 12.8
+    push: 0.065000005
+    settle: 0.71
+    drift: 1.9072001
+    aimTime: 0.4068
+    reloadTime: 2.1
+    support: {x: 0, y: 0.03, z: 0.297}
+    muzzle: {x: 0, y: 0.089, z: 0.484}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.274}
+    feed: {x: 0, y: 0.085, z: 0.10675}
+    action: {x: 0, y: 0.059, z: 0.239}
+    verticalGrip: 0
+    burst: 0
+  - title: Bison Auto
+    id: 29
+    model: {fileID: 4712878949335190071, guid: 585a800fd33ad4af8b4f59098ed90605, type: 3}
+    style: 4
+    rise: 8.6
+    push: 0.053000003
+    settle: 0.66999996
+    drift: 1.4190001
+    aimTime: 0.4014
+    reloadTime: 2.2
+    support: {x: 0, y: 0.03, z: 0.348}
+    muzzle: {x: 0, y: 0.089, z: 0.635}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.022000004, z: 0.141}
+    action: {x: 0, y: 0.059, z: 0.29}
+    verticalGrip: 0
+    burst: 0
+  - title: Scarab BP
+    id: 30
+    model: {fileID: 3698364852642185628, guid: bba4821e685eb4ad9b0827dc464c4c16, type: 3}
+    style: 7
+    rise: 8.36
+    push: 0.054
+    settle: 0.62
+    drift: 0.84436
+    aimTime: 0.394
+    reloadTime: 2.29
+    support: {x: 0, y: 0.03, z: 0.2385}
+    muzzle: {x: 0, y: 0.089, z: 0.551}
+    sight: {x: 0, y: 0.186, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.334}
+    feed: {x: 0, y: -0.008412197, z: -0.14487822}
+    action: {x: 0, y: 0.059, z: 0.1805}
+    verticalGrip: 0
+    burst: 0
+  - title: Axis MG
+    id: 31
+    model: {fileID: 322801049853793014, guid: efa9eb0a6ede1482485b4c26e454d481, type: 3}
+    style: 8
+    rise: 4.3
+    push: 0.038000003
+    settle: 0.47
+    drift: 0.50310004
+    aimTime: 0.3666
+    reloadTime: 2.57
+    support: {x: 0, y: 0.045, z: 0.283}
+    muzzle: {x: 0, y: 0.112, z: 0.723}
+    sight: {x: 0, y: 0.201, z: 0.005}
+    stock: {x: 0, y: 0.089, z: -0.312}
+    feed: {x: -0.0059999973, y: -0.022249997, z: 0.13499999}
+    action: {x: 0, y: 0.136, z: 0.08299999}
+    verticalGrip: 0
+    burst: 1
+  - title: Bastion LMG
+    id: 32
+    model: {fileID: 2007360607043922459, guid: 28f68ed27bd1c43d8ba3329ee6df072b, type: 3}
+    style: 4
+    rise: 5.2
+    push: 0.046000004
+    settle: 0.48999998
+    drift: 0.6916
+    aimTime: 0.3732
+    reloadTime: 2.4199998
+    support: {x: 0, y: 0.03, z: 0.388}
+    muzzle: {x: 0, y: 0.089, z: 0.834}
+    sight: {x: 0, y: 0.253, z: 0.034}
+    stock: {x: 0, y: 0.049, z: -0.347}
+    feed: {x: 0, y: -0.022000004, z: 0.141}
+    action: {x: 0, y: 0.087, z: 0.1325}
+    verticalGrip: 0
+    burst: 1
+  - title: Bazooka M
+    id: 33
+    model: {fileID: 8860698577505390004, guid: 2c71a60e469dc4d3985cacf36b66fe78, type: 3}
+    style: 9
+    rise: 3.14
+    push: 0.031000001
+    settle: 0.64
+    drift: 0.46786004
+    aimTime: 0.4058
+    reloadTime: 2.6
+    support: {x: 0, y: 0.003, z: 0.228}
+    muzzle: {x: 0, y: 0.121, z: 0.674}
+    sight: {x: 0, y: 0.239, z: 0.05}
+    stock: {x: 0, y: 0.053, z: -0.214}
+    feed: {x: -0.09075, y: 0.125, z: 0.107}
+    action: {x: 0, y: 0, z: 0}
+    verticalGrip: 1
+    burst: 0
+  - title: RPG Nomad
+    id: 34
+    model: {fileID: 188313413402167373, guid: 6aa74aa96442a452bb36c5c677e770d0, type: 3}
+    style: 10
+    rise: 4.47
+    push: 0.038000003
+    settle: 0.66999996
+    drift: 0.73755
+    aimTime: 0.4144
+    reloadTime: 2.71
+    support: {x: 0, y: 0.003, z: 0.228}
+    muzzle: {x: 0, y: 0.104, z: 0.791}
+    sight: {x: 0, y: 0.205, z: 0.05}
+    stock: {x: 0, y: 0.053, z: -0.214}
+    feed: {x: 0, y: 0.103999995, z: 0.59825003}
+    action: {x: 0, y: 0, z: 0}
+    verticalGrip: 1
+    burst: 0
+  - title: Monolith AT
+    id: 35
+    model: {fileID: 7968648665418010122, guid: a2b69cd879a86449d957875c55929988, type: 3}
+    style: 9
+    rise: 2.52
+    push: 0.025
+    settle: 0.71999997
+    drift: 0.25452
+    aimTime: 0.42700002
+    reloadTime: 2.55
+    support: {x: 0, y: 0.003, z: 0.228}
+    muzzle: {x: 0, y: 0.154, z: 0.526}
+    sight: {x: 0, y: 0.31, z: 0.05}
+    stock: {x: 0, y: 0.053, z: -0.214}
+    feed: {x: -0.118750006, y: 0.125, z: 0.107}
+    action: {x: 0, y: 0, z: 0}
+    verticalGrip: 1
+    burst: 0
+  - title: Cyclone GL
+    id: 36
+    model: {fileID: 3525827173494879376, guid: 9139f1790322f46ccaa56e2f36368371, type: 3}
+    style: 4
+    rise: 7.33
+    push: 0.05
+    settle: 0.69
+    drift: 0.85761005
+    aimTime: 0.42360002
+    reloadTime: 2.19
+    support: {x: 0, y: 0.003, z: 0.228}
+    muzzle: {x: 0, y: 0.113, z: 0.499}
+    sight: {x: 0, y: 0.223, z: 0.05}
+    stock: {x: 0, y: 0.053, z: -0.216}
+    feed: {x: 0, y: -0.022000004, z: 0.16}
+    action: {x: 0, y: 0, z: 0}
+    verticalGrip: 1
+    burst: 0

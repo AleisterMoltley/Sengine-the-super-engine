@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hair Palette 2
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 32
+  m_Height: 2
+  m_CompleteImageSize: 256
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 256
+  _typelessdata: 787878787c7c7c7c8181818185858585898989898e8e8e8e92929292969696969b9b9b9b9f9f9f9fa3a3a3a3a8a8a8a8acacacacb1b1b1b1b5b5b5b5b9b9b9b9bebebebec2c2c2c2c6c6c6c6cbcbcbcbcfcfcfcfd3d3d3d3d8d8d8d8dcdcdcdce0e0e0e0e5e5e5e5e9e9e9e9eeeeeeeef2f2f2f2f6f6f6f6fbfbfbfbffffffff787878787c7c7c7c8181818185858585898989898e8e8e8e92929292969696969b9b9b9b9f9f9f9fa3a3a3a3a8a8a8a8acacacacb1b1b1b1b5b5b5b5b9b9b9b9bebebebec2c2c2c2c6c6c6c6cbcbcbcbcfcfcfcfd3d3d3d3d8d8d8d8dcdcdcdce0e0e0e0e5e5e5e5e9e9e9e9eeeeeeeef2f2f2f2f6f6f6f6fbfbfbfbffffffff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 

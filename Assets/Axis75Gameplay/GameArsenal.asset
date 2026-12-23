@@ -1,0 +1,628 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48683b850153a4ff7a62e4244b9a9fa8, type: 3}
+  m_Name: GameArsenal
+  m_EditorClassIdentifier: Assembly-CSharp::Axis75.Gameplay.GameArsenal
+  models: {fileID: 11400000, guid: af2800956ba84432e9c55172912cc982, type: 2}
+  profiles:
+  - id: 1
+    title: Kiesel Compact
+    kind: 0
+    automatic: 0
+    capacity: 9
+    reserveLimit: 45
+    interval: 0.26
+    count: 1
+    power: 32
+    speed: 17.63
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 2
+    title: Patrol 9
+    kind: 0
+    automatic: 0
+    capacity: 13
+    reserveLimit: 65
+    interval: 0.22
+    count: 1
+    power: 27
+    speed: 18.26
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 3
+    title: Mantis SD
+    kind: 0
+    automatic: 0
+    capacity: 11
+    reserveLimit: 55
+    interval: 0.28
+    count: 1
+    power: 30
+    speed: 18.89
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 4
+    title: Atlas Heavy
+    kind: 0
+    automatic: 0
+    capacity: 8
+    reserveLimit: 40
+    interval: 0.42
+    count: 1
+    power: 39
+    speed: 17
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 5
+    title: Rook Revolver
+    kind: 0
+    automatic: 0
+    capacity: 6
+    reserveLimit: 30
+    interval: 0.44
+    count: 1
+    power: 42
+    speed: 17.63
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 6
+    title: Longhorn
+    kind: 0
+    automatic: 0
+    capacity: 6
+    reserveLimit: 30
+    interval: 0.56
+    count: 1
+    power: 48
+    speed: 18.26
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 7
+    title: Swift Micro
+    kind: 0
+    automatic: 1
+    capacity: 18
+    reserveLimit: 90
+    interval: 0.103
+    count: 1
+    power: 13
+    speed: 21.89
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 8
+    title: Vektor PDW
+    kind: 0
+    automatic: 1
+    capacity: 24
+    reserveLimit: 120
+    interval: 0.11
+    count: 1
+    power: 14
+    speed: 20
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 9
+    title: Viper SD
+    kind: 0
+    automatic: 1
+    capacity: 22
+    reserveLimit: 110
+    interval: 0.125
+    count: 1
+    power: 15
+    speed: 20.63
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 10
+    title: Harbor 45
+    kind: 0
+    automatic: 1
+    capacity: 32
+    reserveLimit: 160
+    interval: 0.14
+    count: 1
+    power: 16
+    speed: 21.26
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 11
+    title: Cobra K
+    kind: 0
+    automatic: 1
+    capacity: 28
+    reserveLimit: 140
+    interval: 0.12
+    count: 1
+    power: 15
+    speed: 21.89
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 12
+    title: Lynx BP
+    kind: 0
+    automatic: 1
+    capacity: 21
+    reserveLimit: 105
+    interval: 0.14
+    count: 1
+    power: 17
+    speed: 20
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 13
+    title: AK-47 Classic
+    kind: 0
+    automatic: 1
+    capacity: 24
+    reserveLimit: 120
+    interval: 0.15
+    count: 1
+    power: 19
+    speed: 20.63
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 14
+    title: Orion Carbine
+    kind: 0
+    automatic: 1
+    capacity: 26
+    reserveLimit: 130
+    interval: 0.12
+    count: 1
+    power: 17
+    speed: 21.26
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 15
+    title: Kestrel R
+    kind: 0
+    automatic: 1
+    capacity: 22
+    reserveLimit: 110
+    interval: 0.145
+    count: 1
+    power: 18
+    speed: 21.89
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 16
+    title: Mako Bullpup
+    kind: 0
+    automatic: 1
+    capacity: 23
+    reserveLimit: 115
+    interval: 0.12
+    count: 1
+    power: 16
+    speed: 20
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 17
+    title: Kodiak GL
+    kind: 0
+    automatic: 1
+    capacity: 20
+    reserveLimit: 100
+    interval: 0.155
+    count: 1
+    power: 21
+    speed: 20.63
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 18
+    title: Tempest R
+    kind: 0
+    automatic: 1
+    capacity: 36
+    reserveLimit: 180
+    interval: 0.135
+    count: 1
+    power: 16
+    speed: 21.26
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 19
+    title: Alpin Scout
+    kind: 0
+    automatic: 0
+    capacity: 7
+    reserveLimit: 35
+    interval: 0.57
+    count: 1
+    power: 48
+    speed: 28.89
+    range: 49
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.13
+    blast: 0
+    radius: 0.015
+    distantPower: 0.89
+  - id: 20
+    title: Fjord M
+    kind: 0
+    automatic: 0
+    capacity: 5
+    reserveLimit: 25
+    interval: 0.69
+    count: 1
+    power: 56
+    speed: 27
+    range: 49
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.13
+    blast: 0
+    radius: 0.015
+    distantPower: 0.89
+  - id: 21
+    title: Titan AM
+    kind: 0
+    automatic: 0
+    capacity: 4
+    reserveLimit: 20
+    interval: 0.84
+    count: 1
+    power: 71
+    speed: 27.63
+    range: 49
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.13
+    blast: 0
+    radius: 0.015
+    distantPower: 0.89
+  - id: 22
+    title: Eclipse SD
+    kind: 0
+    automatic: 0
+    capacity: 6
+    reserveLimit: 30
+    interval: 0.62
+    count: 1
+    power: 53
+    speed: 28.26
+    range: 49
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.13
+    blast: 0
+    radius: 0.015
+    distantPower: 0.89
+  - id: 23
+    title: Polar BP
+    kind: 0
+    automatic: 0
+    capacity: 7
+    reserveLimit: 35
+    interval: 0.72
+    count: 1
+    power: 55
+    speed: 28.89
+    range: 49
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.13
+    blast: 0
+    radius: 0.015
+    distantPower: 0.89
+  - id: 24
+    title: Meridian DMR
+    kind: 0
+    automatic: 0
+    capacity: 10
+    reserveLimit: 50
+    interval: 0.41
+    count: 1
+    power: 43
+    speed: 27
+    range: 49
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.13
+    blast: 0
+    radius: 0.015
+    distantPower: 0.89
+  - id: 25
+    title: Duo Side
+    kind: 1
+    automatic: 0
+    capacity: 2
+    reserveLimit: 10
+    interval: 0.4
+    count: 6
+    power: 7
+    speed: 16.63
+    range: 15
+    gravity: 6
+    drag: 0.173
+    spread: 3.35
+    blast: 0
+    radius: 0.015
+    distantPower: 0.43
+  - id: 26
+    title: Canyon Sport
+    kind: 1
+    automatic: 0
+    capacity: 2
+    reserveLimit: 10
+    interval: 0.42
+    count: 7
+    power: 8
+    speed: 17.26
+    range: 15
+    gravity: 6
+    drag: 0.173
+    spread: 3.35
+    blast: 0
+    radius: 0.015
+    distantPower: 0.43
+  - id: 27
+    title: Patrol Pump
+    kind: 1
+    automatic: 0
+    capacity: 6
+    reserveLimit: 30
+    interval: 0.58
+    count: 8
+    power: 7
+    speed: 17.89
+    range: 15
+    gravity: 6
+    drag: 0.173
+    spread: 3.35
+    blast: 0
+    radius: 0.015
+    distantPower: 0.43
+  - id: 28
+    title: Breach 12
+    kind: 1
+    automatic: 0
+    capacity: 5
+    reserveLimit: 25
+    interval: 0.52
+    count: 6
+    power: 6
+    speed: 16
+    range: 15
+    gravity: 6
+    drag: 0.173
+    spread: 3.35
+    blast: 0
+    radius: 0.015
+    distantPower: 0.43
+  - id: 29
+    title: Bison Auto
+    kind: 1
+    automatic: 0
+    capacity: 9
+    reserveLimit: 45
+    interval: 0.37
+    count: 7
+    power: 6
+    speed: 16.63
+    range: 15
+    gravity: 6
+    drag: 0.173
+    spread: 3.35
+    blast: 0
+    radius: 0.015
+    distantPower: 0.43
+  - id: 30
+    title: Scarab BP
+    kind: 1
+    automatic: 0
+    capacity: 7
+    reserveLimit: 35
+    interval: 0.54
+    count: 8
+    power: 6
+    speed: 17.26
+    range: 15
+    gravity: 6
+    drag: 0.173
+    spread: 3.35
+    blast: 0
+    radius: 0.015
+    distantPower: 0.43
+  - id: 31
+    title: Axis MG
+    kind: 0
+    automatic: 1
+    capacity: 42
+    reserveLimit: 210
+    interval: 0.115
+    count: 1
+    power: 15
+    speed: 21.89
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 32
+    title: Bastion LMG
+    kind: 0
+    automatic: 1
+    capacity: 38
+    reserveLimit: 190
+    interval: 0.135
+    count: 1
+    power: 17
+    speed: 20
+    range: 31
+    gravity: 4.7
+    drag: 0.055
+    spread: 0.48
+    blast: 0
+    radius: 0.015
+    distantPower: 0.7
+  - id: 33
+    title: Bazooka M
+    kind: 2
+    automatic: 0
+    capacity: 1
+    reserveLimit: 5
+    interval: 1
+    count: 1
+    power: 79
+    speed: 13.03
+    range: 26
+    gravity: 5.25
+    drag: 0.032
+    spread: 0.25
+    blast: 2.45
+    radius: 0.061
+    distantPower: 0.7
+  - id: 34
+    title: RPG Nomad
+    kind: 2
+    automatic: 0
+    capacity: 1
+    reserveLimit: 5
+    interval: 1
+    count: 1
+    power: 85
+    speed: 13.66
+    range: 26
+    gravity: 5.25
+    drag: 0.032
+    spread: 0.25
+    blast: 2.7
+    radius: 0.061
+    distantPower: 0.7
+  - id: 35
+    title: Monolith AT
+    kind: 2
+    automatic: 0
+    capacity: 1
+    reserveLimit: 5
+    interval: 1
+    count: 1
+    power: 91
+    speed: 14.29
+    range: 26
+    gravity: 5.25
+    drag: 0.032
+    spread: 0.25
+    blast: 2.95
+    radius: 0.061
+    distantPower: 0.7
+  - id: 36
+    title: Cyclone GL
+    kind: 2
+    automatic: 0
+    capacity: 5
+    reserveLimit: 25
+    interval: 0.76
+    count: 1
+    power: 58
+    speed: 12.4
+    range: 26
+    gravity: 5.25
+    drag: 0.032
+    spread: 0.25
+    blast: 2.45
+    radius: 0.061
+    distantPower: 0.7
