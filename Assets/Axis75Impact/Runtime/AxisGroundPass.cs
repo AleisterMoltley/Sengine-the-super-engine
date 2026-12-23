@@ -6,6 +6,7 @@ namespace Axis75.Gameplay {
     // Runs after BodyProfile (95), FaceRig (120) and Groom (145).
     [DefaultExecutionOrder(180),DisallowMultipleComponent]
     public sealed class AxisGroundPass:MonoBehaviour {
+        internal bool finishManualPose;
         AxisImpactRig owner;
         Groom groom;
         FaceRig face;
@@ -26,7 +27,7 @@ namespace Axis75.Gameplay {
             skins=GetComponentsInChildren<SkinnedMeshRenderer>(true);
             if(!baked){baked=new Mesh{name="Sengine • contact sample",hideFlags=HideFlags.HideAndDontSave};baked.MarkDynamic();}
         }
-        void LateUpdate(){if(owner&&owner.isActiveAndEnabled&&owner.automatic)owner.FinishPose();}
+        void LateUpdate(){if(owner&&owner.isActiveAndEnabled&&(owner.automatic||finishManualPose))owner.FinishPose();}
         static Vector3 Gradient(Matrix4x4 m,Vector3 n)=>m.transpose.MultiplyVector(n);
         static void Free(Mesh m){
             if(!m)return;
@@ -42,7 +43,35 @@ namespace Axis75.Gameplay {
         void OnDestroy(){Forget();Free(baked);}
         void OnDisable(){Unbend();}
         public void ResetSurface(){Unbend();}
-        // Use the transpose of the blended skin transform to lift only strands touching the plane.
+        // A sparse sample lattice amortizes queries across nearby vertices. At height
+        // discontinuities use the actual vertex ray instead of smoothing across the edge.
+        struct Sample { public int stamp,x,z;public float y; }
+        Sample[] cells;
+        int stamp;
+        float high,depth,inv,skinGap;
+        const int Mask=127;
+        float Height(float x,float z){
+            return owner.Probe(new Vector3(x,high,z),depth,out var ground)?ground.point.y:high-depth;
+        }
+        float Node(int x,int z){
+            ref Sample a=ref cells[(x&Mask)+((z&Mask)<<7)];
+            if(a.stamp!=stamp||x!=a.x||z!=a.z){
+                a.x=x;a.z=z;a.stamp=stamp;a.y=Height(x/inv,z/inv);
+            }
+            return a.y;
+        }
+        float Gap(Vector3 p){
+            if(p.y>high+skinGap)return 1;
+            float x=p.x*inv,z=p.z*inv;
+            int i=FloorToInt(x),j=FloorToInt(z);
+            float a=Node(i,j),b=Node(i+1,j),c=Node(i,j+1),d=Node(i+1,j+1);
+            float hi=Max(Max(a,b),Max(c,d)),lo=Min(Min(a,b),Min(c,d));
+            if(p.y-hi>.055f)return 1;
+            float y=Lerp(Lerp(a,b,x-i),Lerp(c,d,x-i),z-j);
+            if(hi-lo>.051f||(p.y-y<.009f&&hi-lo>.00001f))y=Height(p.x,p.z);
+            return p.y-y-skinGap;
+        }
+        // Lift individual strands in bind space using the transpose of the skin transform.
         void ConformHair(Vector3 normal,float constant){
             var h=groom?groom.Renderer:null;
             if(!h||!h.enabled||!h.gameObject.activeInHierarchy||!h.sharedMesh){Unbend();return;}
@@ -60,7 +89,7 @@ namespace Axis75.Gameplay {
             var matrix=h.localToWorldMatrix;var row=Gradient(matrix,normal);
             float bias=Vector3.Dot(h.transform.position,normal)+constant;
             for(int j=0;j<points.Count;j++){
-                float gap=Vector3.Dot(row,points[j])+bias;
+                float gap=owner.terrainContacts?Gap(matrix.MultiplyPoint3x4(points[j])):Vector3.Dot(row,points[j])+bias;
                 if(gap>=0)continue;
                 if(!edited){
                     edited=true;
@@ -79,12 +108,26 @@ namespace Axis75.Gameplay {
             }else Unbend();
         }
         public float Solve(Vector3 ground,Vector3 normal,float margin){
+            if(owner.terrainContacts){
+                if(cells==null)cells=new Sample[(Mask+1)*(Mask+1)];
+                stamp++;
+                float size=Abs(transform.lossyScale.y);
+                inv=25f/size;
+                high=Max(ground.y+.54f*size,owner.Rig.Joint(0).position.y+.22f*size);
+                depth=2.3f*size;skinGap=margin;
+                normal=Vector3.up;
+            }
             float constant=-Vector3.Dot(ground,normal)-margin;
             float lowest=0;
             foreach(var skin in skins){
                 if(!skin||!skin.enabled||!skin.gameObject.activeInHierarchy||!skin.sharedMesh||groom&&skin==groom.Renderer)continue;
                 if(face&&skin==face.Skin&&Vector3.Dot(owner.Rig.Joint(5).position-ground,normal)>.41f*Abs(transform.lossyScale.y))continue;
                 skin.BakeMesh(baked,true);baked.GetVertices(points);
+                if(owner.terrainContacts){
+                    var matrix=skin.localToWorldMatrix;
+                    for(int i=0;i<points.Count;i++)lowest=Min(lowest,Gap(matrix.MultiplyPoint3x4(points[i])));
+                    continue;
+                }
                 var row=Gradient(skin.localToWorldMatrix,normal);
                 float bias=Vector3.Dot(skin.transform.position,normal)+constant;
                 for(int i=0;i<points.Count;i++)lowest=Min(lowest,Vector3.Dot(row,points[i])+bias);
@@ -109,17 +152,8 @@ namespace Axis75.Gameplay {
             if(!groundPass)groundPass=gameObject.AddComponent<AxisGroundPass>();
             groundPass.Bind(this);
         }
-        bool SupportBelow(Vector3 origin,out RaycastHit best){
-            float unit=Abs(transform.lossyScale.y);
-            int n=Physics.RaycastNonAlloc(origin+Vector3.up*(.31f*unit),Vector3.down,surfaces,2.2f*unit,environment,QueryTriggerInteraction.Ignore);
-            best=default;float min=float.PositiveInfinity;
-            for(int i=0;i<n;i++){
-                var h=surfaces[i];
-                if(h.distance>=min||h.normal.y<.64f||h.collider.transform.IsChildOf(transform)||h.collider.GetComponentInParent<AxisImpactRig>())continue;
-                best=h;min=h.distance;
-            }
-            return min<float.PositiveInfinity;
-        }
+        bool SupportBelow(Vector3 origin,out RaycastHit best)=>
+            Probe(origin+Vector3.up*(.31f*Unit),2.2f*Unit,out best);
         // In manually sampled projects call this once, after all skin and groom animation.
         public void FinishPose(){
             if(!Ready||!groundPass)return;

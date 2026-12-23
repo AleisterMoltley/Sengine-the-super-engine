@@ -48,6 +48,27 @@ namespace Axis75.Gameplay {
             for(int i=0;i<n;i++)if(!space[i].transform.IsChildOf(transform))return false;
             return true;
         }
+        // Find the closest stable pair of footholds, searching laterally on narrow stairs.
+        bool Landing(Vector3 origin,Quaternion yaw,float size,out RaycastHit pad){
+            pad=default;
+            for(int i=0;i<33;i++){
+                float theta=(i-1)%8*PI/4;
+                float radius=i==0?0:((i-1)/8+1)*.067f*size;
+                var p=origin+yaw*V(Sin(theta),0,Cos(theta))*radius;
+                if(!Pad(p,out var h)||h.normal.y<.91f||Abs(p.y-h.point.y)>size*.32f)continue;
+                if(!SpaceToStand(h.point,size))continue;
+                bool ok=true;
+                for(int s=-1;s<=1;s+=2){
+                    Vector3 foot=h.point+yaw*V(s*.103f,0,0)*size;
+                    var heading=yaw*Y(s*5);
+                    if(!Level(h,foot,size)||!Level(h,foot+heading*V(0,0,.24f)*size,size)||
+                       !Level(h,foot+heading*V(s*.049f,0,.158f)*size,size)||
+                       !Level(h,foot-heading*Vector3.forward*.085f*size,size)){ok=false;break;}
+                }
+                if(ok){pad=h;return true;}
+            }
+            return false;
+        }
         // Explicit recovery never changes health unless the caller asks to revive a downed actor.
         public bool TryGetUp(bool revive=false){
             if(!Ready||!Falling||Life.Down&&!revive||!SupportBelow(joints[0].position,out var floor))return false;
@@ -61,7 +82,15 @@ namespace Axis75.Gameplay {
             var direction=Quaternion.LookRotation(along.normalized,Vector3.up);
             float sign=pose==RestPose.RightSide?-1:pose==RestPose.LeftSide?1:Vector3.Dot(joints[2].right,Vector3.up)>=0?1:-1;
             var root=floor.point+direction*new Vector3(sign*Travel(pose),0,FinishZ)*size;
-            if(!SupportBelow(root+Vector3.up*.2f*size,out var end)||end.normal.y<.91f||Abs(end.point.y-root.y)>.19f*size)return false;
+            RaycastHit end;
+            if(terrainContacts){
+                if(!Landing(root,direction,size,out end)){
+                    if(Landing(root,direction*Y(18),size,out end))direction*=Y(18);
+                    else if(Landing(root,direction*Y(-18),size,out end))direction*=Y(-18);
+                    else return false;
+                }
+                root=end.point;
+            }else if(!SupportBelow(root+Vector3.up*.2f*size,out end)||end.normal.y<.91f||Abs(end.point.y-root.y)>.19f*size)return false;
             root.y=end.point.y;
             if(!SpaceToStand(root,size))return false;
             if(Life.Down){reviving=true;try{Life.ResetLife();}finally{reviving=false;}}
@@ -69,8 +98,16 @@ namespace Axis75.Gameplay {
             StopPhysics();Falling=false;
             transform.SetPositionAndRotation(root,direction);
             hip.SetPositionAndRotation(world,angle);
-            BeginRise(pose,sign,.59f,end.normal);
+            BeginRise(pose,sign,.59f,terrainContacts?RestNormal(root,end.normal,size):end.normal);
             return true;
+        }
+        // The effective pitch under a whole body differs from the normal of a single tread.
+        Vector3 RestNormal(Vector3 p,Vector3 fallback,float size){
+            float d=.43f*size;
+            if(!Pad(p+Vector3.right*d,out var right)||!Pad(p-Vector3.right*d,out var left)||
+               !Pad(p+Vector3.forward*d,out var front)||!Pad(p-Vector3.forward*d,out var back))return fallback;
+            var up=V(left.point.y-right.point.y,2*d,back.point.y-front.point.y).normalized;
+            return up.y>.88f?up:fallback;
         }
         // For previews and scripted starting poses, before a physical fall has occurred.
         public bool PreviewGetUp(RestPose pose){
@@ -109,7 +146,12 @@ namespace Axis75.Gameplay {
             var joint=Rig.Joint(at);
             Vector3 start=joint.position;
             float size=Abs(transform.lossyScale.y);
-            float signed=Vector3.Dot(tip-transform.position,up);
+            Vector3 plane=transform.position;
+            if(terrainContacts){
+                if(!Pad(tip,out var local))return;
+                plane=local.point;up=local.normal;
+            }
+            float signed=Vector3.Dot(tip-plane,up);
             float lift=radius*size-signed;
             if(lift<=0)return;
             var arm=tip-start;
@@ -166,16 +208,32 @@ namespace Axis75.Gameplay {
                     var t=Rig.Joint(i);t.localRotation=Quaternion.Slerp(t.localRotation,endPose[i],stop);
                 }
             }
+            if(terrainContacts)ClearFloor(S(0,.14f,riseTime)*(1-stop));
             if(havePose&&dt>0&&stop<.97f){
                 float limit=dt*riseSpeed;
                 for(int i=0;i<75;i++){
                     var b=Rig.Joint(i);
-                    b.localRotation=Quaternion.RotateTowards(previousRise[i],b.localRotation,limit*(i==0?300:510));
+                    b.localRotation=Quaternion.RotateTowards(previousRise[i],b.localRotation,limit*(i==0?300:terrainContacts&&clock>0?420:510));
                 }
             }
             
             for(int i=0;i<75;i++)previousRise[i]=Rig.Joint(i).localRotation;
-            if(riseTime<join+.28f&&join>0)ClearFloor(S(0,.045f,riseTime)*(1-S(join+.04f,join+.28f,riseTime)));
+            if(!terrainContacts&&riseTime<join+.28f&&join>0)ClearFloor(S(0,.045f,riseTime)*(1-S(join+.04f,join+.28f,riseTime)));
+            if(terrainContacts){
+                // Transition to gravity-aligned standing with both ankles on the selected tread.
+                if(stop>0){
+                    for(int s=-1;s<=1;s+=2){
+                        int leg=s<0?34:68;
+                        var ankle=Rig.Joint(leg+4);
+                        if(!Pad(ankle.position,out var pad))continue;
+                        var aim=Mix(ankle.position,pad.point+pad.normal*.094f*Unit,stop);
+                        var turn=Quaternion.FromToRotation(Vector3.up,pad.normal)*transform.rotation*Y(s*5);
+                        var rot=Quaternion.Slerp(ankle.rotation,turn,stop);
+                        AxisRig.Solve(Rig.Joint(leg),Rig.Joint(leg+2),ankle,aim,transform.forward+transform.right*(s*.09f));
+                        ankle.rotation=rot;
+                    }
+                }
+            }
             havePose=true;
             Follow(dt);
             if(riseTime>=RiseDuration){

@@ -225,7 +225,7 @@ namespace Axis75.Gameplay {
         void Drop(BodyZone z,Vector3 direction,float amount,Vector3 point){
             if(Falling||!float.IsFinite(direction.sqrMagnitude+amount+point.sqrMagnitude))return;
             bool interrupted=GettingUp;GettingUp=false;settled=0;
-            Falling=true;LastZone=z;SinceHit=0;if(!interrupted)Suspend();ClearOffsets();
+            ReleaseGround();Falling=true;LastZone=z;SinceHit=0;if(!interrupted)Suspend();ClearOffsets();
             for(int i=0;i<LinkCount;i++){
                 var b=links[i];b.transform.SetPositionAndRotation(joints[i].position,joints[i].rotation);
             }
@@ -293,6 +293,7 @@ namespace Axis75.Gameplay {
             if(footContacts){CorrectFoot(12);CorrectFoot(15);}
         }
         public void Restore(){
+            ReleaseGround();
             pendingCheck=false;
             SinceHit=100;LastZone=BodyZone.None;
             if(!Busy){UndoOffsets();ClearOffsets();return;}

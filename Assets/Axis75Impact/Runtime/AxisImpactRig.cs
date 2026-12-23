@@ -78,7 +78,7 @@ namespace Axis75.Gameplay {
             if(Life){Life.Damaged-=Impact;Life.LifeReset-=LifeChanged;Life.HasVolumes=false;}
             if(Busy)Restore();
             if(holder){holder.gameObject.SetActive(false);Dispose(holder.gameObject);}
-            holder=null;sampleValid=false;ClearOffsets();
+            ReleaseGround();holder=null;sampleValid=false;ClearOffsets();
         }
         void Shape(int n,Vector3 center,int axis,float height,float radius){
             var c=volumes[n].shape;
@@ -137,7 +137,9 @@ namespace Axis75.Gameplay {
             SinceHit+=dt;
             if(GettingUp){StepRise(dt);return;}
             if(Falling){ReadPhysics();CheckRest(dt);return;}
-            Fit(false);AnimateHit(dt);Follow(dt);
+            Fit(false);AnimateHit(dt);
+            if(terrainContacts)FitStride(dt);
+            Follow(dt);
         }
         void LateUpdate(){if(automatic)Sample(Time.deltaTime);}
         void OnDrawGizmos(){

@@ -31,6 +31,11 @@ namespace Axis75
             foreach (Transform t in bones) if (t.name == boneName) return t;
             return null;
         }
+        public float PoseReachDrop { get; private set; }
+        public float PoseCycle { get; private set; }
+        public float PoseSpeed { get; private set; }
+        public float PoseCrouch { get; private set; }
+        public bool PoseInAir { get; private set; }
         public bool Jumping => jumpAge >= 0;
         float phase, time, jumpAge = -1, wave, thumb, velocity, duck;
         readonly float[] ground = new float[2], swings = new float[2], swingTimes = new float[2];
@@ -84,6 +89,8 @@ namespace Axis75
             float air=jump01 < 0 ? 0 : Mathf.Sin(Mathf.PI*Mathf.Clamp01(jump01));
             float compress=jump01<0 ? 0 : Mathf.Pow(Mathf.Sin(Mathf.PI*2*jump01),2)*.24f;
             float low=Mathf.Clamp01(squat+compress);
+            PoseCycle=Mathf.Repeat(cycle,1);
+            PoseSpeed=v;PoseCrouch=low;PoseInAir=air>.035f;
             float breath=S(seconds*.25f)*(1-move), stride=S(cycle), sway=C(cycle-.18f)*move;
             float lift=bakeHeight ? .54f*air : 0;
             float drop=.028f+low*.265f+move*(.033f+run*.038f+(.021f+.02f*run)*C(cycle*2-.08f));
@@ -118,7 +125,8 @@ namespace Axis75
                 float maxHeight=Mathf.Sqrt(Mathf.Max(0,length*length-delta.x*delta.x-delta.z*delta.z));
                 lowerBy=Mathf.Max(lowerBy,delta.y-maxHeight);
             }
-            bones[0].localPosition-=Vector3.up*Mathf.Min(.21f,lowerBy);
+            PoseReachDrop=Mathf.Min(.21f,lowerBy);
+            bones[0].localPosition-=Vector3.up*PoseReachDrop;
             SolveLeg(34,0,-1,low,air,run); SolveLeg(68,1,1,low,air,run);
             Arm(9,-1,cycle,move,run,low,air,0,0,leftHandTarget,leftGrip);
             Arm(43,1,cycle,move,run,low,air,waving,approving,rightHandTarget,rightGrip);

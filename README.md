@@ -1,19 +1,19 @@
 # Sengine - the super engine
 
-**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig, switch from animation to a physics-driven fall, and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs, and a playable range with 36 weapon profiles.
+**A character animation and gameplay toolkit for Unity 6.** Drive a 75-bone human rig over rough ground, slopes and stairs, switch to a physics-driven fall and get back up from the landing pose. The project includes adult male and female characters, procedural cats and dogs, and a playable range with 36 weapon profiles.
 
 ![A character rising from the floor with the matching collision volumes shown alongside](docs/images/recovery.jpg)
 
 *Recovery from a supine pose. This frame from the motion study pairs the animated mesh with its collision volumes. The Unity scenes below let you control the same rig.*
 
-[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
+[Quick start](#quick-start) · [Scenes](#explore-the-project) · [Terrain setup](#walk-on-terrain) · [Recovery API](#add-a-fall-and-recovery-to-your-game) · [Tests](#run-the-checks) · [License](LICENSE)
 
 ## Quick start
 
 1. Clone the repository or use **Code → Download ZIP** and extract it. The uncompressed Unity assets take about 805 MiB before Unity creates its cache.
 2. In Unity Hub select **Add → Add project from disk**. Pick the directory containing `Assets`, `Packages` and `ProjectSettings`. The tested editor version is **6000.3.21f1** with the **Built-in Render Pipeline**.
-3. In the Project window open [RecoveryLab.unity](Assets/Axis75Impact/Demo/RecoveryLab.unity) and press **Play**.
-4. Switch off **Auto cycle** to stay on one pose. Select **Female** or **Male**, then **Prone**, **Supine**, **Left side** or **Right side**. Use **Replay**, **Rotate L**, **Rotate R** and **Real time** to inspect contact and timing from different angles.
+3. In the Project window open [TerrainLab.unity](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**.
+4. Select **Female** or **Male** and a course. Each trial starts with a walk, accelerates to a run and triggers a physics fall. Watch where the hands, knees and feet land during recovery. Use **Rotate L**, **Rotate R** and **Replay** to inspect the same course. Switch off **Auto cycle** to keep the current selection.
 
 The project includes C# source, Unity meshes, materials, animation clips and prefabs. It uses standard Unity modules. The existing `Axis75` folder names and namespaces preserve asset references and compatibility with earlier rigs. Some of the original demo controls are in German.
 
@@ -21,6 +21,7 @@ The project includes C# source, Unity meshes, materials, animation clips and pre
 
 | Open this scene | Try this first |
 |---|---|
+| [Terrain lab](Assets/Axis75Impact/Demo/TerrainLab.unity) | Compare uneven ground, uphill, downhill and both stair directions on each human rig. |
 | [Recovery lab](Assets/Axis75Impact/Demo/RecoveryLab.unity) | Compare the four starting poses on both bodies. |
 | [Impact lab](Assets/Axis75Impact/Demo/ImpactLab.unity) | Pick a body zone, then **Reaktion** for a local response or **Ragdoll** for a fall. Once settled, use **Wiederbeleben & aufstehen** to recover from the actual landing pose. |
 | [Character studio](Assets/Axis75/Studio/Axis75_Studio.unity) | Change proportions, gaze, facial expression, hair and fur. Switch to **Hund** or **Katze** to inspect quadruped gaits. |
@@ -36,7 +37,17 @@ A hit can briefly redirect a limb while locomotion continues. A full fall transf
 
 For recovery, the rig reads chest and pelvis orientation relative to the supporting surface. It rolls from the back or side, plants the hands, tucks the legs and transfers weight to the leading foot. The final pose hands control back to animation. The pose previews in Recovery Lab start from controlled positions. Use Impact Lab to test the transition from a freely simulated fall.
 
-[AxisGroundPass](Assets/Axis75Impact/Runtime/AxisGroundPass.cs) checks the skinned mesh after the body, face and hair updates. It resolves remaining penetration against the support plane and adjusts contacting hair strands independently. The six regression falls and eight recovery studies used flat floors. The current solver samples a local plane. Test stair edges, moving platforms, custom clothing and uneven terrain in your own scenes. Precise mesh checks use CPU skinning. Profile the cost before enabling many characters at once.
+[AxisGroundPass](Assets/Axis75Impact/Runtime/AxisGroundPass.cs) checks the skinned mesh after the body, face and hair updates. In terrain mode it samples local heights under the mesh and casts extra rays near discontinuities. It corrects contacting hair strands separately. The default mode retains the single support plane used in existing scenes.
+
+### Terrain study
+
+| Uneven ground | Uphill |
+|---|---|
+| ![A stride over the crests of the triangle mesh](docs/images/terrain.jpg) | ![A running stride on the inclined track](docs/images/incline.jpg) |
+| **Climbing stairs** | **Recovery on stairs** |
+| ![One leg in support while the other clears the next step](docs/images/stairs.jpg) | ![Transferring weight from the hands after a stair fall](docs/images/steps-recovery.jpg) |
+
+The study renders the deformed Unity meshes and the same course geometry used by the physics simulation. The slopes have a 23.5% grade (about 13.2°). The stairs use separate box colliders with a 13.7 cm rise and a 42 cm tread. [TerrainTrial](Assets/Axis75Impact/Runtime/TerrainLab.cs) sets the speeds, cadence and trip time. Landing poses vary with the physics timestep.
 
 ### Characters
 
@@ -62,6 +73,53 @@ Open **Tools → Axis 75 → Charakterstudio** to combine breed presets, change 
 [GameArsenal.asset](Assets/Axis75Gameplay/GameArsenal.asset) stores the 36 editable profiles. [ArsenalPlayer](Assets/Axis75Gameplay/Runtime/ArsenalPlayer.cs) owns the per-character inventory. A weapon switch preserves the magazine and reserve and cancels an unfinished reload. `SaveInventory()` and `RestoreInventory(json)` integrate with your save system.
 
 The range uses game-tuned projectile values, swept collision checks, shields, direct and area damage and an assisted training target. To use the component in your own scene, assign the catalog, set the teams, and send press and release events through `SetTrigger(true)` and `SetTrigger(false)`. Use `Reload()` and `Equip(id)` for the other actions.
+
+## Walk on terrain
+
+Start with either human **Impact** prefab from [the prefab folder](Assets/Axis75Impact/Prefabs). Use uniform scale, a Y-up world and solid 3D colliders. Include the ground and solid obstacles in **Environment**. Leave **Ground IK** on `AxisRig` off when using **Terrain Contacts** on `AxisImpactRig`. Keep both automatic updates enabled for this example.
+
+Save this as `TerrainWalk.cs` and attach it to the prefab root. Set **Speed** in metres per second. The example owns root translation, so disable other movement scripts on that character.
+
+```csharp
+using Axis75.Gameplay;
+using UnityEngine;
+
+[RequireComponent(typeof(AxisImpactRig))]
+public sealed class TerrainWalk : MonoBehaviour
+{
+    [Range(0, 4)] public float speed = 1.35f;
+    AxisImpactRig actor;
+
+    void Start()
+    {
+        actor = GetComponent<AxisImpactRig>();
+        actor.terrainContacts = true;
+        actor.Rig.groundIK = false;
+    }
+
+    void Update()
+    {
+        if (actor.Busy) return;
+        var step = transform.forward * (speed * Time.deltaTime);
+        var result = actor.AdvanceOnGround(step, Time.deltaTime);
+        actor.Rig.speed = result == AxisImpactRig.MoveResult.Clear ? speed : 0f;
+    }
+}
+```
+
+[TerrainFooting](Assets/Axis75Impact/Runtime/TerrainFooting.cs) checks the heel, sides, ball and toe, searches for a supported tread, anchors the stance foot in surface space and predicts the next landing. The ankle follows the local normal. The pelvis adapts to leg reach and the heel rises before toe-off. During recovery the rig checks both footholds and overhead space and adjusts the limbs against local surfaces.
+
+| Control or result | Use |
+|---|---|
+| `maxStep`, `maxSlope` | Defaults are 0.215 m at master scale and 38°. Step height scales with the character. Recovery uses a stricter slope limit of about 24°. |
+| `AdvanceOnGround(delta, dt)` | Pass horizontal world displacement once per tick, including zero when riding a platform. Update the platform first and synchronize colliders before querying manually moved transforms. |
+| `GroundState` | Handle `Edge`, `Step`, `Slope` and `Obstacle` in gameplay. The ground driver stops at the last accepted sample. `Busy` defers control during falls, recovery and airborne poses. |
+| `strideRate` | Zero follows the procedural gait. For custom samples supply the same cycles per second used to advance the gait phase. |
+| `LeftPlanted`, `RightPlanted`, `LastLift` | Inspect stance flags and the last vertical skin correction in metres. Call `ReleaseGround()` after teleporting. |
+
+If your own controller moves the root, skip `AdvanceOnGround` and keep the terrain pose pass. Face the rig along its direction of travel. Use your controller for jumps and free falls. Platform carry applies to supported movement. A loose ragdoll follows Unity physics.
+
+The solver uses vertical probes and an upright clearance capsule. Thin ledges, overhangs, moving stairs, slippery surfaces and extreme body shapes need scene-specific tests. On sharp transitions the final mesh pass may lift the whole body briefly. CPU skinning and additional raycasts have a cost. Profile on target hardware and disable **Mesh Contacts** on distant characters if appropriate. This terrain pass targets the two human rigs.
 
 ## Add a fall and recovery to your game
 
@@ -101,6 +159,15 @@ Set `UNITY` to your editor executable and run this command from the project root
 ```
 
 Look for **SENGINE PASS**. [The check](Assets/Axis75Impact/Editor/RecoveryChecks.cs) opens the shipped scenes, detects missing scripts, checks the weapon catalog and samples skinned vertices through all eight recovery sequences.
+
+Run the terrain suite in a separate editor process.
+
+```sh
+"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" \
+  -executeMethod Sengine.Editor.TerrainChecks.Run -logFile -
+```
+
+Look for **TERRAIN PASS**. [TerrainChecks](Assets/Axis75Impact/Editor/TerrainChecks.cs) exercises ten walk–run–fall–recovery trials with 60 Hz animation and 120 Hz ragdoll physics. It samples skinned geometry every sixth tick and checks the final standing pose against the course height. Additional cases cover edges, curbs, excessive steps, cross slopes, steep slopes, low ceilings, platform translation and rotation, and release of foot locks while airborne.
 
 ## License
 
