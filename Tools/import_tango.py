@@ -35,10 +35,15 @@ def build(files,dest):
         q=[r['Hips'],r['Hips'],r['Chest'],r['Chest'],r['Neck'],r['Head']]
         for side in ['Left','Right']:
             q.extend([r[side+'Shoulder'],r[side+'Elbow'],r[side+'Wrist'],r[side+'Hip']*R.from_euler('x',.0372),r[side+'Knee']*R.from_euler('x',-.038),r[side+'Ankle']])
-        data=np.column_stack([root,*[v.as_quat() for v in q]])
+        # Hip-centred end effectors in leg lengths, independent of the performer scale.
+        length=sum(np.linalg.norm(p[a][0]-p[b][0]) for a,b in [('LeftHip','LeftKnee'),('LeftKnee','LeftAnkle')])
+        if length<1e-5:raise ValueError('Invalid leg length')
+        centre=(p['LeftHip']+p['RightHip'])/2
+        goals=[(p[side+joint]-centre)/length for side in ['Left','Right'] for joint in ['Shoulder','Elbow','Wrist']]
+        data=np.column_stack([root,*[v.as_quat() for v in q],*goals])
         file=Path(dest)/('Tango'+str(j)+'.bytes')
         file.parent.mkdir(parents=True,exist_ok=True)
-        data.astype('<f4').tofile(file)
+        file.write_bytes(b'STG2'+data.astype('<f4').tobytes())
         print(file,len(root))
 
 if __name__=='__main__':build(sys.argv[1:3],sys.argv[3])

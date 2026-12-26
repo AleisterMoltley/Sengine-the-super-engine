@@ -1,5 +1,7 @@
 # Partner motion in Sengine 1.5
 
+This page documents 1.5. See the [current contact guide](contacts.md) for updated measurements, grip anchors and the new track format.
+
 ## Play the eight-count tango
 
 Place both Axis75Impact prefabs at the same origin and facing the same way on level ground. Add one AxisPerformance to the first actor, assign the other AxisRig as partner and leave both Tango text assets empty. Disable competing pose controllers. Select Tango and press Play, or call the following after assigning the references.

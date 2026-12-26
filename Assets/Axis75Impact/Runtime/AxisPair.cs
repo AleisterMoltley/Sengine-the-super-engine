@@ -181,7 +181,7 @@ namespace Axis75.Gameplay {
         static Vector3 Mark(int step,int side,int role){
             var yaw=Quaternion.Euler(0,90*SmoothStep(0,1,InverseLerp(3,6,step)),0);
             var p=steps[step];
-            return new Vector3(p.x,0,p.y)+yaw*new Vector3(side*.1f*role-.042f*role,0,-.222f*role);
+            return new Vector3(p.x,0,p.y)+yaw*new Vector3(side*.1f*role-.042f*role,0,-.259f*role);
         }
         void Dance(float time){
             int beat=Min(7,FloorToInt(time));float phase=time-beat;
@@ -217,24 +217,43 @@ namespace Axis75.Gameplay {
             Pose(leader,1);Pose(partner,-1);Separate();
             Vector3 normal=world.rotation*yaw*Vector3.forward;
             Vector3 lateral=world.rotation*yaw*Vector3.right;
-            Vector3 hold=(leader.Joint(3).position+partner.Joint(3).position)*.5f-lateral*.49f+world.up*.15f;
+            Vector3 hold=(leader.Joint(3).position+partner.Joint(3).position)*.5f-lateral*.465f+world.up*.105f;
             void Arm(AxisRig actor,int i,Vector3 goal,Vector3 pole){
                 AxisRig.Solve(actor.Joint(i),actor.Joint(i+2),actor.Joint(i+4),goal,pole);
             }
-            Arm(leader,10,hold-normal*.068f,-lateral-world.up);
-            Arm(partner,44,hold+normal*.068f,-lateral-world.up);
-            Arm(leader,44,partner.Joint(10).position+normal*.085f+lateral*.09f-world.up*.10f,lateral-world.up*.45f);
-            Arm(partner,10,leader.Joint(44).position+world.up*.038f+lateral*.036f,lateral-world.up*.35f);
-            leader.Joint(14).rotation=partner.Joint(48).rotation=Quaternion.LookRotation(world.up,-lateral);
-            void Close(AxisRig actor,int hand,int side){
-                for(int f=0;f<4;f++){
-                    int i=hand+5+4*f;
-                    actor.Joint(i).localRotation=Quaternion.AngleAxis(-side*24,Vector3.forward);
-                    actor.Joint(i+1).localRotation=Quaternion.AngleAxis(-side*38,Vector3.forward);
-                }
+            // Slightly stagger the wrists, with opposing palm normals and parallel fingers.
+            float a=leader.transform.lossyScale.x,b=partner.transform.lossyScale.x;
+            var offset=world.up*.064f+normal*.0315f;
+            var otherOffset=lateral*.050f+normal*.0315f;
+            Arm(leader,10,hold-offset*a,-lateral*.52f-world.up-normal*.55f);
+            Arm(partner,44,hold+otherOffset*b,-lateral*.52f-world.up+normal*.55f);
+            var up=world.up;
+            Arm(leader,44,partner.Joint(10).position-normal*.092f+lateral*.024f-up*.187f,lateral-up*.72f);
+            Arm(partner,10,leader.Joint(44).position+up*.109f+normal*.084f,lateral+up*.31f);
+            leader.Joint(14).rotation=Quaternion.LookRotation(lateral,-normal);
+            partner.Joint(48).rotation=Quaternion.LookRotation(up,normal);
+            leader.Joint(48).rotation=Quaternion.LookRotation(up,lateral);
+            partner.Joint(14).rotation=Quaternion.LookRotation(-lateral,up);
+            Wrap(leader,14,1);Wrap(partner,48,1);
+            ShapeHand(leader,48,4);ShapeHand(partner,14,9);
+            PalmGap=Vector3.Distance(leader.Joint(14).position+offset*a,partner.Joint(48).position-otherOffset*b);
+        }
+        static void Wrap(AxisRig actor,int hand,float weight){
+            int side=hand==14?-1:1;
+            for(int f=0;f<4;f++){
+                int i=hand+5+4*f;
+                actor.Joint(i).localRotation=Quaternion.AngleAxis(-side*weight*3,Vector3.forward);
+                actor.Joint(i+1).localRotation=Quaternion.AngleAxis(-side*weight*(39+f*2),Vector3.forward);
+                actor.Joint(i+2).localRotation=Quaternion.AngleAxis(-side*weight*23,Vector3.forward);
             }
-            Close(leader,14,-1);Close(partner,48,1);
-            PalmGap=Vector3.Distance(leader.Joint(14).position,partner.Joint(48).position)-.136f;
+        }
+        static void ShapeHand(AxisRig actor,int hand,float bend){
+            int side=hand==14?-1:1;
+            for(int f=0;f<4;f++){
+                int i=hand+5+4*f;
+                actor.Joint(i).localRotation=Quaternion.AngleAxis(-side*bend,Vector3.forward);
+                actor.Joint(i+1).localRotation=Quaternion.AngleAxis(-side*bend,Vector3.forward);
+            }
         }
     }
 }

@@ -44,6 +44,8 @@ namespace Sengine.Editor {
                 try {
                     var track=obj.AddComponent<AxisPerformance>();
                     track.partner=other.GetComponent<Axis75.AxisRig>();
+                    var hair=Array.Find(obj.GetComponentsInChildren<SkinnedMeshRenderer>(),x=>x.name=="Hair");
+                    var original=hair?hair.sharedMesh:null;
                     int samples=0;
                     foreach(AxisPerformance.Take take in Enum.GetValues(typeof(AxisPerformance.Take))){
                         if(take==AxisPerformance.Take.None)continue;
@@ -57,9 +59,19 @@ namespace Sengine.Editor {
                                 throw new Exception("Lost handshake at "+f);
                             if(track.OverlapAfter>.001f || (take==AxisPerformance.Take.Tango&&track.PalmGap>.001f))
                                 throw new Exception("Partner contact "+take+" at "+f);
+                            if(take==AxisPerformance.Take.Tango){
+                                if(Quaternion.Angle(Quaternion.identity,rig.Joint(20).localRotation)<30||
+                                   Quaternion.Angle(Quaternion.identity,track.partner.Joint(54).localRotation)<30)
+                                    throw new Exception("Tango fingers open at "+f);
+                            }
+                            if(take==AxisPerformance.Take.Slip&&sex=="Female"&&f==220){
+                                if(!hair||hair.sharedMesh==original||hair.GetBlendShapeWeight(hair.sharedMesh.blendShapeCount-1)<99)
+                                    throw new Exception("Missing hair compression");
+                            }
                             samples++;
                         }
                     }
+                    if(hair&&hair.sharedMesh!=original)throw new Exception("Hair mesh was not restored");
                     Debug.Log($"PERFORMANCE PASS {sex} {samples} frames");
                 }finally{UnityEngine.Object.DestroyImmediate(other);}
                 a.Clear();
