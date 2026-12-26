@@ -27,7 +27,7 @@ namespace Axis75.Animals
         }
         void Quad(int a,int b,int c,int d,bool flip=false){Face(a,b,c,flip);Face(c,b,d,flip);}
         void Eye(Vector3 centre,float sign,int joint,int head,float radius,Vector2 skin,float yaw,float iris,bool feline,bool lite,bool human=false){
-            Quaternion orient=Quaternion.Euler(0,sign*yaw,0);
+            Quaternion orient=Quaternion.Euler(human?-2.4f:0,sign*yaw,0);
             Vector3 u=orient*X,w=orient*Z;
             Vector3 Pt(float x,float y,float z)=>centre+radius*(x*u+y*Y+z*w);
             var ball=Skin(joint);var baseSkin=Skin(head);

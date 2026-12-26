@@ -93,10 +93,28 @@ namespace Sengine.Editor
                 Require(a&&a.IsHuman&&a.Skin,"Missing human face");
                 var sk=a.Skin;
                 var src=sk.sharedMesh;
-                Require(src.vertexCount==41496&&src.blendShapeCount==82,"Unexpected face layout");
+                Require(src.vertexCount==42644&&src.blendShapeCount==82,"Unexpected face layout");
                 a.automatic=false;a.saccades=false;a.autoblink=false;
                 a.ResetMotion();
                 var points=new List<Vector3>(src.vertexCount);
+                // Compare built-in profiles with identical pose and scale.
+                a.SampleExpression(Expression.Neutral,0);
+                float soft=a.softness;
+                Vector3 Dimensions(float weight){
+                    a.softness=weight;a.Step(0);
+                    sk.BakeMesh(mesh);mesh.GetVertices(points);
+                    float scale=sk.transform.lossyScale.x;
+                    return new Vector3(points[31*144+108].x-points[31*144+36].x,
+                        points[72].y,points[65*144+72].z)/scale;
+                }
+                var change=Dimensions(1)-Dimensions(0);
+                Require(change.x<-.012f&&change.y>.005f&&change.z<-.003f,"Soft profile lost");
+                a.softness=soft;
+                a.screamEyeRecovery=0;a.SampleExpression(Expression.Scream,.46f);
+                float squint=a.CurrentPose.eyeL;
+                a.screamEyeRecovery=1;a.SampleExpression(Expression.Scream,.46f);
+                Require(squint<-.6f&&a.CurrentPose.eyeL>-.18f,"Scream eye recovery lost");
+                a.screamEyeRecovery=0;a.ResetMotion();
                 var neutral=new float[src.blendShapeCount];
                 a.SampleExpression(Expression.Neutral,0);
                 for(int c=0;c<neutral.Length;c++)neutral[c]=sk.GetBlendShapeWeight(c);
@@ -166,6 +184,10 @@ namespace Sengine.Editor
                 Require(Quaternion.Angle(rig.Joint(6).localRotation,Quaternion.identity)<.2f,"Timed closure");
                 a.SeekSpeech(.31f);a.Step(.01f);
                 Require(Quaternion.Angle(opening,rig.Joint(6).localRotation)<.1f,"Non-repeatable speech");
+                a.PlaySpeech(new[]{new SpeechCue(0,SpeechShape.AA),new SpeechCue(.2f,SpeechShape.MBP),
+                    new SpeechCue(.26f,SpeechShape.AA),new SpeechCue(.5f,SpeechShape.Rest)});
+                a.SeekSpeech(.19f);a.Step(0);
+                Require(Quaternion.Angle(rig.Joint(6).localRotation,Quaternion.identity)<.2f,"Short bilabial");
                 a.StopSpeech();
                 bool invalid=false;
                 try{a.PlaySpeech(new[]{new SpeechCue(.3f,SpeechShape.OH),new SpeechCue(.1f,SpeechShape.Rest)});}

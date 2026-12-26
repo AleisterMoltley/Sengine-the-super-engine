@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.19.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-v1.19.0-Unity6.unitypackage)** (`.unitypackage`, 187.6 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.19.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-v1.19.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.20.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.20.0/Sengine-v1.20.0-Unity6.unitypackage)** (`.unitypackage`, 187.8 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.20.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.20.0/Sengine-v1.20.0-Unity6.unitypackage.sha256)
 
-**New in v1.19.0** · [Hair and facial motion](#hair-dynamics-and-facial-motion) · [Watch both models](docs/videos/salon.mp4) · [All 40 styles](docs/salon.md#choosing-hair) · [Speech comparison](docs/salon.md#speech-comparison) · [30 head forms](#head-forms-and-facial-motion) · [All expressions](#human-facial-performance)
+**New in v1.20.0** · [Portraits and shoulder contact](#portraits-and-shoulder-contact) · [Watch both models](docs/videos/portraits.mp4) · [Female profile comparison](docs/images/profile-female.jpg) · [Measurements](docs/portraits.md) · [40 hairstyles](docs/salon.md#choosing-hair) · [30 head forms](#head-forms-and-facial-motion)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-v1.19.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.20.0/Sengine-v1.20.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -53,6 +53,26 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
 
+## Portraits and shoulder contact
+
+[![Unity comparison of the female profile, both rigs screaming and speaking, and hair passing over moving shoulders](docs/images/portraits.gif)](docs/videos/portraits.mp4)
+
+[Watch on GitHub](docs/videos/portraits.mp4) · [Full resolution](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.20.0/Sengine-Portraits.mp4) · [Female profile before and after](docs/images/profile-female.jpg) · [Both base heads](docs/images/profile-both.jpg) · [Setup, measurements and references](docs/portraits.md)
+
+The female profile has a softer brow ridge, fuller cheeks, a shallower nose bridge and a shorter, tapered lower face. Both heads have revised eyelids, lashes that follow the blink, and refined ears and mouth contours. **FaceRig → Softness** adjusts the profile independently of the 30 head presets. **Scream Eye Recovery** controls whether the eyes open again during a scream.
+
+| Video time | What changes |
+|---|---|
+| 0:00 | Female base profile before and after with identical hair and camera |
+| 0:06 | Both new faces in motion |
+| 0:12 | Two ways to perform a scream |
+| 0:20 | Timed speech and slow-motion transitions on both rigs |
+| 0:34.5 | Layered hair over moving shoulders, with the old version on the left |
+| 0:46.5 | Long hair, a ponytail and braids in wind |
+| 0:58.5 | Measurements and scope |
+
+The chest now moves the shoulder collision surface. Across 3,060 tested frames, frames with detected hair penetration fell from 760 to zero. This covers 17 cuts on the two stock rigs. Custom clothing, body proportions and other motions need their own checks. [Download the test results and probes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.20.0/Sengine-Portraits-Measurements.zip).
+
 ## Hair dynamics and facial motion
 
 [![Unity playback showing both faces, lip and tongue articulation, movement of loose hair and a braid](docs/images/salon.gif)](docs/videos/salon.mp4)
@@ -80,7 +100,7 @@ face.PlaySpeech(new[] {
 });
 ```
 
-The face has finer brows, skin shading, eyelid contours and mouth detail. Timed playback anticipates the next sound. Lip opening correlation rose from 0.582 to 0.696 on the [speech benchmark](docs/salon.md#speech-comparison). The silent video shows authored acting and speech cues. The hair solver moves groups of locks and can clip the shoulders on fast turns.
+In 1.19 the face gained finer brows, skin shading, eyelid contours and mouth detail. Timed playback anticipates the next sound. Lip opening correlation rose from 0.582 to 0.696 on the [speech benchmark](docs/salon.md#speech-comparison). The silent video shows authored acting and speech cues. See the [1.20 shoulder test](docs/portraits.md#shoulder-contact) for the updated solver.
 
 ## Head forms and facial motion
 
@@ -658,7 +678,7 @@ Automatic recovery waits for the body to settle and checks for standing room. Ch
 
 ## Run the checks
 
-**Human hair and faces** — Run **Tools → Sengine → Check human hair** and **Check human faces** or use `-executeMethod Sengine.Editor.HairChecks.Run` and `-executeMethod Sengine.Editor.FaceChecks.Run`. Both Impact rigs cover 80 hair and rig combinations plus 4,278 head and expression combinations. All eleven suites passed after importing the full 1.19 package into a clean Unity 6000.3.21f1 Built-in project. See the [test scope](docs/salon.md#mouth-geometry-and-validation) and [measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-Salon-Measurements.zip).
+**Human hair and faces** — Under **Tools → Sengine** run **Check human hair**, **Check hair at shoulders** and **Check human faces**. The two Impact rigs cover 80 hair and rig combinations, 3,060 shoulder contact frames and 4,278 head and expression combinations. All twelve suites passed after importing the full 1.20 package into a clean Unity 6000.3.21f1 Built-in project. See the [test scope](docs/portraits.md#verification) and [measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.20.0/Sengine-Portraits-Measurements.zip).
 
 **Wildlife** — In a disposable project, run Unity with `-batchmode -nographics -quit -executeMethod Sengine.Wildlife.ImportWild.Test`. Look for `RESULT 84 incomplete=0`. The suite covers eight land animals across ten courses each and four underwater cases. Completion checks do not measure anatomical accuracy. [Download the test data](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Checks.zip) or [inspect the generation and capture sources](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Sources.zip).
 

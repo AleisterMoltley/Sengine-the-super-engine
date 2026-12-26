@@ -81,10 +81,15 @@ namespace Axis75
         Vector3[] rest,current,previous;
         float[] lengths;
         bool guideLive;
+        Transform chestJoint;
+        Matrix4x4 torsoBind;
+        Vector3[] studio;
+        BodyProfile wearer;
         Vector3 lastHead;
         Quaternion lastTurn;
         public int GuideCount=>rest==null?0:rest.Length/Nodes;
         public float MaxStretch {get;private set;}
+        // Maximum dynamic tip excursion in rig units. A reset frame has no inertia.
         public float TipMotion {get;private set;}
         void BindGuides(){
             guideLive=false;guideMesh=close;
@@ -99,6 +104,10 @@ namespace Axis75
             int n=bind.Length-RootSlots;
             if(n<0||n%Nodes!=0)return;
             var origins=GetComponent<FaceRig>().Skin.bones;
+            chestJoint=origins[3];
+            torsoBind=bind[3];
+            wearer=GetComponent<BodyProfile>();
+            studio=new Vector3[n];
             var bones=new Transform[bind.Length];
             System.Array.Copy(origins,bones,RootSlots);
             guideBones=new Transform[n];
@@ -114,6 +123,7 @@ namespace Axis75
                 var node=i<group.childCount?group.GetChild(i):new GameObject("Guide "+i).transform;
                 if(node.parent!=group)node.SetParent(group,false);
                 bones[i+RootSlots]=guideBones[i]=node;
+                studio[i]=bind[i+RootSlots].inverse.MultiplyPoint3x4(Vector3.zero);
                 rest[i]=bind[5].MultiplyPoint3x4(bind[i+RootSlots].inverse.MultiplyPoint3x4(Vector3.zero));
                 if(i%Nodes!=0)lengths[i]=(rest[i]-rest[i-1]).magnitude;
                 node.SetPositionAndRotation(anchor.TransformPoint(rest[i]),anchor.rotation);
@@ -127,7 +137,7 @@ namespace Axis75
             return c+v/Sqrt(d);
         }
         void StepGuides(float dt){
-            if(guideBones==null)return;
+            if(guideBones==null||!chestJoint)return;
             var origin=anchor.position;
             var rotation=anchor.rotation;
             float scale=Max(.01f,Abs(anchor.lossyScale.x));
@@ -137,11 +147,15 @@ namespace Axis75
             lastHead=origin;lastTurn=rotation;guideLive=!pause;
             MaxStretch=TipMotion=0;
             int steps=reset?1:Clamp(CeilToInt(dt*100),1,12);
-            float h=dt/steps;
+            float h=pause?0:dt/steps;
             float drag=Exp(-h*12);
             float loose=Clamp01(flexibility);
-            var torso=transform.worldToLocalMatrix;
-            var world=transform.localToWorldMatrix;
+            // Simulate in world space. Keep the shoulder envelope in the
+            // animated chest frame, independent of the actor's root pose.
+            var world=chestJoint.localToWorldMatrix*torsoBind;
+            var torso=world.inverse;
+            var axisBack=world.MultiplyVector(Vector3.back).normalized;
+            float size=wearer?Clamp01((wearer.weightKg-76)/64):0;
             var inv=Quaternion.Inverse(rotation);
             age+=Min(.1f,Max(0,dt));
             // World-space inertia with per-chain length projection, bend
@@ -151,14 +165,19 @@ namespace Axis75
                 float softness=loose*Clamp01(extent*5);
                 float omega=Lerp(51,11,softness);
                 var force=(wind*(1+.16f*Sin(age*3+k*.68f))*.98f+Vector3.down*.68f)*scale;
+                bool drape=studio[k+Nodes-1].y<1.589f;
                 for(int s=0;s<steps;s++){
                     for(int j=0;j<Nodes;j++){
                         int i=k+j;
                         var target=origin+rotation*(rest[i]*scale);
-                        if(reset||j==0){current[i]=previous[i]=target;continue;}
+                        if(drape&&j>0){
+                            float fall=SmoothStep(0,1,InverseLerp(1.69f,1.515f,studio[i].y));
+                            target=Vector3.Lerp(target,world.MultiplyPoint3x4(studio[i]),.82f*fall);
+                        }
+                        if(j==0||(reset&&!drape)){current[i]=previous[i]=target;continue;}
                         float u=j/(Nodes-1f);
-                        var old=current[i];
-                        var vel=(old-previous[i])*drag;
+                        var old=reset?target:current[i];
+                        var vel=reset?Vector3.zero:(old-previous[i])*drag;
                         var point=old+vel+(force*softness*u+(target-old)*(omega*omega))*(h*h);
                         var basePoint=current[i-1];
                         float len=lengths[i]*scale;
@@ -177,7 +196,26 @@ namespace Axis75
                         point=target+Vector3.ClampMagnitude(point-target,scale*extent*(.025f+.53f*softness)*u);
                         delta=point-basePoint;
                         point=basePoint+(delta.sqrMagnitude<1e-12f?axis:delta.normalized*len);
-                        previous[i]=old;current[i]=point;
+                        if(drape){
+                            // Move a penetrating segment onto the back of the
+                            // shoulders along a circular arc around its parent.
+                            // The segment keeps its rest length after contact.
+                            body=torso.MultiplyPoint3x4(point);
+                            float drop=SmoothStep(0,1,InverseLerp(1.628f,1.502f,body.y));
+                            float margin=.050f+.019f*size;
+                            float back=.093f+.027f*SmoothStep(0,1,InverseLerp(1.51f,1.39f,body.y))
+                                -.029f*SmoothStep(0,1,InverseLerp(.08f,.18f,Abs(body.x)));
+                            float limit=Lerp(.09f,-back-margin,drop);
+                            if(body.z>limit){
+                                float into=Vector3.Dot(point-basePoint,axisBack);
+                                float d=Clamp(into+(body.z-limit)*scale,-len,len);
+                                var tangent=Vector3.ProjectOnPlane(point-basePoint,axisBack);
+                                if(tangent.sqrMagnitude>1e-12f){
+                                    point=basePoint+axisBack*d+tangent.normalized*Sqrt(Max(0,len*len-d*d));
+                                }
+                            }
+                        }
+                        previous[i]=reset?point:old;current[i]=point;
                     }
                 }
                 for(int j=0;j<Nodes;j++){
@@ -186,9 +224,11 @@ namespace Axis75
                     if(j!=0){
                         var segment=current[i]-current[i-1];
                         turn=Quaternion.FromToRotation(rotation*(rest[i]-rest[i-1]),segment)*rotation;
+                        if(drape)turn=Quaternion.Slerp(turn,world.rotation,
+                            .84f*SmoothStep(0,1,InverseLerp(1.675f,1.49f,studio[i].y)));
                         MaxStretch=Max(MaxStretch,Abs(segment.magnitude/scale-lengths[i]));
                     }
-                    if(j==Nodes-1)TipMotion=Max(TipMotion,(current[i]-origin-rotation*(rest[i]*scale)).magnitude/scale);
+                    if(!reset&&j==Nodes-1)TipMotion=Max(TipMotion,(current[i]-origin-rotation*(rest[i]*scale)).magnitude/scale);
                     guideBones[i].SetPositionAndRotation(current[i],turn);
                 }
             }

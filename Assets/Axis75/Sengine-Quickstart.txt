@@ -1,5 +1,5 @@
 Sengine - the super engine
-Unity 6  |  v1.19.0  |  MIT
+Unity 6  |  v1.20.0  |  MIT
 
 Hair
 Select a human Base or Impact prefab, open Groom and choose a Style.
@@ -13,6 +13,13 @@ Timed speech
 Call face.PlaySpeech with an array of SpeechCue values in ascending
 seconds. Finish the sequence with SpeechShape.Rest. Use face.SeekSpeech
 to sync to an audio clock. Call face.StopSpeech to resume live visemes.
+
+Scream and portrait controls
+On FaceRig, use Softness for the continuous face profile. Female and male
+prefabs start at 1 and 0 respectively. Set Dialogue to 0 and choose Scream.
+Scream Eye Recovery blends from a sustained squint to a reopening of the
+eyes during the effort. It works independently of body type.
+Tools > Sengine > Check hair at shoulders tests 17 cuts on both rigs.
 
 Human faces
 Choose Head Form in FaceRig on a human Base or Impact prefab. The default

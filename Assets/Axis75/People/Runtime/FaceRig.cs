@@ -112,7 +112,10 @@ namespace Axis75
             float travel=human?Clamp01(face.jawTravel)*amount:0;
             if(human)jaw.localPosition=jawRest+new Vector3(0,-.0158f,.0042f)*travel;
             jaw.localRotation=Quaternion.Euler((human?22f:27f)*amount+4.4f*travel,5.1f*face.jawSide,0);
-            Apply(4,pupil);Apply(5,smile);Apply(6,frown);Apply(7,Max(round,speechRound));Apply(8,Max(wide,speechWide));
+            Apply(4,pupil);Apply(5,smile);Apply(6,frown);Apply(7,Max(round,speechRound));
+            // Stretch the lip rims along with the descending mandible.
+            float effortWidth=human?.51f*Max(0,face.width)*face.jawTravel:0;
+            Apply(8,Max(effortWidth,Max(wide,speechWide)));
             // A speech L raises the tongue within the teeth. Protrusion is a separate gesture.
             if(human){
                 float reach=InverseLerp(.2f,1,extension);

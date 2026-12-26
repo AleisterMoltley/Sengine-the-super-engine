@@ -96,12 +96,25 @@ namespace Axis75
                 float Band(float lead,float radius)=>
                     vol*(Envelope(a+lead,radius)-Envelope(b+lead,radius));
                 // Blend a brief consonant onset into the slower coarticulation envelope.
-                float Weight(float lead,float radius)=>Lerp(Band(lead,radius),Band(lead,.016f),.41f);
+                float Weight(float lead,float radius,float fast)=>
+                    Lerp(Band(lead,radius),Band(lead,.011f),fast);
                 var x=Target(line[i].sound);
-                float jaw=Weight(.009f,.117f),tongue=Weight(.002f,.105f),lips=Weight(.049f,.090f);
+                // Keep the jaw closer for high vowels and /s/. Independent
+                // lip and tongue targets preserve the audible articulation.
+                float q=Clamp01(dialogue);
+                switch(line[i].sound){
+                    case SpeechShape.AA:x.jaw+=.040f*q;x.part-=.05f*q;break;
+                    case SpeechShape.IH:x.jaw-=.009f*q;x.tip-=.056f*q;x.part+=.051f*q;break;
+                    case SpeechShape.OH:x.jaw+=.032f*q;x.part-=.092f*q;break;
+                    case SpeechShape.OO:x.jaw-=.035f*q;x.body-=.11f*q;x.part+=.101f*q;x.tip+=.23f*q;break;
+                    case SpeechShape.EE:x.jaw-=.019f*q;x.tip-=.063f*q;x.body-=.079f*q;x.part+=.104f*q;break;
+                    case SpeechShape.L:x.tip-=.077f*q;x.part-=.015f*q;x.body+=.055f*q;break;
+                    case SpeechShape.S:x.jaw-=.015f*q;x.tip-=.102f*q;x.body-=.027f*q;x.part+=.064f*q;break;
+                }
+                float jaw=Weight(.008f,.124f,.59f),tongue=Weight(.001f,.12f,.545f),lips=Weight(.056f,.103f,.50f);
                 speechOpen+=jaw*x.jaw;
                 speechWide+=lips*x.wide;speechRound+=lips*x.round;
-                press+=Weight(.038f,.050f)*x.seal;
+                press+=Weight(.039f,.050f,.61f)*x.seal;
                 lick+=tongue*x.tip;dorsum+=tongue*x.body;retract+=tongue*x.back;
                 aperture+=lips*(x.part+1.93f*x.jaw);
             }

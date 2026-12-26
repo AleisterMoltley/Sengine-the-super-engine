@@ -84,6 +84,8 @@ namespace Axis75
         [Range(0,1)] public float intensity=1;
         [Min(.05f)] public float duration=2.4f;
         public bool holdExpression,loopExpression;
+        [Tooltip("Scream eye recovery. Zero sustains a squint. One reopens the eyes after the attack.")]
+        [Range(0,1)] public float screamEyeRecovery;
         [Tooltip("Blend towards a restrained speaking performance. Drive speech separately via viseme.")]
         [Range(0,1)] public float dialogue;
         [ContextMenu("Replay human expression")]
@@ -124,6 +126,11 @@ namespace Axis75
             }
             phase=Clamp01(phase);
             var pose=EvaluateExpression(active,phase,intensity,dialogue);
+            if(active==Expression.Scream){
+                float release=SmoothStep(0,1,InverseLerp(.21f,.4f,phase))*Clamp01(screamEyeRecovery);
+                pose.eyeL*=1-.92f*release;pose.eyeR*=1-.81f*release;
+                pose.innerL*=1-.74f*release;pose.innerR*=1-.61f*release;
+            }
             animated=FacePose.Lerp(outgoing,pose,SmoothStep(0,1,transition/Min(.17f,Max(.05f,duration)*.23f)));
             CurrentPose=FacePose.Lerp(animated,performance,performanceWeight);
             return CurrentPose;
@@ -215,30 +222,31 @@ namespace Axis75
                 case Expression.WideEyes: Eyes(1);Brows(.59f,.69f);break;
                 case Expression.RaisedBrow: p.innerR=.55f;p.outerR=.95f;p.eyeR=.24f;break;
                 case Expression.Scream:
-                    // Anticipation, release and recovery have different timings.
-                    float inhalation=Pulse(.025f,.096f,.12f,.189f);
-                    float attack=Pulse(.105f,.325f,.54f,.942f);
-                    float strain=Pulse(.36f,.46f,.48f,.572f);
-                    float effort=Pulse(.222f,.405f,.55f,.81f);
-                    float release=Pulse(.53f,.66f,.682f,.828f);
+                    // Lip separation leads the large jaw movement. The
+                    // mouth corners stay apart into the release.
+                    float inhalation=Pulse(.018f,.14f,.16f,.32f);
+                    float attack=Pulse(.068f,.387f,.652f,.972f);
+                    float strain=Pulse(.372f,.49f,.537f,.709f);
+                    float effort=Pulse(.106f,.247f,.765f,.901f);
+                    float release=Pulse(.508f,.68f,.78f,.938f);
                     mouth=eyes=brow=1;
-                    float alert=Pulse(.016f,.148f,.255f,.417f);
-                    Brows(.87f*alert+.50f*effort,.44f*alert-.23f*effort);
-                    p.innerR-=.13f*effort;
-                    Eyes(.91f*alert-.96f*effort+.48f*release);
-                    p.eyeL-=.12f*effort;
-                    Cheeks(.74f*effort);p.cheekR-=.106f*strain;
-                    Lips(-.24f*attack,Min(1,.115f*inhalation+attack*(1-.044f*strain-.073f*release)),.24f*alert+.31f*attack-.11f*strain);
-                    p.jawSide=.098f*strain-.063f*release;
-                    p.chin=.13f*release;
-                    p.dimpleR=.18f*effort;
-                    p.cornerR-=.084f*effort;
-                    p.jawTravel=Pulse(.141f,.344f,.523f,.894f)*(1-.066f*strain-.11f*release);
-                    p.upper=.91f*Pulse(.082f,.27f,.48f,.896f);
-                    p.lower=(.78f-.078f*strain)*Pulse(.115f,.312f,.536f,.892f);
+                    float alert=Pulse(.02f,.09f,.105f,.186f);
+                    Brows(.04f*alert-.42f*effort,-.30f*effort-.088f*release);
+                    p.innerR-=.075f*effort;
+                    Eyes(.044f*alert-.753f*effort+.042f*release);
+                    p.eyeL-=.052f*effort;
+                    Cheeks(.69f*effort);p.cheekR-=.085f*strain;
+                    Lips(-.13f*attack,Min(1,.17f*inhalation+attack*(1-.042f*strain-.079f*release)),
+                        .98f*Pulse(.111f,.284f,.766f,.936f));
+                    p.jawSide=.071f*strain-.048f*release;
+                    p.chin=.13f*release;p.dimpleR=.17f*effort;
+                    p.cornerR-=.064f*effort;
+                    p.jawTravel=Pulse(.148f,.377f,.628f,.923f)*(1-.05f*strain-.094f*release);
+                    p.upper=.91f*Pulse(.034f,.242f,.724f,.935f);
+                    p.lower=(.78f-.078f*strain)*Pulse(.092f,.311f,.671f,.956f);
                     p.sneerL=.31f*effort;p.sneerR=.22f*effort;
-                    p.flare=.88f*Pulse(.021f,.207f,.57f,.886f);
-                    Look(-2,-4*alert+3*release);break;
+                    p.flare=.72f*Pulse(.07f,.258f,.712f,.91f);
+                    Look(-2,-2*alert+2*release);break;
                 case Expression.Shout:
                     Brows(-.71f,0);Eyes(-.28f);Cheeks(.27f);
                     float stress=Pulse(.19f,.38f,.46f,.68f);

@@ -61,7 +61,7 @@ namespace Axis75
             }
             // Parallel transport keeps a curl's cross section from flipping.
             void Lock(System.Func<float,Vector3> curve,float width,float depth,int steps,float shade,
-                      int guide=-1,float end=.04f,bool round=false,float fixedRoot=0){
+                      int guide=-1,float end=.04f,bool round=false,float fixedRoot=0,float arcScale=1){
                 int sides=low?4:round?8:6;
                 steps=low?Max(4,steps*3/5):steps;
                 Vector3 lateral=Vector3.zero;
@@ -80,7 +80,7 @@ namespace Axis75
                         float x=Sin(phi),y=Cos(phi);
                         var pt=p+radius*(x*width*lateral+y*depth*n);
                         var normal=lateral*(x*depth)+n*(y*width);
-                        int k=Add(pt,normal,.5f+.48f*x,shade*(.77f+.23f*Sin(t*PI)),guide,InverseLerp(fixedRoot,1,t));
+                        int k=Add(pt,normal,.5f+.48f*x,shade*(.77f+.23f*Sin(t*PI)),guide,arcScale*InverseLerp(fixedRoot,1,t));
                         if(i>0){
                             int next=j==sides-1?k-j:k+1;
                             Quad(k-sides,next-sides,k,next);
@@ -237,7 +237,7 @@ namespace Axis75
                     for(int j=0;j<clumps;j++){
                         float a=baseAngle+D()*(mullet?.20f:.176f);
                         float r=D()*9,phase=Circle*R(),amp=(ring?9:wave?12:3)*(.72f+.42f*R());
-                        float height=1+(sharp?.018f:cut==WolfCut||cut==Shag?.31f:.13f)*D();
+                        float height=1+(sharp?.018f:cut==WolfCut||cut==Shag?.18f:.13f)*D();
                         var edge=Fall(0,a,r,height);
                         Vector3 Upper(float t){
                             float hairline=Sign(Sin(a))*.47f*Smooth((Cos(a)+.11f)*2);
@@ -260,7 +260,7 @@ namespace Axis75
                             var b=Lower(.075f/(1-split));
                             return Vector3.Lerp(Vector3.Lerp(h,edge,blend),Vector3.Lerp(edge,b,blend),blend);
                         }
-                        Lock(Flow,width,low?6:4,ring?55:37,tone,id,sharp?.78f:.046f,false,split);
+                        Lock(Flow,width,low?6:4,ring?55:37,tone,id,sharp?.78f:.046f,false,split,height);
                     }
                 }
             }
