@@ -32,6 +32,35 @@ namespace Sengine.Editor {
                     throw new Exception("Forehand wrist limit");
             }
         }
+        foreach(AxisActivity.ForehandStyle style in Enum.GetValues(typeof(AxisActivity.ForehandStyle))){
+            player.forehandStyle=style;
+            for(int setting=0;setting<=2;setting++){
+                player.compactForehand=setting*.5f;
+                var velocity=(Head(u+dt)-Head(u-dt))/(2*dt*AxisActivity.Duration(M.Forehand));
+                Head(u);
+                var normal=player.RacketGrip.rotation*Vector3.down;
+                bool volley=style==AxisActivity.ForehandStyle.Volley;
+                if(normal.z<.92f||velocity.z<(volley?2:6)||
+                   style==AxisActivity.ForehandStyle.Slice&&velocity.y>=0||
+                   style==AxisActivity.ForehandStyle.Topspin&&velocity.y<4.5f)
+                    throw new Exception($"Stroke {style} {velocity} / {normal}");
+                for(int i=0;i<=120;i++){
+                    Head(i/120f);
+                    if(!player.HasRightGrip||player.Blocked||player.GripError>.0001f)
+                        throw new Exception($"Lost {style} grip at {i}");
+                }
+            }
+        }
+        player.forehandStyle=AxisActivity.ForehandStyle.Drive;
+        player.swingFit.enabled=true;
+        player.swingFit.strike=37;
+        Head(u);
+        var lowerArm=rig.Joint(48).position-rig.Joint(46).position;
+        var upperArm=rig.Joint(46).position-rig.Joint(44).position;
+        if(Mathf.Abs(Vector3.Angle(upperArm,lowerArm)-37)>.2f)
+            throw new Exception("Custom elbow setting was not applied");
+        player.swingFit.enabled=false;
+        player.swingFit.strike=53;
         player.compactForehand=0;
         Vector3 axle=default;
         float radius=0,minKnee=180,maxKnee=0;
@@ -50,6 +79,30 @@ namespace Sengine.Editor {
             throw new Exception($"Cycling knee range {minKnee} to {maxKnee}");
         player.Clear();rig.ResetPose();
     }
+    static void CheckFloorwork(AxisActivity player,Axis75.AxisRig rig){
+        var previous=new Quaternion[75];
+        foreach(AxisActivity.BreakStyle clip in Enum.GetValues(typeof(AxisActivity.BreakStyle))){
+            player.breakingStyle=clip;
+            int frames=player.BreakFrames;
+            if(frames<2||Mathf.Abs(player.ClipDuration(M.Breaking)*120-(frames-1))>.01f)
+                throw new Exception("Floorwork duration "+clip);
+            for(int i=0;i<frames;i++){
+                player.Sample(M.Breaking,(float)i/(frames-1));
+                for(int b=0;b<75;b++){
+                    var t=rig.Joint(b);
+                    if(!float.IsFinite(t.position.sqrMagnitude)||
+                       i>0&&Quaternion.Angle(previous[b],t.localRotation)>22)
+                        throw new Exception($"Floorwork discontinuity {clip} {i} {b}");
+                    if((b==14||b==48)&&clip!=AxisActivity.BreakStyle.SupportDrill&&
+                       Quaternion.Angle(Quaternion.identity,t.localRotation)>91)
+                        throw new Exception($"Wrist {clip} {i} {b}");
+                    previous[b]=t.localRotation;
+                }
+            }
+        }
+        player.breakingStyle=AxisActivity.BreakStyle.Rotation;
+        player.Clear();rig.ResetPose();
+    }
     [MenuItem("Tools/Sengine/Check human activities")]
     public static void Run(){
         foreach(string sex in new[]{"Male","Female"}){
@@ -60,8 +113,9 @@ namespace Sengine.Editor {
                 foreach(M m in Enum.GetValues(typeof(M))){
                     if(m==M.Off)continue;
                     var last=new Quaternion[75];float peak=0;int bone=0;int frame=0,joint=0;float error=0,feet=0,arms=0;
-                    for(int i=0;i<=120;i++){
-                        a.Sample(m,i/120f);
+                    int intervals=m==M.Breaking?a.BreakFrames-1:120;
+                    for(int i=0;i<=intervals;i++){
+                        a.Sample(m,i/(float)intervals);
                         if((int)m>=(int)M.Golf&&(int)m<=(int)M.Cycle){
                             if(a.Blocked||!a.HasRightGrip||m!=M.Forehand&&!a.HasLeftGrip||a.GripError>.0001f)
                                 throw new Exception($"Grip failure {sex} {m} {i}");
@@ -84,6 +138,7 @@ namespace Sengine.Editor {
                     if(arms>153||feet>151)throw new Exception("Flexion "+m);
                 }
                 CheckSports(a,rig);
+                CheckFloorwork(a,rig);
                 var other=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
                     "Assets/Axis75Impact/Prefabs/Axis_"+(sex=="Male"?"Female":"Male")+"_Impact.prefab"));
                 try {

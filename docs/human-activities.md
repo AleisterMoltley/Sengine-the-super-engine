@@ -1,5 +1,7 @@
 # Human activity prototype
 
+See [v1.16 floorwork, tennis profiles and climbing](motion-lab.md) for the current Breaking default, the corrected 90_28 description and the new contact measurements.
+
 This page describes the v1.3.0 baseline. See the [v1.15 motion audit](motion-audit.md) for updated measurements, grip axes and footwork. See [v1.4.0 grip targets and recorded takes](performance.md) for updated instructions. Add **AxisActivity** to the root of either Impact prefab in an empty scene. Press Play and select an action. Use one pose writer at a time. Disable other action players, weapon animation and independent movement controllers when sampling in place. Use a uniform scale. Provide a floor collider for physical falls.
 
 ```csharp

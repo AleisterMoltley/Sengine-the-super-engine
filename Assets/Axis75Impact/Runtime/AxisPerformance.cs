@@ -31,7 +31,7 @@ namespace Axis75.Gameplay {
         static void FitTorso(AxisRig rig,float ratio){
             for(int j=1;j<=3;j++)rig.Joint(j).localPosition*=ratio;
         }
-        sealed class Track {
+        internal sealed class Track {
             public AxisRig rig;
             public AxisImpactRig impact;
             public float scale;

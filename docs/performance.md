@@ -1,5 +1,7 @@
 # Grip and performance guide
 
+See [v1.16 floorwork, tennis profiles and climbing](motion-lab.md) for the current Breaking default, the corrected 90_28 description and the new contact measurements.
+
 ## Hold a prop
 
 1. Place an Axis75Impact male or female prefab on level ground in a Built-in Unity 6 scene.

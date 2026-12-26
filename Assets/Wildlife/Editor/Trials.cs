@@ -20,8 +20,41 @@ namespace Sengine.Wildlife {
         EditorSceneManager.SaveScene(scene,"Assets/Wildlife/Wildlife.unity");
         Test();
     }
+    static void TestTrunk(){
+        var prefab=All().Single(x=>x.species==2);
+        foreach(var mode in new[]{WildActor.Behaviour.Ascend,WildActor.Behaviour.Descend}){
+            var actor=Object.Instantiate(prefab);
+            try {
+                actor.automatic=false;actor.move=true;
+                var centre=new Vector3(3,.5f,-1);
+                var heading=Quaternion.Euler(0,37,0);
+                if(!actor.BeginMotion(mode,centre,heading))throw new System.Exception("Trunk start");
+                var previous=new Quaternion[actor.joints.Length];
+                var paws=new[]{"PalmL","SoleL","PalmR","SoleR"}.Select(actor.Joint).ToArray();
+                var last=new Vector3[4];
+                for(int i=0;i<361;i++){
+                    actor.Tick(1/60f);
+                    for(int j=0;j<actor.joints.Length;j++){
+                        var q=actor.joints[j].localRotation;
+                        if(i>0&&Quaternion.Angle(previous[j],q)>21)
+                            throw new System.Exception($"Trunk joint jump {mode} {i} {actor.joints[j].name}");
+                        previous[j]=q;
+                    }
+                    int supports=0;
+                    for(int j=0;j<4;j++){
+                        var p=paws[j].position;
+                        if(i>0&&(p-last[j]).magnitude<.00015f)supports++;
+                        last[j]=p;
+                    }
+                    if(i>0&&supports==0)throw new System.Exception($"Trunk grip lost {mode} {i}");
+                }
+            }finally{Object.DestroyImmediate(actor.gameObject);}
+        }
+        Debug.Log("TRUNK PASS 722 poses");
+    }
     public static void Test(){
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        TestTrunk();
         var prior=Physics.simulationMode;Physics.simulationMode=SimulationMode.Script;
         int n=0,fail=0;
         var mesh=new Mesh();

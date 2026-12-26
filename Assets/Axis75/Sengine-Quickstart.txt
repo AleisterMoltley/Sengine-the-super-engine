@@ -1,10 +1,16 @@
 Sengine - the super engine
-Unity 6  |  v1.15.0  |  MIT
+Unity 6  |  v1.16.0  |  MIT
 
 Human activities: add AxisActivity to either Impact prefab and select an action.
 Add AxisGripDemo for grip guides. Read RacketGrip after HasRightGrip on a
 Forehand. Local +Z points up the shaft and -Y is the hitting face normal.
-Set compactForehand before the stroke and keep it fixed through the finish.
+Set forehandStyle before the stroke. For a Drive, adjust compactForehand or
+enable swingFit to supply six elbow angles and optional wrist directions.
+For Breaking choose breakingStyle and use ClipDuration(Move.Breaking).
+Clear external wrist and ankle targets to play the four captured sequences.
+SupportDrill keeps the original loop. Allow room for travel on a level floor.
+Use WildActor.BeginMotion with Ascend or Descend for the squirrel.
+Its climbing surface is a vertical cylinder of radius TrunkRadius.
 Read LeftPedal and RightPedal after Cycle to place the pedal contacts.
 For motion capture, use AxisPerformance
 on its own with a Take selected. For paired takes set Partner to a second

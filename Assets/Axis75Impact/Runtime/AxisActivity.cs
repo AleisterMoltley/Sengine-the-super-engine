@@ -7,6 +7,33 @@ namespace Axis75.Gameplay {
     public sealed partial class AxisActivity : MonoBehaviour {
         public enum Move { Off, Golf, Forehand, Drive, Motorcycle, Cycle, Jump, DolphinDive, FreeFall,
             Scratch, HighFive, Tango, Breaking, JabCross, BowStance, Reach, GuardedWalk }
+        public enum BreakStyle { Rotation, Helicopter, HandstandKicks, Footwork, SupportDrill }
+        [Tooltip("One-shot floor sequences. SupportDrill retains the original looping exercise and wrist/ankle targets.")]
+        public BreakStyle breakingStyle;
+        static readonly string[] BreakClips={"90_28","85_08","85_05","85_04"};
+        AxisPerformance.Track breakTrack;
+        BreakStyle loadedStyle;
+        bool UsesDrill=>breakingStyle==BreakStyle.SupportDrill||leftWrist||rightWrist||leftAnkle||rightAnkle;
+        public float ClipDuration(Move move){
+            if(move!=Move.Breaking)return Duration(move);
+            if(UsesDrill)return 2.4f;
+            return (BreakFrames-1)/120f;
+        }
+        public int BreakFrames{
+            get{
+                if(UsesDrill)return 289;
+                if(!rig)rig=GetComponent<AxisRig>();
+                if(breakTrack==null||loadedStyle!=breakingStyle){
+                    breakTrack=new AxisPerformance.Track(rig,BreakClips[(int)breakingStyle]);
+                    loadedStyle=breakingStyle;
+                }
+                return breakTrack.frames;
+            }
+        }
+        void Floorwork(float u){
+            int count=BreakFrames;
+            breakTrack.Set(u*(count-1),true,true);
+        }
         public Move action;
         public Transform leftWrist,rightWrist,leftAnkle,rightAnkle;
         public bool loop=false, reactToDamage=true;
@@ -153,7 +180,7 @@ namespace Axis75.Gameplay {
         static float Pulse(float u,float a,float b,float c)=>E(u,a,b)*(1-E(u,b,c));
         public static float Duration(Move m)=>m switch {
             Move.Golf=>3.7f, Move.Forehand=>1.48f, Move.Cycle=>.8f, Move.Jump=>2.65f,
-            Move.JabCross=>1.28f, Move.Tango=>3.2f, Move.Breaking=>2.4f, Move.GuardedWalk=>1f,
+            Move.JabCross=>1.28f, Move.Tango=>3.2f, Move.Breaking=>769f/120, Move.GuardedWalk=>1f,
             Move.DolphinDive=>.86f,Move.Drive or Move.Motorcycle=>4f,_=>2f
         };
         void OnEnable(){
@@ -193,14 +220,14 @@ namespace Axis75.Gameplay {
             if(impact&&impact.Busy){HasLeftGrip=HasRightGrip=false;ClearPads();previous=action=Move.Off;return;}
             if(action!=previous){Seconds=0;previous=action;Blocked=false;}
             if(action==Move.Off){ClearPads();HasLeftGrip=HasRightGrip=false;Blocked=false;return;}
-            float d=Duration(action);
+            float d=ClipDuration(action);
             Sample(action,Seconds/d);
             Seconds+=Time.deltaTime*speed*(action==Move.GuardedWalk?AxisRig.Frequency(1.35f*(1-.8f*Mobility)):1);
-            Seconds=loop||action==Move.GuardedWalk?Repeat(Seconds,d):Min(d,Seconds);
+            Seconds=(loop&&(action!=Move.Breaking||UsesDrill))||action==Move.GuardedWalk?Repeat(Seconds,d):Min(d,Seconds);
         }
         public void ReleaseToGravity(Vector3 worldVelocity){
             if(!impact||impact.Busy||!float.IsFinite(worldVelocity.sqrMagnitude))return;
-            if(action!=Move.Off)Sample(action,Seconds/Duration(action));
+            if(action!=Move.Off)Sample(action,Seconds/ClipDuration(action));
             action=previous=Move.Off;
             impact.Collapse(BodyZone.Pelvis,Vector3.zero,0);
             if(impact.Falling)for(int i=0;i<AxisImpactRig.LinkCount;i++)
@@ -247,11 +274,15 @@ namespace Axis75.Gameplay {
                 }
                 return;
             }
+            if(m==Move.Breaking&&!UsesDrill){
+                Floorwork(u);
+                return;
+            }
             float hip=0,turn=0,bend=5,roll=0,drop=.04f,shift=(left.Leg-right.Leg)*.055f,z=0;
             float lift=Pulse(u,0,.35f,1),jab=Pulse(u,.12f,.36f,.59f),cross=Pulse(u,.43f,.61f,.93f);
             float steer=25*w,spin=0;
             float backswing=Pulse(u,.245f,.56f,.75f),follow=E(u,.735f,.91f);
-            Stroke stroke=m==Move.Forehand?Forehand(u):default;
+            Stroke stroke=m==Move.Forehand?ShapeReturn(Forehand(u)):default;
             switch(m){
                 case Move.Golf:
                     hip=34*Pulse(u,.24f,.5f,.72f)-45*E(u,.65f,.865f);
@@ -311,7 +342,7 @@ namespace Axis75.Gameplay {
                         hand=s>0?stroke.hit:stroke.guide;
                         hand.y+=(s>0?.13f:.093f)*Pulse(u,0,.49f,.81f);
                         foot.x=s*.241f;foot.z=-s*.093f;
-                        if(s>0){
+                        if(s>0&&forehandStyle!=ForehandStyle.Volley){
                             float returnStep=E(u,.64f,.87f)-E(u,.87f,1);
                             pitch=19*Pulse(u,.56f,.76f,.98f);
                             float toe=Sin(pitch*Deg2Rad),rise=1-Cos(pitch*Deg2Rad);
@@ -398,20 +429,22 @@ namespace Axis75.Gameplay {
                     }
                     hand=(centre-gripRot*Palm(s,h))/h;
                 }
+                // Set the shoulder before measuring the target radius.
+                if(m==Move.Forehand&&!ht)B(b-1).localRotation=Quaternion.Euler(0,-s*6,0);
                 if(m==Move.Forehand&&!ht&&(s<0||!socket)){
                     float bendTarget=s<0?stroke.bends.x:stroke.bends.y;
                     if(s>0){
                         // Flex the elbow during the unit turn and carry the shorter
                         // radius through the finish. Both styles share a ready pose.
                         float mix=Clamp01(compactForehand)*E(u,.02f,.3f)*(1-E(u,.84f,1));
-                        bendTarget=Lerp(bendTarget,104-15*Pulse(u,.45f,.6f,.71f),mix);
+                        if(swingFit.enabled)bendTarget=swingFit.Elbow(stroke.time);
+                        else bendTarget=Lerp(bendTarget,104-15*Pulse(u,.45f,.6f,.71f),mix);
                     }
                     hand=(Local(b)+hand.normalized*Radius(b,bendTarget))/h;
                 }
                 if(ht)hand=transform.InverseTransformPoint(ht.position)/h;
                 hand=Vector3.Lerp(hand,new(s*.24f,1.04f,.21f),l.shoulder);
-                if(m==Move.Forehand&&!ht)B(b-1).localRotation=Quaternion.Euler(0,-s*6,0);
-                else if(m!=Move.Golf)B(b-1).localRotation=Quaternion.Euler(0,-s*9,s*18*E(hand.y,1.3f,1.9f));
+                if(m!=Move.Golf&&(m!=Move.Forehand||ht))B(b-1).localRotation=Quaternion.Euler(0,-s*9,s*18*E(hand.y,1.3f,1.9f));
                 if(!ht&&l.shoulder==0){
                     float angle=m switch {
                         Move.Jump=>Curve(s<0?hopL:hopR,u),

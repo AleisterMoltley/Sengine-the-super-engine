@@ -90,17 +90,67 @@ namespace Sengine.Wildlife {
             Turn("Thigh"+s,15+side*19*Cos(theta));Turn("Knee"+s,-26);Turn("Hock"+s,6);
         }
     }
+    // Solve the wrist/hock from the orientation of a planted paw. The elbow
+    // and stifle each stay on their own side of the bend plane.
+    void ReachTrunk(Transform[] path,Vector3 pad,Quaternion contact,Vector3 pole){
+        var a=path[0];var b=path[1];var c=path[2];var d=path[3];
+        float scale=transform.lossyScale.y;
+        foreach(var joint in path)joint.localRotation=Quaternion.identity;
+        var target=pad-contact*(d.localPosition*scale);
+        var axis=target-a.position;
+        float len=Max(.00001f,axis.magnitude);
+        axis/=len;
+        float l1=b.localPosition.magnitude*scale,l2=c.localPosition.magnitude*scale;
+        float x=Clamp((len*len+l1*l1-l2*l2)/(2*len),-l1,l1);
+        var side=Vector3.ProjectOnPlane(pole,axis).normalized;
+        var arm=axis*x+side*Sqrt(Max(0,l1*l1-x*x));
+        a.rotation=Quaternion.FromToRotation(b.position-a.position,arm)*a.rotation;
+        b.rotation=Quaternion.FromToRotation(c.position-b.position,target-b.position)*b.rotation;
+        c.rotation=contact;
+        d.rotation=contact;
+    }
+    void ScaleTrunk(float time,bool down){
+        float dir=down?-1:1,travel=down?.39f:.52f;
+        float u=time*(down?1.54f:1.93f),theta=u*2*PI;
+        Place(new Vector3(0,dir*travel*u*H,-TrunkRadius),Quaternion.LookRotation(Vector3.up*dir,Vector3.back));
+        Pose(Repeat(u,1));
+        var root=joints[0];
+        root.localPosition=rest[0]+size*new Vector3(.009f*Sin(theta),- .043f+.006f*Cos(theta),.009f*Sin(theta));
+        Turn("Lumbar",4*Sin(theta));Turn("Neck",down?-16:-9);Turn("Skull",-11);
+        for(int i=0;i<tail.Count;i++)tail[i].localRotation=Quaternion.Euler(-4+4*Sin(theta-i*.42f),5*Sin(theta*.64f-i*.3f),0);
+        float radius=TrunkRadius/transform.lossyScale.y;
+        for(int j=0;j<4;j++){
+            bool hind=(j&1)!=0;
+            float side=j<2?-1:1;
+            float offset=down?(j%2)*.33f+(j/2)*.5f:(hind?.49f:0)+(j/2)*.075f;
+            float f=Repeat(u+offset,1),duty=down?.68f:.55f;
+            float k=Clamp01((f-duty)/(1-duty));
+            float arc=16*k*k*(1-k)*(1-k);
+            pressure[j]=f<duty?Sin(PI*f/duty):0;
+            // Relative trunk travel exactly cancels pad motion in stance.
+            var p=pads[j];
+            p.x=side*size*(hind?.114f:.097f);
+            p.z=(hind&&down?-.36f:hind?-.15f:.177f)*size+size*travel*(duty*.5f-f+SmoothStep(0,1,k));
+            var normal=new Vector3(p.x,Sqrt(radius*radius-p.x*p.x),0)/radius;
+            float clearance=size*((hind?.039f:.0308f)+.044f*arc);
+            p.x=normal.x*(radius+clearance);p.y=normal.y*(radius+clearance)-radius;
+            var contact=transform.rotation*Quaternion.FromToRotation(Vector3.up,normal)*
+                Quaternion.AngleAxis(side*(hind&&down?158:hind?9:12),Vector3.up);
+            var pole=transform.TransformDirection(new Vector3(side*(hind?.44f:.36f),0,hind?1:-1));
+            ReachTrunk(chains[j],transform.TransformPoint(p),contact,pole);
+        }
+    }
     void Climb(float t){
-        bool down=behaviour==Behaviour.Descend,parrot=species==7;
-        float dir=down?-1:1,rate=parrot?.92f:down?1.54f:1.93f;
-        float travel=parrot?.29f:down?.39f:.52f;
+        if(species==2){ScaleTrunk(t,behaviour==Behaviour.Descend);return;}
+        const float dir=1,rate=.92f;
+        const float travel=.29f;
         float u=t*rate,theta=u*2*PI;
         float speed=dir*travel;
         Quaternion q=Quaternion.LookRotation(Vector3.up*dir,Vector3.back);
         Place(new Vector3(0,speed*u*H,-TrunkRadius),q);
         Pose(Repeat(u,1));
         var root=joints[0];
-        if(parrot){
+        {
             root.localRotation=Quaternion.Euler(53+4*Cos(theta),0,3*Sin(theta));
             root.localPosition=new Vector3(0,size*(.253f+.022f*Sin(theta)),size*(-.025f+.028f*Cos(theta)));
             Turn("Cervical",10-10*Cos(theta));Turn("Skull",18+10*Cos(theta));
@@ -108,28 +158,23 @@ namespace Sengine.Wildlife {
             var bill=map["Skull"].TransformPoint(new Vector3(0,-.076f,.126f)*.88f);
             float contact=SmoothStep(0,1,Clamp01(.72f-.84f*Sin(theta)));
             root.position+=heading*Vector3.forward*Clamp(Vector3.Dot(origin-heading*Vector3.forward*TrunkRadius-bill,heading*Vector3.forward),-.19f*H,.19f*H)*contact;
-        }else{
-            root.localPosition+=size*new Vector3(.012f*Sin(theta),-.048f+.033f*Cos(theta),.044f*Sin(theta));
-            Turn("Lumbar",8*Sin(theta));Turn("Neck",down?-16:-9);Turn("Skull",-11);
-            for(int i=0;i<tail.Count;i++)tail[i].localRotation=Quaternion.Euler(-4+4*Sin(theta-i*.42f),5*Sin(theta*.64f-i*.3f),0);
         }
         for(int j=0;j<chains.Count;j++){
-            var path=chains[j];bool hind=!parrot&&j%2==1;
-            float offset=parrot?j*.5f:down?(j%2)*.33f+(j/2)*.5f:(hind?.49f:0)+(j/2)*.075f;
-            float f=Repeat(u+offset,1),duty=parrot?.71f:down?.68f:.55f;
+            var path=chains[j];
+            float offset=j*.5f;
+            float f=Repeat(u+offset,1),duty=.71f;
             float k=Clamp01((f-duty)/(1-duty)),arc=Sin(PI*k);
             pressure[j]=f<duty?Sin(PI*f/duty):0;
             Vector3 p=pads[j];
-            p.z=(parrot?-.137f*size:p.z)+size*travel*(duty*.5f-f+SmoothStep(0,1,k));
+            p.z=(-.137f*size)+size*travel*(duty*.5f-f+SmoothStep(0,1,k));
             float r=TrunkRadius/transform.lossyScale.y;
             p.y=Sqrt(Max(0,r*r-p.x*p.x))-r+pads[j].y+sole[j]+arc*.077f*size;
             foreach(var bone in path)bone.localRotation=Quaternion.identity;
-            path[1].localRotation=Quaternion.Euler((hind?36:-32)*arc,0,0);
+            path[1].localRotation=Quaternion.Euler(-32*arc,0,0);
             var normal=transform.TransformDirection(new Vector3(p.x,Sqrt(Max(0,r*r-p.x*p.x)),0).normalized);
             Solve(path,transform.TransformPoint(p),Vector3.up);
             var end=path[^1];end.rotation=Quaternion.FromToRotation(transform.up,normal)*transform.rotation;
-            if(hind&&down)end.localRotation*=Quaternion.Euler(0,(j<2?-1:1)*156,0);
-            if(parrot)end.localRotation*=Quaternion.Euler(0,j==0?-23:23,0);
+            end.localRotation*=Quaternion.Euler(0,j==0?-23:23,0);
         }
     }
     void Traverse(float t){

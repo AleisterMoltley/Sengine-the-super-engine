@@ -7,11 +7,85 @@ namespace Axis75.Gameplay {
     public sealed partial class AxisActivity {
         [Range(0,1),Tooltip("Shorten the hitting arm during a forehand. Zero uses the regular stroke, one a bent-arm return.")]
         public float compactForehand;
+        public enum ForehandStyle { Drive, Topspin, Slice, Volley }
+        public ForehandStyle forehandStyle;
+        [System.Serializable]
+        public struct SwingFit {
+            public bool enabled;
+            [Range(45,115)] public float ready;
+            [Range(50,120)] public float load;
+            [Range(25,115)] public float drop;
+            [Range(24,92)] public float strike;
+            [Range(25,120)] public float follow;
+            [Range(40,120)] public float finish;
+            [Tooltip("Optional unit vectors from the hitting shoulder to the wrist, in player space. Leave zero for default paths.")]
+            public Vector3 takeBack,followThrough;
+            public Vector3 Offset(float t){
+                Vector3 Bias(Vector3 direction,Vector3 reference){
+                    if(direction.sqrMagnitude<.01f)return Vector3.zero;
+                    return Vector3.ClampMagnitude(direction.normalized-reference.normalized,.52f);
+                }
+                return .78f*Bias(takeBack,new Vector3(.82f,-.15f,-.26f))*Pulse(t,-.85f,-.4f,-.01f)
+                     + .72f*Bias(followThrough,new Vector3(-.78f,.24f,-.11f))*Pulse(t,.045f,.32f,.588f);
+            }
+            public float Elbow(float t){
+                float a=Clamp(ready,45,115),b=Clamp(load,50,120),c=Clamp(drop,25,115),
+                    d=Clamp(strike,24,92),e=Clamp(follow,25,120),f=Clamp(finish,40,120);
+                if(t<-.48f)return Lerp(a,b,E(t,-.85f,-.48f));
+                if(t<-.11f)return Lerp(b,c,E(t,-.48f,-.11f));
+                if(t<0)return Lerp(c,d,E(t,-.11f,0));
+                if(t<.145f)return Lerp(d,e,E(t,0,.145f));
+                if(t<.36f)return Lerp(e,f,E(t,.145f,.36f));
+                return Lerp(f,a,E(t,.36f,.59f));
+            }
+        }
+        [Tooltip("Optional elbow flexion profile in degrees. Overrides compactForehand when enabled.")]
+        public SwingFit swingFit=new SwingFit { ready=77,load=87,drop=47,strike=53,follow=65,finish=78 };
+        float DriveFlex=>swingFit.enabled?swingFit.Elbow(0):Lerp(53,89,compactForehand);
+
+        Stroke ShapeReturn(Stroke s){
+            float t=s.time;
+            // Adjust the climb of the string bed independently of hand lag.
+            float ramp=Clamp(t/.09f,-1,1)*Pulse(t,-.25f,0,.26f);
+            float strength=Pulse(t,-.78f,-.19f,.43f);
+            switch(forehandStyle){
+                case ForehandStyle.Topspin:
+                    s.hit.y+=.21f*ramp;
+                    s.shaft.y+=.37f*ramp;
+                    s.bends.z+=.012f*strength;
+                    break;
+                case ForehandStyle.Slice:
+                    s.hit.y+=.13f*strength-.51f*ramp;
+                    s.shaft.y-=.86f*ramp;
+                    s.body.y*=1-.22f*strength;
+                    s.shaft=Vector3.Lerp(s.shaft,new Vector3(.94f,.03f,.25f),.58f*Pulse(t,.06f,.22f,.54f));
+                    break;
+                case ForehandStyle.Volley:
+                    // Keep the head above the gripping hand and shorten both arcs.
+                    float load=Pulse(t,-.87f,-.18f,.18f);
+                    float punch=Pulse(t,-.09f,.055f,.32f);
+                    float active=Pulse(t,-.85f,-.14f,.58f);
+                    s.hit=new Vector3(.1f+.48f*load-.12f*punch,-.70f+.45f*active,.63f-.22f*load+.44f*punch);
+                    s.guide=Vector3.Lerp(new Vector3(.44f,-.55f,.68f),new Vector3(-.69f,-.35f,.48f),active);
+                    s.shaft=new Vector3(-.25f+1.12f*active,1-.56f*active,.27f-.58f*load+.35f*punch);
+                    s.pole=new Vector3(.65f-.66f*active,-.52f-.23f*active,-.67f);
+                    s.freePole=new Vector3(-.76f,-.6f,-.1f-.43f*active);
+                    s.body=new Vector3(4+16*load-23*punch,8+32*load-34*punch,.03f*load-.035f*punch);
+                    s.bends=new Vector3(82-20*load,77+8*load-29*punch,.048f+.007f*active);
+                    break;
+            }
+            if(forehandStyle==ForehandStyle.Drive){
+                s.hit.z+=.105f*Pulse(t,-.51f,-.16f,-.02f);
+                if(swingFit.enabled)s.hit+=swingFit.Offset(t);
+            }
+            return s;
+        }
         public const float ForehandDrive=.6f;
         public const float RacketBevel=61;
         // A shorter return changes the forearm angle at contact. Index the
         // racket once for that style, without spinning it during the stroke.
-        public float RacketRoll=>RacketBevel+21*Clamp01(compactForehand);
+        public float RacketRoll=>RacketBevel+(DriveFlex-53)*.5833333f+
+            (forehandStyle switch {ForehandStyle.Slice=>-7,ForehandStyle.Volley=>25,_=>0});
         // Handle centre and string-bed frame. Forward follows the shaft.
         public Pose RacketGrip=>new Pose(RightGrip.position,RightGrip.rotation*Quaternion.AngleAxis(RacketRoll,Vector3.forward));
         struct Stroke {

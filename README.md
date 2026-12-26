@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.15.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.15.0/Sengine-v1.15.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.15.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.15.0/Sengine-v1.15.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.16.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.16.0/Sengine-v1.16.0-Unity6.unitypackage)** (`.unitypackage`, 178.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.16.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.16.0/Sengine-v1.16.0-Unity6.unitypackage.sha256)
 
-**New in v1.15.0** · [Motion audit and sports grips](#motion-audit-and-sports-grips) · [Results and sources](docs/motion-audit.md) · [Tango grip](#tango-grip-and-body-alignment) · [12 wildlife rigs](#wildlife)
+**New in v1.16.0** · [Breaking, tennis and squirrel climbing](#breaking-tennis-and-squirrel-climbing) · [Results and sources](docs/motion-lab.md) · [Motion audit](#motion-audit-and-sports-grips) · [Tango grip](#tango-grip-and-body-alignment) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.15.0/Sengine-v1.15.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.16.0/Sengine-v1.16.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,20 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Breaking, tennis and squirrel climbing
+
+[![Two Unity models doing floorwork and hitting forehands, followed by a squirrel descending a tree](docs/images/motion-lab.gif)](docs/videos/motion-lab.mp4)
+
+[Watch the 59-second comparison](docs/videos/motion-lab.mp4) · [Full resolution MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.16.0/Sengine-Motion-Lab.mp4) · [Measurements and tools](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.16.0/Sengine-Motion-Lab-Measurements.zip) · [Setup and sources](docs/motion-lab.md)
+
+| Time | Try it in Unity |
+|---|---|
+| 0:00 | **AxisActivity → Breaking** plays a traveling floor rotation. Switch to Helicopter, HandstandKicks or Footwork. Select SupportDrill for the original loop. |
+| 0:31 | **AxisActivity → Forehand** offers Drive, Topspin, Slice and Volley. Add AxisGripDemo to see the racket. [Fit a drive to your own recordings](docs/motion-lab.md#fit-an-individual-drive) with the optional Python tool. |
+| 0:43 | **WildActor → BeginMotion** places the squirrel on a vertical trunk. Compare the old and new paw positions on ascent and headfirst descent. |
+
+The four CMU sequences cleared the floor in 23,892 sampled poses across both rigs. Individual drives reduced mean elbow error from 13.01° to 9.01° over 75 test swings. The squirrel cleared the cylindrical trunk in 722 poses. Its climb uses a procedural solver informed by animal kinematics. See the [test conditions and limits](docs/motion-lab.md).
 
 ## Motion audit and sports grips
 
