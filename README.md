@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.11.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.11.0/Sengine-v1.11.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.11.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.11.0/Sengine-v1.11.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.12.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.12.0/Sengine-v1.12.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.12.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.12.0/Sengine-v1.12.0-Unity6.unitypackage.sha256)
 
-**New in v1.11.0** · [Tango wrist and toe contacts](#tango-wrist-and-toe-contacts) · [Integration and results](docs/tango-contact.md) · [12 wildlife rigs](#wildlife)
+**New in v1.12.0** · [Tango support and elbows](#tango-support-and-elbows) · [Integration and results](docs/tango-support.md) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.11.0/Sengine-v1.11.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.12.0/Sengine-v1.12.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,14 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Tango support and elbows
+
+[![Both stock rigs in the authored tango](docs/images/tango-support.gif)](docs/videos/tango-support.mp4)
+
+[Watch both roles and the results card](docs/videos/tango-support.mp4) · [Download MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.12.0/Sengine-Tango-Support-Motion.mp4) · [Measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.12.0/Sengine-Tango-Support-Measurements.zip)
+
+For STG2 imports, fitted arm lengths now update the Body mesh binding at the elbow. Heel or forefoot pivots stay fixed during inferred support. Across 896 support intervals on the local VISGRAF test, maximum horizontal pivot drift was below 0.01 mm. Male leader left wrist error fell from 43.53 to 39.94 mm and male follower right wrist error from 88.29 to 73.27 mm. The ground constraints increased overall landmark error slightly. The public clip shows the original choreography. [Integration, results and limits](docs/tango-support.md)
 
 ## Tango wrist and toe contacts
 

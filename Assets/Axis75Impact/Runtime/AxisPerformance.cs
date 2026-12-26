@@ -60,8 +60,168 @@ namespace Axis75.Gameplay {
                 scale=(rig.Joint(36).localPosition.magnitude+rig.Joint(38).localPosition.magnitude)/.883f;
             }
             Quaternion Q(int i)=>new Quaternion(pose[i],pose[i+1],pose[i+2],pose[i+3]);
+            // Fitting changes translations, so the bind-space arm coordinates
+            // must contract by the same ratio on both sides of each twist link.
+            bool triedSkin;
+            SkinnedMeshRenderer skin;
+            Mesh original, fitted;
+            public void Release(){
+                if(skin&&skin.sharedMesh==fitted)skin.sharedMesh=original;
+                if(fitted){
+                    if(Application.isPlaying)UnityEngine.Object.Destroy(fitted);
+                    else UnityEngine.Object.DestroyImmediate(fitted);
+                }
+                skin=null;original=null;fitted=null;triedSkin=false;
+            }
+            void ArmSkin(int joint,float ratio){
+                if(!triedSkin){
+                    triedSkin=true;
+                    foreach(var sk in rig.GetComponentsInChildren<SkinnedMeshRenderer>()){
+                        if(sk.name!="Body"||!sk.sharedMesh||!sk.sharedMesh.isReadable)continue;
+                        skin=sk;original=sk.sharedMesh;
+                        fitted=UnityEngine.Object.Instantiate(original);
+                        fitted.hideFlags=HideFlags.DontSave;
+                        sk.sharedMesh=fitted;
+                        break;
+                    }
+                }
+                if(!skin)return;
+                var bind=fitted.bindposes;
+                var bones=skin.bones;
+                for(int n=joint;n<=joint+1;n++){
+                    int i=System.Array.IndexOf(bones,rig.Joint(n));
+                    if(i>=0)bind[i]=Matrix4x4.Scale(new Vector3(ratio,1,1))*bind[i];
+                }
+                fitted.bindposes=bind;
+            }
+            // Detect support in the uncorrected 100 Hz recording. Work in rig
+            // space so seeking and moving the whole pair do not invalidate pins.
+            struct Pin {
+                public Vector3 point,anchor;
+                public float weight;
+            }
+            Pin[] pins;
+            public void BindFeet(){
+                if(!HasTargets||frames<10)return;
+                pins=new Pin[2*frames];
+                var path=new Vector3[frames*4];
+                var height=new float[frames*2];
+                var marks=new[]{new Vector3(0,-.078f,-.036f),new Vector3(0,-.087f,.151f)};
+                for(int side=0;side<2;side++){
+                    int hip=34+34*side;
+                    var thigh=rig.Joint(hip).localPosition;
+                    var knee=rig.Joint(hip+2).localPosition;
+                    var ankle=rig.Joint(hip+4).localPosition;
+                    for(int i=0;i<frames;i++){
+                        int a=i*Stride,b=a+39+side*24;
+                        var root=new Vector3(pose[a]*.93f,pose[a+1]*scale,pose[a+2]*.93f);
+                        var foot=root+Q(a+3)*thigh+Q(b)*knee+Q(b+4)*ankle;
+                        var rot=Q(b+8);
+                        int idx=side*frames+i;
+                        var heel=path[2*idx]=foot+rot*marks[0];
+                        var toe=path[2*idx+1]=foot+rot*marks[1];
+                        height[idx]=Min(heel.y,toe.y);
+                    }
+                }
+                for(int side=0;side<2;side++){
+                    int start=-1,stop=-1,offset=side*frames;
+                    float total=0;
+                    for(int i=0;i<frames+4;i++){
+                        if(i<frames){
+                            int index=offset+i;
+                            int a=2*(offset+Max(0,i-3)),b=2*(offset+Min(frames-1,i+3));
+                            float Score(int m)=>(path[b+m]-path[a+m]).magnitude/(.5f*(b-a))
+                                +.09f*(path[2*index+m].y-height[index]);
+                            float heel=Score(0),toe=Score(1);
+                            if(height[index]<height[(1-side)*frames+i]+.021f&&Min(heel,toe)<.0035f){
+                                if(start<0)start=i;
+                                stop=i;total+=heel-toe;
+                            }
+                        }
+                        if(start<0||i-stop<4)continue;
+                        if(stop-start>=8){
+                            int mark=total>0?1:0;
+                            Vector3 centre=Vector3.zero;
+                            for(int j=start;j<=stop;j++)centre+=path[2*(offset+j)+mark];
+                            centre/=stop-start+1;
+                            for(int j=Max(0,start-7);j<=Min(frames-1,stop+7);j++){
+                                float w=SmoothStep(0,1,1-Max(0,Max(start-j,j-stop))/8f);
+                                if(w>pins[offset+j].weight)
+                                    pins[offset+j]=new Pin{point=marks[mark],anchor=centre,weight=w};
+                            }
+                        }
+                        start=-1;total=0;
+                    }
+                }
+            }
+            public float Support(int side,float frame,out Vector3 point,out Vector3 anchor){
+                point=anchor=Vector3.zero;
+                if(pins==null)return 0;
+                int a=(int)frame;
+                var p=pins[side*frames+a];var q=pins[side*frames+Min(frames-1,a+1)];
+                if(p.weight==0){p.point=q.point;p.anchor=q.anchor;}
+                if(q.weight==0){q.point=p.point;q.anchor=p.anchor;}
+                point=Vector3.Lerp(p.point,q.point,frame-a);
+                anchor=Vector3.Lerp(p.anchor,q.anchor,frame-a);
+                return Lerp(p.weight,q.weight,frame-a);
+            }
+            public Vector2 PinFeet(float frame){
+                var up=rig.transform.up;
+                float drop=0;
+                Vector3 Target(int side,out float weight){
+                    weight=Support(side,frame,out var point,out var anchor);
+                    int i=34+34*side;
+                    var thigh=rig.Joint(i);var knee=rig.Joint(i+2);var foot=rig.Joint(i+4);
+                    if(weight<=0)return foot.position;
+                    var delta=rig.transform.TransformPoint(anchor)-foot.TransformPoint(point);
+                    var local=rig.transform.worldToLocalMatrix*foot.localToWorldMatrix;
+                    float low=float.MaxValue;
+                    foreach(var sample in sole){
+                        var v=sample;if(side==1)v.x=-v.x;
+                        low=Min(low,local.MultiplyPoint3x4(v).y);
+                    }
+                    var target=foot.position+(Vector3.ProjectOnPlane(delta,up)+up*((.004f-low)*rig.transform.lossyScale.y))*weight;
+                    float reach=Vector3.Distance(thigh.position,knee.position)+Vector3.Distance(knee.position,foot.position)-.00012f;
+                    var leg=thigh.position-target;
+                    float planar=Vector3.ProjectOnPlane(leg,up).sqrMagnitude;
+                    drop=Max(drop,Vector3.Dot(leg,up)-Sqrt(Max(0,reach*reach-planar)));
+                    return target;
+                }
+                var left=Target(0,out var a);var right=Target(1,out var b);
+                // Lower the pelvis only enough for both support points to be reachable.
+                drop=Min(drop,.08f*rig.transform.lossyScale.y);
+                rig.Joint(0).position-=up*drop;
+                void Reach(int i,Vector3 target){
+                    var thigh=rig.Joint(i);var knee=rig.Joint(i+2);var foot=rig.Joint(i+4);
+                    var rotation=foot.rotation;
+                    var leg=target-thigh.position;
+                    float length=leg.magnitude;
+                    if(length<1e-5f)return;
+                    var axis=leg/length;
+                    var femur=knee.position-thigh.position;
+                    var pole=Vector3.ProjectOnPlane(femur,axis);
+                    if(pole.sqrMagnitude<1e-9f)pole=Vector3.ProjectOnPlane(thigh.forward,axis);
+                    float lower=(foot.position-knee.position).sqrMagnitude;
+                    float along=(length*length+femur.sqrMagnitude-lower)/(2*length);
+                    var aim=axis*along+pole.normalized*Sqrt(Max(0,femur.sqrMagnitude-along*along));
+                    Vector3 u=femur.normalized,v=aim.normalized,c=Vector3.Cross(u,v);
+                    thigh.rotation=new Quaternion(c.x,c.y,c.z,1+Vector3.Dot(u,v)).normalized*thigh.rotation;
+                    // Preserve small swings that FromToRotation rounds to identity.
+                    var from=(foot.position-knee.position).normalized;
+                    var to=(target-knee.position).normalized;
+                    var cross=Vector3.Cross(from,to);
+                    if(Vector3.Dot(from,to)>-.9999f)
+                        knee.rotation=new Quaternion(cross.x,cross.y,cross.z,1+Vector3.Dot(from,to)).normalized*knee.rotation;
+                    foot.rotation=rotation;
+                }
+                if(a>0||drop>0)Reach(34,left);
+                if(b>0||drop>0)Reach(68,right);
+                return new Vector2(a,b);
+            }
             public void Set(float frame,bool floor,bool solo,bool fit=false,bool arms=false){
                 rig.ResetPose();
+                if(triedSkin&&(!fit||!arms))Release();
+                bool bindArm=fit&&arms&&HasTargets&&!triedSkin;
                 if(Stride==93&&fit){
                     // Calibrate once from the source, in units of leg length.
                     var midpoint=new Vector3(pose[75]+pose[84],pose[76]+pose[85],pose[77]+pose[86])*.5f;
@@ -168,6 +328,7 @@ namespace Axis75.Gameplay {
                                 float ratio=Clamp(size/Max(.001f,Vector3.Distance(a.position,b.position)),.69f,1.08f);
                                 rig.Joint(j+1).localPosition*=ratio;
                                 b.localPosition*=ratio;
+                                if(bindArm)ArmSkin(j,ratio);
                             }
                             FitLink(k,shoulder,elbow,Vector3.Distance(Rest(t),Rest(t+3))*length);
                             FitLink(k+2,elbow,wrist,Vector3.Distance(Rest(t+3),Rest(t+6))*length);
@@ -304,7 +465,7 @@ namespace Axis75.Gameplay {
         public void Play(Take next){
             take=next;Seconds=0;Bind();
         }
-        void OnDisable(){ClearHair();first=second=null;Active=false;current=Take.None;}
+        void OnDisable(){first?.Release();second?.Release();ClearHair();first=second=null;Active=false;current=Take.None;}
         public bool PlayGuarded(AxisActivity load){
             if(!load)return false;
             if(load.abdomen>.15f&&load.abdomen<.8f&&Max(load.left.Leg,load.right.Leg)<.15f){load.Play(AxisActivity.Move.Off);Play(Take.GuardAbdomen);return true;}
@@ -319,6 +480,7 @@ namespace Axis75.Gameplay {
             return false;
         }
         void Bind(){
+            first?.Release();second?.Release();
             if(take!=Take.Slip)ClearHair();
             Active=false;first=second=null;current=take;spacing=null;
             if(take==Take.None)return;
@@ -333,6 +495,7 @@ namespace Axis75.Gameplay {
                 if(tangoLead&&tangoFollow){
                     if(Track.Count(tangoLead.bytes)<2||Track.Count(tangoLead.bytes)!=Track.Count(tangoFollow.bytes))return;
                     first=new Track(actor,"",tangoLead);second=new Track(partner,"follow",tangoFollow);
+                    first.BindFeet();second.BindFeet();
                 }
                 Active=true;return;
             }
@@ -383,8 +546,8 @@ namespace Axis75.Gameplay {
             }
             if(second!=null)Separate();
             if(ImportedTango&&partnerContacts){
+                if(floor&&first.HasTargets&&second.HasTargets)ClearToes(frame);
                 ImportedHold();
-                if(floor&&first.HasTargets&&second.HasTargets)ClearToes();
             }
             if(take==Take.Handshake){
                 float w=SmoothStep(0,1,InverseLerp(21,44,frame))*(1-SmoothStep(0,1,InverseLerp(168,196,frame)));
@@ -445,9 +608,16 @@ namespace Axis75.Gameplay {
                 if(shift.sqrMagnitude>0){ShiftWrist(leader,a,shift*.5f);ShiftWrist(partner,b,-shift*.5f);}
             }
         }
-        // Lift the passing foot over the lower forefoot, retaining its pitch
-        // and the support leg. Solve from the sampled pose for random access.
-        void ClearToes(){
+        // Report the inferred support weight and pivot in ankle-local space.
+        // The weight is independent of whether the runtime correction is enabled.
+        public float TangoSupport(bool follower,bool right,float time,out Vector3 localPoint){
+            localPoint=Vector3.zero;
+            if(!ImportedTango||!float.IsFinite(time))return 0;
+            return (follower?second:first).Support(right?1:0,Clamp(time*Rate,0,Frames-1),out localPoint,out _);
+        }
+        void ClearToes(float frame){
+            var aLock=first.PinFeet(frame);
+            var bLock=second.PinFeet(frame);
             var up=leader.transform.up;
             for(int i=38;i<=72;i+=34)for(int j=38;j<=72;j+=34){
                 var a=leader.Joint(i);var b=partner.Joint(j);
@@ -472,8 +642,13 @@ namespace Axis75.Gameplay {
                     AxisRig.Solve(thigh,knee,foot,foot.position+offset*unit,knee.position-thigh.position);
                     foot.rotation=held;
                 }
-                Shift(leader,i,step+up*(height>0?lift:0));
-                Shift(partner,j,-step+up*(height<0?lift:0));
+                // Assign clearance to the moving leg, including while its
+                // support weight is fading. A fixed pivot must not slide.
+                float freeA=1-(i==38?aLock.x:aLock.y);
+                float freeB=1-(j==38?bLock.x:bLock.y);
+                float share=freeA+freeB>1e-5f?freeB/(freeA+freeB):.5f;
+                Shift(leader,i,step*(2*(1-share))+up*(height>0?lift:0));
+                Shift(partner,j,-step*(2*share)+up*(height<0?lift:0));
             }
         }
         void ImportedHold(){
@@ -493,8 +668,8 @@ namespace Axis75.Gameplay {
                 // Rotate both palms together toward the recorded wrist separation.
                 // Allow extra finger clearance as the hold opens.
                 var span=b.position-a.position;
-                strength=1-SmoothStep(0,1,InverseLerp(.32f,.51f,span.magnitude));
-                var clearance=axis*(.006f*strength*SmoothStep(0,1,InverseLerp(.24f,.32f,span.magnitude)));
+                strength=1-SmoothStep(0,1,InverseLerp(.27f,.455f,span.magnitude));
+                var clearance=axis*(.006f*strength*SmoothStep(0,1,InverseLerp(.19f,.27f,span.magnitude)));
                 off+=clearance;
                 otherOffset+=clearance;
                 var rest=off*sa+otherOffset*sb;
@@ -505,7 +680,7 @@ namespace Axis75.Gameplay {
                 // smaller dancer closer to the captured wrist path.
                 float Leg(AxisRig rig)=>Vector3.Distance(rig.Joint(34).position,rig.Joint(36).position)
                     +Vector3.Distance(rig.Joint(36).position,rig.Joint(38).position);
-                var bias=Clamp((Leg(partner)-Leg(leader))/(sa+sb)*1.6f,-.06f,.06f);
+                var bias=Clamp((Leg(partner)-Leg(leader))/(sa+sb)*.59f,-.03f,.03f);
                 centre=Vector3.Lerp(a.position+off*sa,b.position-otherOffset*sb,.5f-bias);
             }
             float Reach(AxisRig rig,int id){
