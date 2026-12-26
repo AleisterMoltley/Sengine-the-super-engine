@@ -40,6 +40,28 @@ namespace Axis75.Gameplay {
             readonly bool secondShape,slip,follow;
             readonly int Stride;
             public bool HasTargets=>Stride==93;
+            public Vector3 gripPole;
+            // Keep the neck base at a consistent height above the fitted
+            // shoulder line. Use a constant offset per clip, not frame noise.
+            float? neckOffset;
+            public void AlignNeck(){
+                if(!HasTargets)return;
+                var neck=rig.Joint(4);
+                if(!neckOffset.HasValue){
+                    // Estimate trunk length across the clip, including turns.
+                    double total=0;
+                    for(int i=0;i<frames;i++){
+                        int t=i*Stride+75;
+                        total+=new Vector3(pose[t]+pose[t+9],pose[t+1]+pose[t+10],pose[t+2]+pose[t+11]).magnitude*.5;
+                    }
+                    float leg=rig.Joint(36).localPosition.magnitude+rig.Joint(38).localPosition.magnitude;
+                    float rest=-rig.Joint(34).localPosition.y;
+                    for(int i=1;i<=4;i++)rest+=rig.Joint(i).localPosition.y;
+                    float rise=leg*((float)(total/frames)+.14f)-rest;
+                    neckOffset=Clamp(rise,-.2f*neck.localPosition.y,.08f*neck.localPosition.y);
+                }
+                neck.localPosition+=Vector3.up*neckOffset.Value;
+            }
             public static int Header(byte[] b)=>b.Length>=4&&b[0]=='S'&&b[1]=='T'&&b[2]=='G'&&b[3]=='2'?4:0;
             public static int Count(byte[] b){
                 int h=Header(b),step=h==4?372:300;
@@ -332,6 +354,7 @@ namespace Axis75.Gameplay {
                             }
                             FitLink(k,shoulder,elbow,Vector3.Distance(Rest(t),Rest(t+3))*length);
                             FitLink(k+2,elbow,wrist,Vector3.Distance(Rest(t+3),Rest(t+6))*length);
+                            if(side==(follow?1:0))gripPole=bend;
                             // Resolve the bend from the captured arm plane.
                             AxisRig.Solve(shoulder,elbow,wrist,goal,bend);
                             wrist.rotation=hand;
@@ -547,6 +570,8 @@ namespace Axis75.Gameplay {
             if(second!=null)Separate();
             if(ImportedTango&&partnerContacts){
                 if(floor&&first.HasTargets&&second.HasTargets)ClearToes(frame);
+                if(fitTangoLeader)first.AlignNeck();
+                if(fitTangoFollower)second.AlignNeck();
                 ImportedHold();
             }
             if(take==Take.Handshake){
@@ -664,14 +689,21 @@ namespace Axis75.Gameplay {
             float sa=leader.transform.lossyScale.x,sb=partner.transform.lossyScale.x;
             bool adapted=fitTangoArms&&fitTangoLeader&&fitTangoFollower&&first.HasTargets&&second.HasTargets;
             var gripRotation=Quaternion.identity;
+            var roll=Quaternion.identity;
             if(adapted){
                 // Rotate both palms together toward the recorded wrist separation.
                 // Allow extra finger clearance as the hold opens.
                 var span=b.position-a.position;
                 strength=1-SmoothStep(0,1,InverseLerp(.27f,.455f,span.magnitude));
-                var clearance=axis*(.006f*strength*SmoothStep(0,1,InverseLerp(.19f,.27f,span.magnitude)));
+                float closed=SmoothStep(0,1,InverseLerp(.93f,1,strength));
+                var clearance=axis*(Lerp(.006f,.0015f,closed)*strength*SmoothStep(0,1,InverseLerp(.19f,.27f,span.magnitude)));
                 off+=clearance;
                 otherOffset+=clearance;
+                // Let the two palms pivot around the shared contact as the
+                // wrists separate, without changing either local grip anchor.
+                roll=Quaternion.AngleAxis(-10*SmoothStep(0,1,InverseLerp(.11f,.21f,span.magnitude)),axis);
+                off=roll*off;
+                otherOffset=Quaternion.Inverse(roll)*otherOffset;
                 var rest=off*sa+otherOffset*sb;
                 gripRotation=Quaternion.FromToRotation(rest,Vector3.RotateTowards(rest,span,1.55f,0));
                 off=gripRotation*off;
@@ -700,9 +732,19 @@ namespace Axis75.Gameplay {
                 var shoulder=rig.Joint(i);var elbow=rig.Joint(i+2);var hand=rig.Joint(i+4);
                 var rotation=hand.rotation;
                 var goal=Vector3.Lerp(hand.position,centre+(sign<0?off:otherOffset)*(scale*sign),strength);
-                AxisRig.Solve(shoulder,elbow,hand,goal,elbow.position-shoulder.position-up*(adapted?.008f:.035f));
-                hand.rotation=Quaternion.Slerp(rotation,gripRotation*Quaternion.LookRotation(sign<0?across:up,axis*sign),strength);
+                // Project the original elbow onto the feasible bend circle
+                // instead of using an elbow already displaced by the wrist IK.
+                var bend=elbow.position-shoulder.position-up*.035f;
+                if(adapted)bend=Vector3.Lerp(bend,sign<0?first.gripPole:second.gripPole,.85f);
+                AxisRig.Solve(shoulder,elbow,hand,goal,bend);
+                hand.rotation=Quaternion.Slerp(rotation,gripRotation*(sign<0?roll:Quaternion.Inverse(roll))*Quaternion.LookRotation(sign<0?across:up,axis*sign),strength);
                 Wrap(rig,i+4,strength);
+                if(adapted&&sign>0){
+                    // Let the thumb open as the opposite little finger curls in.
+                    var thumb=rig.Joint(i+5);
+                    float opening=Quaternion.Angle(Quaternion.identity,roll)*Lerp(1.25f,.76f,SmoothStep(0,1,InverseLerp(.93f,1,strength)));
+                    thumb.localRotation=Quaternion.AngleAxis(opening*strength,Vector3.forward)*thumb.localRotation;
+                }
             }
             if(adapted){
                 float miss=Max(Vector3.Distance(centre-off*sa,leader.Joint(10).position)-ra,
@@ -771,7 +813,7 @@ namespace Axis75.Gameplay {
             if(adapted){
                 // Deflect the fingers before shifting the wrist away from the head.
                 var tip=hand.right*((guardShoulder?.135f:-.135f)*actor.transform.lossyScale.x);
-                var turn=Quaternion.RotateTowards(Quaternion.identity,Quaternion.FromToRotation(tip,tip+goal-hand.position),guardShoulder?10:20);
+                var turn=Quaternion.RotateTowards(Quaternion.identity,Quaternion.FromToRotation(tip,tip+goal-hand.position),guardShoulder?19:20);
                 goal-=turn*tip-tip;
                 held=turn*held;
                 // The thumb and outer fingers follow different arcs when the
@@ -794,7 +836,7 @@ namespace Axis75.Gameplay {
                 var chest=actor.Joint(3);
                 var reach=(goal-shoulder.position).normalized;
                 var transported=Quaternion.FromToRotation(chest.forward,reach)*(chest.right-chest.up*.85f);
-                bend=transported*(adapted?.15f:.34f)+(elbow.position-shoulder.position);
+                bend=transported*(adapted?.115f:.34f)+(elbow.position-shoulder.position);
             }
             AxisRig.Solve(shoulder,elbow,hand,goal,bend);
             hand.rotation=held;

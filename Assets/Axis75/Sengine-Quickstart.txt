@@ -1,5 +1,5 @@
 Sengine - the super engine
-Unity 6  |  v1.12.0  |  MIT
+Unity 6  |  v1.13.0  |  MIT
 
 Human activities: add AxisActivity to either Impact prefab and select an action.
 Add AxisGripDemo for grip guides. For motion capture, use AxisPerformance
@@ -62,3 +62,5 @@ For STG2 support pins keep floor sampling and Partner Contacts enabled.
 TangoSupport reports the inferred contact weight and foot-local pivot.
 Stock Body meshes use per-instance arm bind poses during fitted playback.
 See docs/tango-support.md for setup and limitations.
+For the STG2 wrist and neck adjustments use both role fits, Fit Tango Arms
+and Partner Contacts. See docs/tango-reach.md for comparison data.
