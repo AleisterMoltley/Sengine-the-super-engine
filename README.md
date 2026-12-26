@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.8.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.8.0/Sengine-v1.8.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.8.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.8.0/Sengine-v1.8.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.9.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.9.0/Sengine-v1.9.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.9.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.9.0/Sengine-v1.9.0-Unity6.unitypackage.sha256)
 
-**New in v1.8.0** · [Salsa footwork and tango](#salsa-footwork-and-tango) · [Integration and results](docs/flow.md) · [12 wildlife rigs](#wildlife)
+**New in v1.9.0** · [Dance alignment](#dance-alignment) · [Integration and results](docs/alignment.md) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.8.0/Sengine-v1.8.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.9.0/Sengine-v1.9.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,14 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Dance alignment
+
+![Both rigs dancing salsa with support markers](docs/images/alignment.gif)
+
+[Watch both role orders in Unity](docs/videos/alignment-motion.mp4) · [Download MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.9.0/Sengine-Alignment-Motion.mp4) · [Measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.9.0/Sengine-Alignment-Measurements.zip)
+
+Salsa now averages 36.47 mm over 14 landmarks, down from 58.31 mm. The stock pair uses shorter spine offsets and revised arm rotations. The same 225 planted heel and forefoot windows retain 0.065 mm mean drift. With **Fit Tango Follower** enabled, imported STG2 shoulder targets drive the second role directly. Hip-relative shoulder error fell from 117.49 to 0.12 mm on the local VISGRAF test. This changes body proportions. The public video shows the included original tango choreography. [Setup, measurements and limitations](docs/alignment.md)
 
 ## Salsa footwork and tango
 

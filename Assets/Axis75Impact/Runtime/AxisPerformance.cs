@@ -19,6 +19,14 @@ namespace Axis75.Gameplay {
         static readonly string[] Lead={"","18_01","22_12","60_01","05_02","90_28","90_18","90_16","77_19","91_26"};
         static readonly string[] Follow={"","19_01","23_12","61_01","","","","","",""};
         static readonly int[] keys={0,1,2,3,4,5,10,12,14,34,36,38,44,46,48,68,70,72};
+        [Tooltip("Fit imported STG2 follower proportions to the captured shoulder span and midpoint. Disable for fixed stock proportions.")]
+        public bool fitTangoFollower=true;
+
+        // Always start from ResetPose. A constant segment ratio avoids breathing
+        // artefacts and leaves the pelvis, leg lengths and floor anchors intact.
+        static void FitTorso(AxisRig rig,float ratio){
+            for(int j=1;j<=3;j++)rig.Joint(j).localPosition*=ratio;
+        }
         sealed class Track {
             public AxisRig rig;
             public AxisImpactRig impact;
@@ -27,6 +35,7 @@ namespace Axis75.Gameplay {
             readonly float[] pose,ground,body;
             readonly bool secondShape,slip,follow;
             readonly int Stride;
+            public bool HasTargets=>Stride==93;
             public static int Header(byte[] b)=>b.Length>=4&&b[0]=='S'&&b[1]=='T'&&b[2]=='G'&&b[3]=='2'?4:0;
             public static int Count(byte[] b){
                 int h=Header(b),step=h==4?372:300;
@@ -47,8 +56,13 @@ namespace Axis75.Gameplay {
                 scale=(rig.Joint(36).localPosition.magnitude+rig.Joint(38).localPosition.magnitude)/.883f;
             }
             Quaternion Q(int i)=>new Quaternion(pose[i],pose[i+1],pose[i+2],pose[i+3]);
-            public void Set(float frame,bool floor,bool solo){
+            public void Set(float frame,bool floor,bool solo,bool fit=false){
                 rig.ResetPose();
+                if(follow&&Stride==93&&fit){
+                    // Calibrate once from the source, in units of leg length.
+                    var midpoint=new Vector3(pose[75]+pose[84],pose[76]+pose[85],pose[77]+pose[86])*.5f;
+                    FitTorso(rig,Clamp(1+(midpoint.magnitude-.48f)*2.35f,.72f,1));
+                }
                 int i=(int)frame,j=Min(frames-1,i+1),a=i*Stride,b=j*Stride;
                 float f=frame-i;
                 float At(int k)=>Lerp(pose[a+k],pose[b+k],f);
@@ -91,7 +105,10 @@ namespace Axis75.Gameplay {
                     var right=rig.Joint(44).position;
                     var centre=(left+right)*.5f;
                     Vector3 line=right-left;
-                    if(follow){
+                    if(follow&&fit){
+                        centre=(Goal(75)+Goal(84))*.5f;
+                        line=Goal(84)-Goal(75);
+                    }else if(follow){
                         // Transport the captured shoulder line as one segment. Keep
                         // the actor's span even when the source has a shorter torso.
                         var chest=rig.Joint(3);
@@ -223,6 +240,8 @@ namespace Axis75.Gameplay {
                 var root=rig.Joint(0);
                 var previous=root.position;
                 root.position=Read(0);
+                // CMU 60/61 use shorter hip-to-neck offsets per unit leg length.
+                FitTorso(rig,.80f);
                 for(int side=0;side<2;side++){
                     int k=side==0?34:68;
                     var thigh=rig.Joint(k);var knee=rig.Joint(k+2);var foot=rig.Joint(k+4);
@@ -332,7 +351,7 @@ namespace Axis75.Gameplay {
             if(take==Take.Tango&&!partner)return;
             if(take==Take.Tango&&!ImportedTango){Dance(Clamp(time,0,8));return;}
             float frame=Clamp(time*Rate,0,Frames-1);
-            first.Set(frame,floor,second==null);second?.Set(frame,floor,false);
+            first.Set(frame,floor,second==null);second?.Set(frame,floor,false,fitTangoFollower);
             if(take==Take.Slip&&hair&&hair.sharedMesh==softHair)
                 hair.SetBlendShapeWeight(pad,floor?100*SmoothStep(0,1,InverseLerp(121,149,frame)):0);
             if(take==Take.Limp&&mirrorLimp)Reflect();
@@ -429,12 +448,12 @@ namespace Axis75.Gameplay {
                 Wrap(rig,i+4,strength);
             }
             if(strength>0){Grip(leader,10,sa,-1);Grip(partner,44,sb,1);}
-            GuardHand(leader,44,partner);
+            GuardHand(leader,44,partner,fitTangoFollower&&second.HasTargets);
             GuardHand(partner,10,leader);
             if(strength>.999f)PalmGap=Vector3.Distance(a.position+off*sa,b.position-otherOffset*sb);
         }
         // Project the hand and distal forearm away from the torso before solving the arm.
-        static void GuardHand(AxisRig actor,int arm,AxisRig other){
+        static void GuardHand(AxisRig actor,int arm,AxisRig other,bool guardShoulder=false){
             var hand=actor.Joint(arm+4);var elbow=actor.Joint(arm+2);var shoulder=actor.Joint(arm);
             var held=hand.rotation;
             float scale=other.transform.lossyScale.x;
@@ -463,9 +482,32 @@ namespace Axis75.Gameplay {
                     goal+=direction*((1-distance)*(.17f*scale+r));
                 }
             }
-            if((goal-hand.position).sqrMagnitude<1e-10f)return;
+            if(guardShoulder){
+                // The free hand can wrap past the torso onto the deltoid.
+                var start=other.Joint(10).position;
+                var segment=other.Joint(12).position-start;
+                float radius=.079f*scale+.019f*actor.transform.lossyScale.x;
+                for(int pass=0;pass<3;pass++)for(int j=49;j<=67;j++){
+                    var point=goal+(actor.Joint(j).position-hand.position);
+                    var t=Clamp01(Vector3.Dot(point-start,segment)/Max(segment.sqrMagnitude,1e-8f));
+                    var delta=point-start-segment*t;
+                    goal+=delta.normalized*Max(0,radius-delta.magnitude);
+                    var trunk=other.Joint(2).position;
+                    var radial=point-trunk-up*Clamp(Vector3.Dot(point-trunk,up),-.27f*scale,.18f*scale);
+                    goal+=radial.normalized*Max(0,.202f*scale-radial.magnitude);
+                }
+            }
+            if(!guardShoulder&&(goal-hand.position).sqrMagnitude<1e-10f)return;
             var pole=actor.Joint(3).right*(arm==44?1:-1)-actor.transform.up*.72f;
-            AxisRig.Solve(shoulder,elbow,hand,goal,elbow.position-shoulder.position+pole*.145f);
+            // Keep a consistent pole even as contact begins or ends.
+            var bend=elbow.position-shoulder.position+pole*.145f;
+            if(guardShoulder){
+                var chest=actor.Joint(3);
+                var reach=(goal-shoulder.position).normalized;
+                var transported=Quaternion.FromToRotation(chest.forward,reach)*(chest.right-chest.up*.85f);
+                bend=transported*.34f+(elbow.position-shoulder.position);
+            }
+            AxisRig.Solve(shoulder,elbow,hand,goal,bend);
             hand.rotation=held;
         }
         void Join(Track a,Track b,int left,int right,float w){
