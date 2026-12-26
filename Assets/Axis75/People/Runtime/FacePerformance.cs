@@ -216,21 +216,26 @@ namespace Axis75
                 case Expression.RaisedBrow: p.innerR=.55f;p.outerR=.95f;p.eyeR=.24f;break;
                 case Expression.Scream:
                     // Anticipation, release and recovery have different timings.
-                    float attack=Pulse(.105f,.337f,.50f,.943f);
+                    float inhalation=Pulse(.025f,.096f,.12f,.189f);
+                    float attack=Pulse(.105f,.325f,.54f,.942f);
+                    float strain=Pulse(.36f,.46f,.48f,.572f);
                     float effort=Pulse(.222f,.405f,.55f,.81f);
-                    float release=Pulse(.52f,.61f,.65f,.83f);
+                    float release=Pulse(.53f,.66f,.682f,.828f);
                     mouth=eyes=brow=1;
                     float alert=Pulse(.016f,.148f,.255f,.417f);
                     Brows(.87f*alert+.50f*effort,.44f*alert-.23f*effort);
                     p.innerR-=.13f*effort;
-                    Eyes(.96f*alert-.99f*effort+.39f*release);
+                    Eyes(.91f*alert-.96f*effort+.48f*release);
                     p.eyeL-=.12f*effort;
-                    Cheeks(.73f*effort);
-                    Lips(-.32f*attack,attack*(1-.09f*release),.33f*alert+.16f*attack);
+                    Cheeks(.74f*effort);p.cheekR-=.106f*strain;
+                    Lips(-.24f*attack,Min(1,.115f*inhalation+attack*(1-.044f*strain-.073f*release)),.24f*alert+.31f*attack-.11f*strain);
+                    p.jawSide=.098f*strain-.063f*release;
+                    p.chin=.13f*release;
+                    p.dimpleR=.18f*effort;
                     p.cornerR-=.084f*effort;
-                    p.jawTravel=attack*(1-.16f*release);
+                    p.jawTravel=Pulse(.141f,.344f,.523f,.894f)*(1-.066f*strain-.11f*release);
                     p.upper=.91f*Pulse(.082f,.27f,.48f,.896f);
-                    p.lower=.83f*Pulse(.108f,.322f,.51f,.904f);
+                    p.lower=(.78f-.078f*strain)*Pulse(.115f,.312f,.536f,.892f);
                     p.sneerL=.31f*effort;p.sneerR=.22f*effort;
                     p.flare=.88f*Pulse(.021f,.207f,.57f,.886f);
                     Look(-2,-4*alert+3*release);break;
@@ -246,15 +251,16 @@ namespace Axis75
                     float sweep=Pulse(.374f,.515f,.61f,.727f);
                     p.side=e==Expression.TongueOut?0:e==Expression.TongueLeft?-sweep:sweep;
                     p.tip=e==Expression.TongueOut
-                        ?.46f*Pulse(.379f,.458f,.56f,.661f)-.067f*Pulse(.51f,.568f,.592f,.64f)
-                        :-.38f*Pulse(.401f,.537f,.581f,.68f);
-                    p.curl=.27f*Pulse(.575f,.658f,.676f,.725f);
+                        ?.67f*Pulse(.356f,.469f,.58f,.684f)-.086f*Pulse(.52f,.574f,.593f,.635f)
+                        :-.45f*Pulse(.401f,.537f,.581f,.68f);
+                    p.curl=(e==Expression.TongueOut?.27f:.045f)*Pulse(.395f,.494f,.58f,.705f);
                     break;
                 case Expression.LipLick:
                     Lips(.05f,.712f,.03f);
                     float lateral=-1+2*Rise(.394f,.646f);
                     p.tongue=Pulse(.203f,.402f,.66f,.807f)*(.726f-.021f*lateral*lateral);
                     p.tip=-.445f;p.curl=.32f+.075f*lateral*lateral;p.side=.79f*lateral;
+                    p.cornerL+=.065f*Max(-lateral,0);p.cornerR+=.065f*Max(lateral,0);
                     break;
                 case Expression.Kiss: Eyes(-.99f);Lips(.04f,0,-1);p.press=.38f;p.chin=.27f;break;
                 case Expression.Whistle: Lips(0,.18f,-.86f);p.puff=.39f;break;

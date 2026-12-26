@@ -1,5 +1,18 @@
 Sengine - the super engine
-Unity 6  |  v1.18.0  |  MIT
+Unity 6  |  v1.19.0  |  MIT
+
+Hair
+Select a human Base or Impact prefab, open Groom and choose a Style.
+Use "Frisur mit empfohlenen Einstellungen aufbauen" for the cut defaults.
+In Play mode call groom.SetStyle(HairStyle.BeachWaves). All forty new
+presets fit either rig. Adjust wind and flexibility during playback.
+Generate meshes on selection only. To change length or density, rebuild.
+Tools > Sengine > Check human hair runs the motion and detail tests.
+
+Timed speech
+Call face.PlaySpeech with an array of SpeechCue values in ascending
+seconds. Finish the sequence with SpeechShape.Rest. Use face.SeekSpeech
+to sync to an audio clock. Call face.StopSpeech to resume live visemes.
 
 Human faces
 Choose Head Form in FaceRig on a human Base or Impact prefab. The default

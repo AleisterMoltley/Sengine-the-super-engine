@@ -1,0 +1,115 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace Axis75
+{
+    [System.Serializable]
+    public struct SpeechCue
+    {
+        [Min(0)] public float time;
+        public SpeechShape sound;
+        public SpeechCue(float seconds,SpeechShape sound){
+            time=seconds;this.sound=sound;
+        }
+    }
+
+    public sealed partial class FaceRig
+    {
+        SpeechCue[] line;
+        float speechTime;
+        bool manualClock;
+
+        /// <summary>Pass ordered seconds and end with Rest. Keep the array unchanged during playback.</summary>
+        public void PlaySpeech(SpeechCue[] cues){
+            if(!human)return;
+            if(cues==null||cues.Length==0){StopSpeech();return;}
+            for(int i=0;i<cues.Length;i++)
+                if(!float.IsFinite(cues[i].time)||cues[i].time<0||(i>0&&cues[i-1].time>=cues[i].time))
+                    throw new System.ArgumentException("Speech cue times must increase.");
+            if(cues[cues.Length-1].sound!=SpeechShape.Rest)
+                throw new System.ArgumentException("End a speech line with Rest.");
+            line=cues;speechTime=0;manualClock=false;
+        }
+        public void StopSpeech(){line=null;manualClock=false;viseme=SpeechShape.Rest;}
+        /// <summary>Keep the current line locked to an external playback clock until StopSpeech.</summary>
+        public void SeekSpeech(float seconds){
+            if(line==null)return;
+            if(!float.IsFinite(seconds))throw new System.ArgumentOutOfRangeException(nameof(seconds));
+            manualClock=true;speechTime=Max(0,seconds);
+        }
+        struct Articulation {
+            public float jaw,round,wide,seal,tip,body,back,part;
+        }
+        Articulation Target(SpeechShape sound){
+            float o=0,r=0,w=0,p=0,l=0,body=0,back=0,part=0;
+            if(human){
+                // Dialogue uses less jaw excursion. The lips still part for
+                // vowels with a high tongue. The teeth stay together for MBP.
+                float q=Clamp01(dialogue);
+                switch(sound){
+                    case SpeechShape.MBP:p=1;break;
+                    case SpeechShape.AA:o=Lerp(.85f,.393f,q);w=.14f;part=.058f;break;
+                    case SpeechShape.EE:o=Lerp(.23f,.019f,q);w=Lerp(.93f,.49f,q);body=.99f;l=.29f;part=.73f;break;
+                    case SpeechShape.IH:o=Lerp(.41f,.192f,q);w=.38f;body=.45f;l=.28f;part=.39f;break;
+                    case SpeechShape.OH:o=Lerp(.69f,.196f,q);r=Lerp(.78f,.62f,q);back=.95f;part=.37f;break;
+                    case SpeechShape.OO:o=Lerp(.32f,.092f,q);r=Lerp(1,.78f,q);body=.42f;back=.96f;part=.55f;break;
+                    case SpeechShape.FV:o=.085f;p=.52f;part=.24f;break;
+                    case SpeechShape.L:o=Lerp(.45f,.194f,q);l=1;body=.26f;back=.39f;part=.37f;break;
+                    case SpeechShape.S:o=Lerp(.15f,.015f,q);w=.27f;body=.35f;l=.48f;part=.64f;break;
+                    case SpeechShape.TDN:o=.097f;l=.84f;body=.31f;part=.32f;break;
+                    case SpeechShape.KG:o=.189f;body=1;back=.25f;part=.29f;break;
+                    case SpeechShape.R:o=.235f;body=.67f;l=.26f;back=.46f;part=.21f;r=.33f;break;
+                }
+            }
+            return new Articulation{jaw=o,round=r,wide=w,seal=p,tip=l,body=body,back=back,part=part};
+        }
+        // Integral of a compact, smooth window. Adjacent intervals add to
+        // one even for short syllables, without a frame-rate dependent filter.
+        static float Envelope(float t,float radius)=>SmoothStep(0,1,.5f+.5f*t/radius);
+        void SpeechStep(float dt){
+            float vol=Clamp01(voice);
+            if(line==null){
+                var a=Target(viseme);
+                float soft=1-Exp(-36*dt),quick=1-Exp(-57*dt);
+                speechOpen=Lerp(speechOpen,a.jaw*vol,soft);
+                speechRound=Lerp(speechRound,a.round*vol,quick);
+                speechWide=Lerp(speechWide,a.wide*vol,soft);
+                press=Lerp(press,a.seal*vol,quick);
+                lick=Lerp(lick,a.tip*vol,soft);dorsum=Lerp(dorsum,a.body*vol,soft);
+                retract=Lerp(retract,a.back*vol,soft);
+                lipsApart=Lerp(lipsApart,a.part*vol,1-Exp(-94*dt));
+                return;
+            }
+            if(!manualClock)speechTime+=dt;
+            // Seek directly to the overlapping intervals on long dialogue tracks.
+            int lo=0,hi=line.Length;
+            while(lo<hi){
+                int mid=(lo+hi)/2;
+                if(line[mid].time<speechTime-.15f)lo=mid+1;else hi=mid;
+            }
+            speechOpen=speechRound=speechWide=press=lick=dorsum=retract=lipsApart=0;
+            float aperture=0;
+            for(int i=Max(0,lo-1);i<line.Length;i++){
+                float a=speechTime-line[i].time;
+                if(a<-.17f)break;
+                float b=i+1<line.Length?speechTime-line[i+1].time:-1;
+                float Band(float lead,float radius)=>
+                    vol*(Envelope(a+lead,radius)-Envelope(b+lead,radius));
+                // Blend a brief consonant onset into the slower coarticulation envelope.
+                float Weight(float lead,float radius)=>Lerp(Band(lead,radius),Band(lead,.016f),.41f);
+                var x=Target(line[i].sound);
+                float jaw=Weight(.009f,.117f),tongue=Weight(.002f,.105f),lips=Weight(.049f,.090f);
+                speechOpen+=jaw*x.jaw;
+                speechWide+=lips*x.wide;speechRound+=lips*x.round;
+                press+=Weight(.038f,.050f)*x.seal;
+                lick+=tongue*x.tip;dorsum+=tongue*x.body;retract+=tongue*x.back;
+                aperture+=lips*(x.part+1.93f*x.jaw);
+            }
+            // Let the lips part before the jaw arrives. Preserve closure on
+            // bilabials even when the surrounding vowels are both open.
+            speechOpen*=1-SmoothStep(0,1,Min(1,press*1.35f));
+            lipsApart=Clamp01(aperture-1.93f*speechOpen);
+            if(!manualClock&&speechTime>line[line.Length-1].time+.16f)StopSpeech();
+        }
+    }
+}

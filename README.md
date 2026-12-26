@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.18.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-v1.18.0-Unity6.unitypackage)** (`.unitypackage`, 186.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.18.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-v1.18.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.19.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-v1.19.0-Unity6.unitypackage)** (`.unitypackage`, 187.6 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.19.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-v1.19.0-Unity6.unitypackage.sha256)
 
-**New in v1.18.0** · [30 head forms](#head-forms-and-facial-motion) · [Movement comparison](docs/head-forms.md#what-the-measurements-show) · [All expressions](#human-facial-performance) · [Breaking and tennis](#breaking-tennis-and-squirrel-climbing) · [12 wildlife rigs](#wildlife)
+**New in v1.19.0** · [Hair and facial motion](#hair-dynamics-and-facial-motion) · [Watch both models](docs/videos/salon.mp4) · [All 40 styles](docs/salon.md#choosing-hair) · [Speech comparison](docs/salon.md#speech-comparison) · [30 head forms](#head-forms-and-facial-motion) · [All expressions](#human-facial-performance)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-v1.18.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-v1.19.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -53,6 +53,35 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
 
+## Hair dynamics and facial motion
+
+[![Unity playback showing both faces, lip and tongue articulation, movement of loose hair and a braid](docs/images/salon.gif)](docs/videos/salon.mp4)
+
+[Watch both models on GitHub](docs/videos/salon.mp4) · [Full resolution](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-Salon.mp4) · [20 styles on the male rig](docs/images/salon-male.jpg) · [20 on the female rig](docs/images/salon-female.jpg) · [Setup and test results](docs/salon.md)
+
+| Time | What to look for |
+|---|---|
+| 0:00 | Anticipation, jaw movement and release in a scream and a shout |
+| 0:05.75 | Tongue extension in profile, lateral motion and a lower lip sweep |
+| 0:17.5 | Quiet speech with timed mouth shapes |
+| 0:24 | All 40 hairstyles in pairs, with head turns and wind |
+| 1:24 | Speech motion compared with 221 recordings |
+
+Choose **Style** in **Groom** on a human Base or Impact instance. Click **Frisur mit empfohlenen Einstellungen aufbauen** to load the preset. All 40 styles work on either rig. The four original styles remain available. Try this in a script with references to both components.
+
+```csharp
+groom.SetStyle(HairStyle.BeachWaves);
+groom.wind = new Vector3(1.2f, 0, 0);
+face.dialogue = 1;
+face.PlaySpeech(new[] {
+    new SpeechCue(0, SpeechShape.MBP),
+    new SpeechCue(0.13f, SpeechShape.AA),
+    new SpeechCue(0.36f, SpeechShape.Rest)
+});
+```
+
+The face has finer brows, skin shading, eyelid contours and mouth detail. Timed playback anticipates the next sound. Lip opening correlation rose from 0.582 to 0.696 on the [speech benchmark](docs/salon.md#speech-comparison). The silent video shows authored acting and speech cues. The hair solver moves groups of locks and can clip the shoulders on fast turns.
+
 ## Head forms and facial motion
 
 [![Male and female human rigs opening the jaw, moving the tongue and speaking quietly in Unity](docs/images/head-forms.gif)](docs/videos/head-forms.mp4)
@@ -66,9 +95,9 @@ face.SetHead(HeadForm.SoftDiamond);
 face.PlayExpression(Expression.Scream, 3.5f);
 ```
 
-The jaw now slides as it opens for a scream. The tongue bends and narrows as it extends. For quieter speech use **Contentment** with **Dialogue** at 1 and drive **Viseme** from your phoneme track. On the RAVDESS comparison, mean error for six calm facial measurements fell from 1.08 to 0.83 normalized mm. The separate [PB2007 comparison](docs/head-forms.md#speech-articulation) found better agreement for each of four speech movements. Scream timing is authored.
+In 1.18 the jaw began to slide as it opens for a scream. The tongue bends and narrows as it extends. For quieter speech use **Contentment** with **Dialogue** at 1 and drive **Viseme** from your phoneme track. On the RAVDESS comparison, mean error for six calm facial measurements fell from 1.08 to 0.83 normalized mm. The separate [PB2007 comparison](docs/head-forms.md#speech-articulation) found better agreement for each of four speech movements. Scream timing is authored.
 
-| Time | In the new video |
+| Time | In the 1.18 video |
 |---|---|
 | 0:00 | Screaming and calling out |
 | 0:06 | Forward and lateral tongue movement, then a lower lip sweep |
@@ -629,7 +658,7 @@ Automatic recovery waits for the body to settle and checks for standing room. Ch
 
 ## Run the checks
 
-**Human heads** — Run **Tools → Sengine → Check human faces** or use `-executeMethod Sengine.Editor.FaceChecks.Run`. The two Impact rigs cover 4,278 head and expression combinations. All ten suites passed after importing the full 1.18 package into a clean Unity 6000.3.21f1 Built-in project. See the [test scope](docs/head-forms.md#verification-and-limits) and [measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-Head-Forms-Measurements.zip).
+**Human hair and faces** — Run **Tools → Sengine → Check human hair** and **Check human faces** or use `-executeMethod Sengine.Editor.HairChecks.Run` and `-executeMethod Sengine.Editor.FaceChecks.Run`. Both Impact rigs cover 80 hair and rig combinations plus 4,278 head and expression combinations. All eleven suites passed after importing the full 1.19 package into a clean Unity 6000.3.21f1 Built-in project. See the [test scope](docs/salon.md#mouth-geometry-and-validation) and [measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.19.0/Sengine-Salon-Measurements.zip).
 
 **Wildlife** — In a disposable project, run Unity with `-batchmode -nographics -quit -executeMethod Sengine.Wildlife.ImportWild.Test`. Look for `RESULT 84 incomplete=0`. The suite covers eight land animals across ten courses each and four underwater cases. Completion checks do not measure anatomical accuracy. [Download the test data](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Checks.zip) or [inspect the generation and capture sources](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Sources.zip).
 

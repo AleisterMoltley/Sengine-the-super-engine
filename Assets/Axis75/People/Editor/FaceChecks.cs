@@ -93,7 +93,7 @@ namespace Sengine.Editor
                 Require(a&&a.IsHuman&&a.Skin,"Missing human face");
                 var sk=a.Skin;
                 var src=sk.sharedMesh;
-                Require(src.vertexCount==39592&&src.blendShapeCount==82,"Unexpected face layout");
+                Require(src.vertexCount==41496&&src.blendShapeCount==82,"Unexpected face layout");
                 a.automatic=false;a.saccades=false;a.autoblink=false;
                 a.ResetMotion();
                 var points=new List<Vector3>(src.vertexCount);
@@ -156,6 +156,21 @@ namespace Sengine.Editor
                     if(v==SpeechShape.MBP)Require(angle<.2f,"Lips did not close");
                     if(v==SpeechShape.AA)Require(angle>17,"Vowel did not open");
                 }
+                a.ResetMotion();a.dialogue=1;
+                a.PlaySpeech(new[]{new SpeechCue(0,SpeechShape.MBP),
+                    new SpeechCue(.2f,SpeechShape.AA),new SpeechCue(.47f,SpeechShape.Rest)});
+                a.SeekSpeech(.31f);a.Step(0);
+                var opening=rig.Joint(6).localRotation;
+                Require(Quaternion.Angle(opening,Quaternion.identity)>6,"Timed vowel");
+                a.SeekSpeech(.075f);a.Step(.025f);
+                Require(Quaternion.Angle(rig.Joint(6).localRotation,Quaternion.identity)<.2f,"Timed closure");
+                a.SeekSpeech(.31f);a.Step(.01f);
+                Require(Quaternion.Angle(opening,rig.Joint(6).localRotation)<.1f,"Non-repeatable speech");
+                a.StopSpeech();
+                bool invalid=false;
+                try{a.PlaySpeech(new[]{new SpeechCue(.3f,SpeechShape.OH),new SpeechCue(.1f,SpeechShape.Rest)});}
+                catch(ArgumentException){invalid=true;}
+                Require(invalid,"Invalid speech line accepted");
                 int heads=CheckHeadForms(a,mesh,points);
                 Debug.Log($"FACE PASS {sex} {poses} poses {bakes} baked meshes, {heads} head/expression combinations");
             }finally{

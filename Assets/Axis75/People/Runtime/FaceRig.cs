@@ -47,6 +47,7 @@ namespace Axis75
         }
         public void ResetMotion(){
             ResetExpression();
+            if(line!=null)StopSpeech();
             age=blinkTime=0;nextBlink=1.38f;lx=rx=ly=ry=0;
             dorsum=retract=lipsApart=0;
             speechOpen=speechRound=speechWide=press=lick=0;
@@ -100,32 +101,7 @@ namespace Axis75
             float lClose=Max(blink,blinkLeft)+narrows+Max(0,ly)*.008f;
             float rClose=Max(blink,blinkRight)+narrows+Max(0,ry)*.008f;
             Lid(0,Max(lClose,-face.eyeL));Lid(2,Max(rClose,-face.eyeR));
-            float o=0,r=0,w=0,p=0,l=0,body=0,back=0,part=0;
-            if(human){
-                // Dialogue uses less jaw excursion. The lips still part for
-                // vowels with a high tongue. The teeth stay together for MBP.
-                float q=Clamp01(dialogue);
-                switch(viseme){
-                    case SpeechShape.MBP:p=1;break;
-                    case SpeechShape.AA:o=Lerp(.85f,.363f,q);w=.2f;part=.075f;break;
-                    case SpeechShape.EE:o=Lerp(.23f,.029f,q);w=Lerp(.93f,.58f,q);body=.90f;l=.26f;part=.65f;break;
-                    case SpeechShape.IH:o=Lerp(.41f,.192f,q);w=.38f;body=.45f;l=.28f;part=.39f;break;
-                    case SpeechShape.OH:o=Lerp(.69f,.196f,q);r=Lerp(.78f,.62f,q);back=.95f;part=.37f;break;
-                    case SpeechShape.OO:o=Lerp(.32f,.109f,q);r=Lerp(1,.80f,q);body=.43f;back=.96f;part=.42f;break;
-                    case SpeechShape.FV:o=.085f;p=.52f;part=.24f;break;
-                    case SpeechShape.L:o=Lerp(.45f,.194f,q);l=1;body=.26f;back=.39f;part=.37f;break;
-                    case SpeechShape.S:o=Lerp(.15f,.023f,q);w=.31f;body=.32f;l=.43f;part=.63f;break;
-                    case SpeechShape.TDN:o=.097f;l=.84f;body=.31f;part=.32f;break;
-                    case SpeechShape.KG:o=.189f;body=1;back=.25f;part=.29f;break;
-                    case SpeechShape.R:o=.235f;body=.67f;l=.26f;back=.46f;part=.21f;r=.33f;break;
-                }
-            }
-            float fade=1-Exp(-42*dt);
-            float volume=Clamp01(voice);
-            speechOpen=Lerp(speechOpen,o*volume,fade);speechRound=Lerp(speechRound,r*volume,fade);speechWide=Lerp(speechWide,w*volume,fade);
-            press=Lerp(press,p*volume,1-Exp(-58*dt));lick=Lerp(lick,l*volume,fade);
-            dorsum=Lerp(dorsum,body*volume,fade);retract=Lerp(retract,back*volume,fade);
-            lipsApart=Lerp(lipsApart,part*volume,1-Exp(-61*dt));
+            if(human)SpeechStep(dt);
             float baseOpen=axis?axis.jawOpen:animal?animal.jaw:0;
             float closure=1-press;
             float extension=Max(tongue,face.tongue)*closure;

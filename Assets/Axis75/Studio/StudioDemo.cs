@@ -10,6 +10,7 @@ namespace Axis75
         public int selected;
         public float angle=26;
         public bool closeup;
+        Vector2 scroll;
         int motion;
         readonly string[] labels={"Frau","Mann","Hund","Katze"};
         readonly string[] actions={"Stand","Gehen","Laufen","Sprung"};
@@ -45,6 +46,7 @@ namespace Axis75
         void OnGUI(){
             GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1420f,Screen.height/850f,1));
             GUILayout.BeginArea(new Rect(13,16,292,814),GUI.skin.box);
+            scroll=GUILayout.BeginScrollView(scroll);
             GUILayout.Label("AXIS 75    /    STUDIO");
             int index=GUILayout.Toolbar(selected,labels);
             if(index!=selected)Choose(index);
@@ -78,11 +80,23 @@ namespace Axis75
             face.smile=Slider("Mundwinkel",face.smile,0,1);
             face.blinkLeft=face.blinkRight=Slider("Lider",face.blinkLeft,0,1);
             GUILayout.Space(10);
-            if(!animal)coat.style=(HairStyle)GUILayout.Toolbar((int)coat.style,new[]{"Glatt","Wellen","Locken","Zurück"});
+            if(!animal){
+                GUILayout.BeginHorizontal();
+                int first=4+(go.GetComponent<BodyProfile>().bodyType==BodyType.Female?20:0);
+                if(GUILayout.Button("‹",GUILayout.Width(34)))coat.SetStyle((HairStyle)(Groom.IsSalonStyle(coat.style)
+                    ?4+((int)coat.style-5+Groom.SalonCount)%Groom.SalonCount:first+19));
+                GUILayout.Label(coat.style.ToString(),GUILayout.Width(190));
+                if(GUILayout.Button("›",GUILayout.Width(34)))coat.SetStyle((HairStyle)(Groom.IsSalonStyle(coat.style)
+                    ?4+((int)coat.style-3)%Groom.SalonCount:first));
+                GUILayout.EndHorizontal();
+                if(!Groom.IsSalonStyle(coat.style))
+                    coat.style=(HairStyle)GUILayout.Toolbar((int)coat.style,new[]{"Glatt","Wellen","Locken","Zurück"});
+                else if(GUILayout.Button("Klassische Frisuren")){coat.style=HairStyle.Straight;coat.Rebuild();}
+            }
             coat.lengthCm=Slider(animal?"Fell (cm)":"Haare (cm)",coat.lengthCm,0,animal?14:65);
             coat.wind=new Vector3(Slider("Wind",coat.wind.x,-2,2),0,0);
             if(GUILayout.Button("Frisur oder Fell übernehmen"))coat.Rebuild();
-            GUILayout.EndArea();
+            GUILayout.EndScrollView();GUILayout.EndArea();
         }
     }
 }

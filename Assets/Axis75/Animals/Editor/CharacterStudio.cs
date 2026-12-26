@@ -136,9 +136,11 @@ namespace Axis75.Editor
             if(hair.NearMesh)GUILayout.Label($"Nah   {hair.NearMesh.vertexCount:N0}     Mittel   {hair.MidMesh.vertexCount:N0}    Vertices");
             EditorGUILayout.HelpBox("Form und Farbe mit der Schaltfläche übernehmen. Im Editor entstehen neue Assets in Assets/AxisCharacters. Wind und Flexibilität reagieren im Spiel direkt.",MessageType.Info);
             using(new EditorGUI.DisabledScope(EditorUtility.IsPersistent(hair))){
-                if(GUILayout.Button("Haare oder Fell neu aufbauen")){
+                bool salon=!hair.GetComponent<AnimalRig>()&&Groom.IsSalonStyle(hair.style);
+                bool preset=salon&&GUILayout.Button("Frisur mit empfohlenen Einstellungen aufbauen");
+                if(preset||GUILayout.Button("Haare oder Fell neu aufbauen")){
                     if(!Application.isPlaying){Undo.RecordObject(hair,"AXIS 75");if(hair.Renderer)Undo.RecordObject(hair.Renderer,"AXIS 75");}
-                    hair.Rebuild();
+                    if(preset)hair.SetStyle(hair.style);else hair.Rebuild();
                     if(!Application.isPlaying){
                         CharacterAssets.Store(hair.gameObject,CharacterAssets.NewFolder(hair.name+"_Groom"));
                         PrefabUtility.RecordPrefabInstancePropertyModifications(hair);PrefabUtility.RecordPrefabInstancePropertyModifications(hair.Renderer);

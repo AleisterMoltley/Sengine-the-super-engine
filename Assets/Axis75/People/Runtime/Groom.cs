@@ -5,10 +5,19 @@ using static UnityEngine.Mathf;
 
 namespace Axis75
 {
-    public enum HairStyle { Straight, Wavy, Curly, SweptBack }
+    public enum HairStyle { Straight, Wavy, Curly, SweptBack,
+        BuzzCut, CrewCut, CaesarCrop, TexturedCrop, IvyLeague,
+        SidePartFade, Quiff, Pompadour, SlickUndercut, FauxHawk,
+        SpikedTop, Curtains, CurlyFade, HighTop, ShortCoils,
+        Mullet, SurferFlow, ManBun, TopKnot, BraidedRows,
+        Pixie, SidePixie, Bixie, FrenchBob, BluntBob,
+        AngledBob, LongBob, Shag, WolfCut, LongLayers,
+        BeachWaves, Ringlets, RoundAfro, HighPony, LowPony,
+        TwinTails, CrownBun, DoubleBuns, LongBraid, TwinBraids
+    }
     /// <summary>Skin-bound locks. Build on a customization change, integrate guide motion after the pose.</summary>
     [DefaultExecutionOrder(145),DisallowMultipleComponent]
-    public sealed class Groom : MonoBehaviour
+    public sealed partial class Groom : MonoBehaviour
     {
         public HairStyle style;
         [Min(0),Tooltip("Human 0–65 cm, coat 0–14 cm. Zero hides the entire layer.")] public float lengthCm=11;
@@ -40,7 +49,7 @@ namespace Axis75
             public Mesh source,near,mid;
             public Material material;
             public HairStyle style;
-            public float length,density,volume,part;
+            public float length,density,volume,part,flex;
             public Color color;
             public int seed;
         }
@@ -56,7 +65,7 @@ namespace Axis75
         public bool StoreVariant(string title){
             if(!layer||ownedA||ownedB||ownedMat||!layer.sharedMaterial)return false;
             looks.Add(new Look{title=title,source=Source(),near=close,mid=medium,material=layer.sharedMaterial,
-                style=style,length=builtLength*100,density=density,volume=volume,part=part,color=hairColor,seed=seed});
+                style=style,flex=flexibility,length=builtLength*100,density=density,volume=volume,part=part,color=hairColor,seed=seed});
             return true;
         }
         public bool UseVariant(int index){
@@ -66,9 +75,11 @@ namespace Axis75
             ReleaseOwned();
             close=saved.near;medium=saved.mid;layer.sharedMaterial=saved.material;
             lengthCm=saved.length;style=saved.style;density=saved.density;volume=saved.volume;
+            if(IsSalonStyle(style))flexibility=saved.flex;
             hairColor=saved.color;seed=saved.seed;part=saved.part;builtLength=lengthCm*.01f;
             frames=0;speed=offset=Vector3.zero;SetDetail(level);
-            if(close)for(int i=0;i<4;i++)layer.SetBlendShapeWeight(i,0);
+            BindGuides();
+            if(close&&close.blendShapeCount>=4)for(int i=0;i<4;i++)layer.SetBlendShapeWeight(i,0);
             return true;
         }
         Mesh ownedA,ownedB;
@@ -118,9 +129,18 @@ namespace Axis75
                 for(int i=0;i<32;i++)for(int j=0;j<2;j++)ownedTex.SetPixel(i,j,Color.white*(.47f+.53f*i/31));
                 ownedTex.Apply();ownedMat.mainTexture=ownedTex;layer.sharedMaterial=ownedMat;
             }else layer.sharedMaterial=skin.sharedMaterial;
-            var builder=new Locks(this,skin.sharedMesh,fur?animal.Frame:null);
-            close=ownedA=builtLength>0?builder.Build(false):null;
-            medium=ownedB=builtLength>0?builder.Build(true):null;
+            if(!fur&&IsSalonStyle(style)&&builtLength>0){
+                HairPalette();
+                var cut=new HairBuilder(this,skin.sharedMesh);
+                close=ownedA=cut.Build(false);
+                medium=ownedB=cut.Build(true);
+                layer.localBounds=new Bounds(new Vector3(0,1.58f,0),new Vector3(1.4f,1.65f,1.6f));
+            }else{
+                var builder=new Locks(this,skin.sharedMesh,fur?animal.Frame:null);
+                close=ownedA=builtLength>0?builder.Build(false):null;
+                medium=ownedB=builtLength>0?builder.Build(true):null;
+            }
+            BindGuides();
             level=0;frames=0;speed=offset=Vector3.zero;SetDetail(0);
         }
         public void SetDetail(int lod){
@@ -145,7 +165,11 @@ namespace Axis75
             Step(dt);
         }
         public void Step(float dt){
-            if(!layer||!anchor||!close||!layer.enabled){frames=0;return;}
+            if(!layer||!anchor||!close||!layer.enabled){frames=0;guideLive=false;return;}
+            if(!fur&&close.blendShapeCount==0){
+                if(guideMesh!=close||guideBones==null)BindGuides();
+                StepGuides(dt);return;
+            }
             if(level==2||!simulate||dt>.12f){
                 if(frames!=0){for(int i=0;i<4;i++)layer.SetBlendShapeWeight(i,0);}
                 frames=0;speed=offset=Vector3.zero;return;
