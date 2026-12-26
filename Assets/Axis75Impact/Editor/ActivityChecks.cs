@@ -18,6 +18,10 @@ namespace Sengine.Editor {
                     var last=new Quaternion[75];float peak=0;int bone=0;int frame=0,joint=0;float error=0,feet=0,arms=0;
                     for(int i=0;i<=120;i++){
                         a.Sample(m,i/120f);
+                        if((int)m>=(int)M.Golf&&(int)m<=(int)M.Cycle){
+                            if(a.Blocked||!a.HasRightGrip||m!=M.Forehand&&!a.HasLeftGrip||a.GripError>.0001f)
+                                throw new Exception($"Grip failure {sex} {m} {i}");
+                        }
                         if(a.MaxReachError>error){error=a.MaxReachError;frame=i;joint=a.WorstJoint;}
                         for(int j=0;j<75;j++){
                             var b=rig.Joint(j);
@@ -35,14 +39,33 @@ namespace Sengine.Editor {
                     if(error>.001f||peak>22)throw new Exception("Target or angular discontinuity "+m);
                     if(arms>153||feet>151)throw new Exception("Flexion "+m);
                 }
+                var other=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Axis75Impact/Prefabs/Axis_"+(sex=="Male"?"Female":"Male")+"_Impact.prefab"));
+                try {
+                    var track=obj.AddComponent<AxisPerformance>();
+                    track.partner=other.GetComponent<Axis75.AxisRig>();
+                    int samples=0;
+                    foreach(AxisPerformance.Take take in Enum.GetValues(typeof(AxisPerformance.Take))){
+                        if(take==AxisPerformance.Take.None)continue;
+                        track.Play(take);
+                        if(!track.Active||track.Frames<2)throw new Exception("Missing "+take);
+                        for(int f=0;f<track.Frames;f++){
+                            track.Sample(f/120f);
+                            if(!float.IsFinite(rig.Joint(0).position.sqrMagnitude+rig.Joint(48).position.sqrMagnitude))
+                                throw new Exception("Invalid pose "+take);
+                            if(take==AxisPerformance.Take.Handshake&&f>=92&&f<=155&&track.PalmGap>.001f)
+                                throw new Exception("Lost handshake at "+f);
+                            samples++;
+                        }
+                    }
+                    Debug.Log($"PERFORMANCE PASS {sex} {samples} frames");
+                }finally{UnityEngine.Object.DestroyImmediate(other);}
                 a.right.shoulder=.9f;a.Sample(M.Golf,.5f);if(!a.Blocked)throw new Exception("Shoulder");
                 a.Clear();a.left.knee=.65f;a.Sample(M.Jump,.5f);if(!a.Blocked)throw new Exception("Knee");
                 a.Clear();a.action=M.GuardedWalk;if(a.TravelSpeed<1)throw new Exception("Gait");a.right.ankle=.95f;a.Sample(M.GuardedWalk,.5f);if(a.TravelSpeed!=0)throw new Exception("Ankle");
             }finally{UnityEngine.Object.DestroyImmediate(obj);}
         }
         Debug.Log("ACTIVITY PASS");
-        if(Application.isBatchMode&&Environment.GetEnvironmentVariable("SENGINE_EXPORT_MOVES")=="1")
-            AssetDatabase.ExportPackage(new[]{"Assets/Axis75Impact/Runtime/AxisActivity.cs","Assets/Axis75Impact/Editor/ActivityChecks.cs"},"Sengine-Activities.unitypackage",ExportPackageOptions.Default);
     }
  }
 }

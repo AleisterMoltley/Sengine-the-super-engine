@@ -40,6 +40,81 @@ namespace Axis75.Gameplay {
             var centre=l+axis*k;
             return centre+Vector3.ProjectOnPlane(goal-centre,axis).normalized*Sqrt(Max(0,a*a-k*k));
         }
+        // World-space handle frames. Local +Z follows the shaft, +Y points out of the palm.
+        public Pose LeftGrip{get;private set;}
+        public Pose RightGrip{get;private set;}
+        public bool HasLeftGrip{get;private set;}
+        public bool HasRightGrip{get;private set;}
+        public float GripRadius{get;private set;}
+        public float GripError{get;private set;}
+        public Transform leftHandle,rightHandle;
+        [Range(.012f,.02f)] public float handleRadius=.016f;
+        Vector3 Palm(int s,float h)=>new Vector3(.071f*s,-.018f-handleRadius,0)*(h/.966f);
+        SkinnedMeshRenderer body;
+        Mesh original,padded;
+        int pad;
+        void ClearPads(){
+            if(!body||!padded||body.sharedMesh!=padded)return;
+            body.SetBlendShapeWeight(pad,0);body.SetBlendShapeWeight(pad+1,0);
+        }
+        // Compress only the palm pad. Keep the original mesh and every authored shape intact.
+        void Compress(int side){
+            if(!padded){
+                var profile=GetComponent<BodyProfile>();
+                body=profile?profile.Skin:null;
+                if(!body||!body.sharedMesh||!body.sharedMesh.isReadable)return;
+                original=body.sharedMesh;pad=original.blendShapeCount;
+                padded=Instantiate(original);padded.name=original.name+" (grip)";
+                var positions=original.vertices;var weights=original.boneWeights;var bones=body.bones;
+                for(int s=-1;s<=1;s+=2){
+                    int j=System.Array.IndexOf(bones,B(s<0?14:48));
+                    var delta=new Vector3[positions.Length];
+                    if(j>=0){
+                        var bind=original.bindposes[j];var inverse=bind.inverse;
+                        for(int v=0;v<delta.Length;v++){
+                            if(weights[v].boneIndex0!=j)continue;
+                            Vector3 point=bind.MultiplyPoint3x4(positions[v]);
+                            float dx=point.x*s-.071f;
+                            if(Abs(dx)>.026f||Abs(point.z)>.058f)continue;
+                            float surface=-.034f+Sqrt(Max(0,.017f*.017f-dx*dx));
+                            if(point.y<surface)delta[v]=inverse.MultiplyVector(Vector3.up*(surface-point.y)/Max(.5f,weights[v].weight0));
+                        }
+                    }
+                    padded.AddBlendShapeFrame(s<0?"PalmContactL":"PalmContactR",100,delta,null,null);
+                }
+                body.sharedMesh=padded;
+            }
+            if(body&&body.sharedMesh==padded)body.SetBlendShapeWeight(pad+(side<0?0:1),100);
+        }
+        void OnDestroy(){
+            if(body&&body.sharedMesh==padded)body.sharedMesh=original;
+            if(padded){if(Application.isPlaying)Destroy(padded);else DestroyImmediate(padded);}
+        }
+        void Close(int b,int s,float h,Quaternion rotation,Vector3 centre){
+            Compress(s);
+            var wrist=B(b+4);
+            wrist.rotation=transform.rotation*rotation;
+            var grip=new Pose(transform.TransformPoint(centre),wrist.rotation);
+            GripError=Max(GripError,Vector3.Distance(wrist.TransformPoint(Palm(s,h)),grip.position));
+            if(s<0){LeftGrip=grip;HasLeftGrip=true;}else{RightGrip=grip;HasRightGrip=true;}
+            GripRadius=handleRadius*h/.966f*transform.lossyScale.x;
+            float size=InverseLerp(.012f,.02f,handleRadius);
+            for(int f=0;f<4;f++){
+                int k=b+9+4*f;
+                Vector3 compact=f switch {0=>new(82,67,47),1=>new(93,64,65),2=>new(85,64,57),_=>new(68,57,50)};
+                Vector3 regular=f switch {0=>new(75,56,42),1=>new(85,54,58),2=>new(78,53,50),_=>new(61,46,45)};
+                Vector3 wide=f switch {0=>new(69,48,38),1=>new(78,46,52),2=>new(71,45,46),_=>new(56,37,40)};
+                var curl=size<.5f?Vector3.Lerp(compact,regular,2*size):Vector3.Lerp(regular,wide,2*size-1);
+                for(int j=0;j<3;j++)B(k+j).localRotation=Quaternion.AngleAxis(-s*curl[j],Vector3.forward);
+            }
+            // Oppose the thumb across the index side of the handle.
+            var thumb=B(b+5);var middle=B(b+6);var tip=B(b+7);
+            var target=wrist.TransformPoint(new Vector3(.031f*s,-.057f,.042f)*(h/.966f));
+            thumb.rotation=Quaternion.FromToRotation(middle.position-thumb.position,target-thumb.position)*thumb.rotation;
+            target=wrist.TransformPoint(new Vector3(.063f*s,-.068f,.032f)*(h/.966f));
+            middle.rotation=Quaternion.FromToRotation(tip.position-middle.position,target-middle.position)*middle.rotation;
+            tip.localRotation=Quaternion.Euler(0,s*36,-s*12);
+        }
         public float Seconds{get;private set;}
         public bool Blocked{get;private set;}
         public int WorstJoint{get;private set;}
@@ -64,6 +139,7 @@ namespace Axis75.Gameplay {
             if(life){life.Damaged+=Hit;life.LifeReset+=Clear;}
         }
         void OnDisable(){
+            HasLeftGrip=HasRightGrip=false;ClearPads();
             if(life){life.Damaged-=Hit;life.LifeReset-=Clear;}
             if(previous!=Move.Off&&rig&&(!impact||!impact.Busy))rig.StandAfterFall();
             previous=Move.Off;
@@ -85,9 +161,9 @@ namespace Axis75.Gameplay {
             }
         }
         void LateUpdate(){
-            if(impact&&impact.Busy){previous=action=Move.Off;return;}
+            if(impact&&impact.Busy){HasLeftGrip=HasRightGrip=false;ClearPads();previous=action=Move.Off;return;}
             if(action!=previous){Seconds=0;previous=action;Blocked=false;}
-            if(action==Move.Off){Blocked=false;return;}
+            if(action==Move.Off){ClearPads();HasLeftGrip=HasRightGrip=false;Blocked=false;return;}
             float d=Duration(action);
             Sample(action,Seconds/d);
             Seconds+=Time.deltaTime*speed*(action==Move.GuardedWalk?AxisRig.Frequency(1.35f*(1-.8f*Max(left.Leg,right.Leg))):1);
@@ -103,6 +179,7 @@ namespace Axis75.Gameplay {
         }
         public void Sample(Move m,float phase){
             if(!rig)rig=GetComponent<AxisRig>();
+            ClearPads();HasLeftGrip=HasRightGrip=false;GripError=0;
             if(m==Move.Off||impact&&impact.Busy)return;
             float u=Clamp01(phase),t=Tau*u,w=Sin(t),legs=Max(left.Leg,right.Leg),arms=Max(left.Arm,right.Arm);
             bool both=m is Move.Golf or Move.Breaking or Move.JabCross or Move.BowStance or Move.Drive or Move.Motorcycle or Move.Cycle or Move.Tango;
@@ -163,9 +240,16 @@ namespace Axis75.Gameplay {
             for(int i=1;i<=3;i++)B(i).localRotation=Quaternion.Euler(bend*.15f,turn/3,0);
             B(4).localRotation=Quaternion.Euler(-bend*.65f,-.35f*(hip+turn),-roll*.5f);
             Vector3 handle=default,spacing=new Vector3(.021f,-.031f,.014f)*h;
+            Quaternion clubL=Quaternion.identity,clubR=Quaternion.identity;
+
             if(m==Move.Golf){
-                var goal=Vector3.Lerp(new(0,.83f,.48f),new(.52f,1.58f,.03f),backswing);
-                goal=Vector3.Lerp(goal,new(-.46f,1.63f,.17f),follow);
+                var turnFrame=Quaternion.Euler(0,hip+turn,0);
+                var shaft=turnFrame*(Quaternion.AngleAxis(94*backswing-102*follow,Vector3.forward)*new Vector3(0,-.995f,.1f));
+                var normal=Quaternion.AngleAxis(-32*backswing+38*follow,shaft)*Vector3.Cross(turnFrame*Vector3.forward,shaft).normalized;
+                clubL=Quaternion.LookRotation(-shaft,-normal);clubR=Quaternion.LookRotation(-shaft,normal);
+                var l=clubL*Palm(-1,h);var r=clubR*Palm(1,h);
+                spacing=shaft*(.054f*h)-(r-l)*.5f;
+                var goal=turnFrame*new Vector3(.14f*(backswing-follow),1.04f+.52f*backswing+.61f*follow,.67f);
                 handle=Club(goal*h,spacing,u);
             }
             for(int s=-1;s<=1;s+=2){
@@ -228,6 +312,32 @@ namespace Axis75.Gameplay {
                 var ht=s<0?leftWrist:rightWrist;
                 Solve(a,foot*h,ft,new Vector3(.13f*s,0,1),145-65*l.knee);
                 B(a+4).rotation=ft?ft.rotation:transform.rotation*Quaternion.Euler(pitch*(1-l.ankle),s*6,0);
+                bool locked=m is Move.Golf or Move.Drive or Move.Cycle or Move.Motorcycle || (m==Move.Forehand&&s>0);
+                var socket=s<0?leftHandle:rightHandle;
+                Quaternion gripRot=Quaternion.identity;
+                Vector3 centre=hand*h;
+                if(locked&&!ht){
+                    if(m==Move.Drive){
+                        gripRot=Quaternion.Euler(0,0,steer)*Quaternion.LookRotation(Vector3.up,Vector3.right*s);
+                        centre+=Vector3.forward*(.071f*h);
+                    }else if(m==Move.Cycle||m==Move.Motorcycle){
+                        gripRot=Quaternion.Euler(0,6.45f*w,0)*Quaternion.LookRotation(-Vector3.right*s,Vector3.up);
+                        centre+=Vector3.forward*.07f*h;
+                    }else if(m==Move.Golf){
+                        gripRot=s<0?clubL:clubR;
+                        centre=hand*h+gripRot*Palm(s,h);
+                    }else{
+                        var shaft=Vector3.Slerp(Vector3.up,new Vector3(.98f,.15f,.08f),Pulse(u,.23f,.58f,.8f));
+                        var face=Vector3.Slerp(Vector3.forward,Vector3.left,finish);
+                        gripRot=Quaternion.LookRotation(shaft,Vector3.Cross(shaft,face));
+                        centre+=gripRot*Palm(s,h);
+                    }
+                    if(socket){
+                        centre=transform.InverseTransformPoint(socket.position);
+                        gripRot=Quaternion.Inverse(transform.rotation)*socket.rotation;
+                    }
+                    hand=(centre-gripRot*Palm(s,h))/h;
+                }
                 if(ht)hand=transform.InverseTransformPoint(ht.position)/h;
                 hand=Vector3.Lerp(hand,new(s*.24f,1.04f,.21f),l.shoulder);
                 if(m!=Move.Golf)B(b-1).localRotation=Quaternion.Euler(0,-s*9,s*18*E(hand.y,1.3f,1.9f));
@@ -242,6 +352,24 @@ namespace Axis75.Gameplay {
                     if(angle>0)hand=(Local(b)+(hand*h-Local(b)).normalized*Radius(b,angle))/h;
                 }
                 Solve(b,hand*h,null,m==Move.Forehand?new Vector3(s*1.1f,-.58f,-.24f):new Vector3(s*.53f,-1,-.48f),148);
+                if(m==Move.Forehand&&s>0&&!socket&&!ht){
+                    var fore=(Local(b+4)-Local(b+2)).normalized;
+                    var axis=Quaternion.FromToRotation(Vector3.forward,fore)*Vector3.up;
+                    var shaft=Quaternion.AngleAxis(-15-48*load-64*Pulse(u,.3f,.6f,.76f)+55*finish,fore)*axis;
+                    gripRot=Quaternion.LookRotation(shaft,Vector3.Cross(shaft,fore));
+                    centre=Local(b+4)+gripRot*Palm(s,h);
+                }
+                if(locked&&!ht){
+                    if(Vector3.Distance(Local(b+4),centre-gripRot*Palm(s,h))<.001f){
+                        Close(b,s,h,gripRot,centre);
+                    }else{
+                        HasLeftGrip=HasRightGrip=false;
+                        Blocked=true;
+                        ClearPads();
+                        return;
+                    }
+                    continue;
+                }
                 if(ht&&l.shoulder==0)B(b+4).rotation=ht.rotation;
                 else if(m==Move.Breaking){
                     // Palm faces down. Fingers point slightly outward.

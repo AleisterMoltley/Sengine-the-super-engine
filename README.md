@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.3.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-v1.3.0-Unity6.unitypackage)** (`.unitypackage`, 172.6 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.3.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-v1.3.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.4.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.4.0/Sengine-v1.4.0-Unity6.unitypackage)** (`.unitypackage`, 175.5 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.4.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.4.0/Sengine-v1.4.0-Unity6.unitypackage.sha256)
 
-**New in v1.3.0** · [Human activities and injury comparisons](#human-activities) · [Integration guide](docs/human-activities.md) · [12 wildlife rigs](#wildlife)
+**New in v1.4.0** · [Watch the grip close-ups and paired performances](#grips-and-motion-capture) · [Integration and checks](docs/performance.md) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-v1.3.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.4.0/Sengine-v1.4.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -53,11 +53,28 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
 
+## Grips and motion capture
+
+[![Tennis grip, wheel contact, handshake and breaking on the two Unity rigs](docs/images/performance.gif)](docs/videos/performance.mp4)
+
+**[Watch the 2:08 Unity reel](docs/videos/performance.mp4)** · [Original MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.4.0/Sengine-Performance.mp4) · [Frame-by-frame CSVs](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.4.0/Sengine-Performance-Measurements.zip)
+
+| Start | What to inspect |
+|---|---|
+| 0:00 | Golf, tennis, steering wheel, motorcycle and bicycle. Each view cuts to both grips in close-up. |
+| 0:30 | Handshake with both role assignments |
+| 0:35 | Two full salsa takes with swapped roles |
+| 1:12 | Modern dance and breaking |
+| 1:28 | Partner stumble, backward slip and forward fall |
+| 1:43 | Performed limp and abdominal guarding |
+
+Add **AxisGripDemo** with **AxisActivity** to see the equipment guides. Use **AxisPerformance** on its own for the recorded sequences. The lower plots show a selected elbow or knee over time. Gold is the CMU source. The second trace is the indicated Unity actor. [Read the setup and measurement limits](docs/performance.md).
+
 ## Human activities
 
 [![Golf swing, jump and restricted shoulder movement on the two Impact rigs](docs/images/activities.gif)](docs/videos/activities.mp4)
 
-**[Watch all 21 chapters · 1:24](docs/videos/activities.mp4)** · [Full MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-Human-Activities.mp4) · [Motion capture measurements](docs/angle-comparison.csv)
+**Earlier v1.3.0 footage, before grip calibration.** [Watch all 21 chapters · 1:24](docs/videos/activities.mp4) · [Full MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-Human-Activities.mp4) · [Motion capture measurements](docs/angle-comparison.csv)
 
 Add **AxisActivity** to either human Impact prefab, press Play and choose an action. Enable Loop for repeated movement. [See the setup and limits](docs/human-activities.md) before combining it with a movement controller.
 

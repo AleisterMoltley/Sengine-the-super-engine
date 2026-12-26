@@ -1,7 +1,10 @@
 Sengine - the super engine
-Unity 6  |  v1.3.0  |  MIT
+Unity 6  |  v1.4.0  |  MIT
 
 Human activities: add AxisActivity to either Impact prefab and select an action.
+Add AxisGripDemo for grip guides. For motion capture, use AxisPerformance
+on its own with a Take selected. For paired takes set Partner to a second
+Impact rig at the same origin and facing. Leave the second rig without a player.
 Use Tools > Sengine > Check human activities for the editor tests.
 Movement reference: CMU Graphics Lab Motion Capture Database (NSF EIA-0196217).
 Wildlife uses the Built-in pipeline. URP and HDRP support covers Axis75 only.

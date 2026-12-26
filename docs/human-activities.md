@@ -1,6 +1,6 @@
 # Human activity prototype
 
-Included in Sengine v1.3.0 with Axis75Impact. Add **AxisActivity** to the root of either Impact prefab in an empty scene. Press Play and select an action. Use one pose writer at a time. Disable other action players, weapon animation and independent movement controllers when sampling in place. Use a uniform scale. Provide a floor collider for physical falls.
+This page describes the v1.3.0 baseline. See [v1.4.0 grip targets and recorded takes](performance.md) for updated instructions. Add **AxisActivity** to the root of either Impact prefab in an empty scene. Press Play and select an action. Use one pose writer at a time. Disable other action players, weapon animation and independent movement controllers when sampling in place. Use a uniform scale. Provide a floor collider for physical falls.
 
 ```csharp
 using Axis75.Gameplay;
