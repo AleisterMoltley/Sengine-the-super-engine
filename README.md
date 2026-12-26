@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.13.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.13.0/Sengine-v1.13.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.13.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.13.0/Sengine-v1.13.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.14.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.14.0/Sengine-v1.14.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.14.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.14.0/Sengine-v1.14.0-Unity6.unitypackage.sha256)
 
-**New in v1.13.0** · [Tango wrist and body tracking](#tango-wrist-and-body-tracking) · [Integration and results](docs/tango-reach.md) · [12 wildlife rigs](#wildlife)
+**New in v1.14.0** · [Tango grip and body alignment](#tango-grip-and-body-alignment) · [Integration and results](docs/tango-grip.md) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.13.0/Sengine-v1.13.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.14.0/Sengine-v1.14.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,16 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Tango grip and body alignment
+
+[![Male and female Unity rigs dancing the eight-step tango](docs/images/tango-grip.gif)](docs/videos/tango-grip.mp4)
+
+[Watch both roles and the test summary](docs/videos/tango-grip.mp4) · [Download MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.14.0/Sengine-Tango-Grip-Motion.mp4) · [Measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.14.0/Sengine-Tango-Grip-Measurements.zip)
+
+For STG2 imports, the palms turn toward each other before the fingers close. Finger flexion follows hand size and palm rotation. In 24,642 matched closed poses the median gap between the nearest hand vertices fell from **7.77 to 2.73 mm**. The grip scan found zero crossing frames over 44,246 paired poses. Mean error across 14 body landmarks fell from **29.85 to 28.81 mm**. The root, legs and 896 full support intervals matched v1.13.
+
+The public reel shows the included choreography. The measurements use a separate local motion capture import. [Setup, measurements and limits](docs/tango-grip.md) · [Verify the exported data](Tools/check_tango_grip.py)
 
 ## Tango wrist and body tracking
 

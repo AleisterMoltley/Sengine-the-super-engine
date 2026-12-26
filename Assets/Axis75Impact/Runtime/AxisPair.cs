@@ -238,13 +238,14 @@ namespace Axis75.Gameplay {
             ShapeHand(leader,48,4);ShapeHand(partner,14,9);
             PalmGap=Vector3.Distance(leader.Joint(14).position+offset*a,partner.Joint(48).position-otherOffset*b);
         }
-        static void Wrap(AxisRig actor,int hand,float weight){
+        // Distribute additional finger flexion across the three phalanges.
+        static void Wrap(AxisRig actor,int hand,float weight,Vector4 curl=default){
             int side=hand==14?-1:1;
             for(int f=0;f<4;f++){
                 int i=hand+5+4*f;
-                actor.Joint(i).localRotation=Quaternion.AngleAxis(-side*weight*3,Vector3.forward);
-                actor.Joint(i+1).localRotation=Quaternion.AngleAxis(-side*weight*(39+f*2),Vector3.forward);
-                actor.Joint(i+2).localRotation=Quaternion.AngleAxis(-side*weight*23,Vector3.forward);
+                actor.Joint(i).localRotation=Quaternion.AngleAxis(-side*(weight*3+curl[f]),Vector3.forward);
+                actor.Joint(i+1).localRotation=Quaternion.AngleAxis(-side*(weight*(39+f*2)+curl[f]*.65f),Vector3.forward);
+                actor.Joint(i+2).localRotation=Quaternion.AngleAxis(-side*(weight*23+curl[f]*.4f),Vector3.forward);
             }
         }
         static void ShapeHand(AxisRig actor,int hand,float bend){
