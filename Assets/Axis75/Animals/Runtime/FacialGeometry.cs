@@ -54,6 +54,10 @@ namespace Axis75.Animals
             for(int j=0;j<steps;j++)Face(cap,first+j,first+(j+1)%steps);
             Oval(Pt(-.151f,.175f,.994f),new Vector3(.089f,.078f,.032f)*radius,ball,3,n:12,rot:orient);
             Oval(Pt(.122f,-.076f,1.017f),new Vector3(.032f,.033f,.017f)*radius,ball,3,n:8,rot:orient);
+            if(human){
+                HumanLids(centre,sign,radius,baseSkin);
+                return;
+            }
             // Each lid travels over the globe. Intermediate and closed targets preserve its convex outline.
             int cols=lite?14:38,rows=lite?5:12;
             string side=sign<0?"L":"R";
@@ -61,26 +65,17 @@ namespace Axis75.Animals
                 int start=pos.Count;float direction=half==0?1:-1;
                 for(int j=0;j<=rows;j++)for(int k=0;k<=cols;k++){
                     float a=PI*(k/(float)cols-.5f),x=Sin(a),y=Cos(a),v=j/(float)rows;
-                    float aperture=human?(half==0?.36f:.266f):(half==0?.66f:.59f);
-                    float tilt=sign*x*(human?.048f:.104f);
+                    float aperture=half==0?.66f:.59f;
+                    float tilt=sign*x*.104f;
                     Vector3 Surface(float blink){
                         float rim=Lerp(direction*aperture,-.076f,blink)+tilt;
                         float t=Asin(Clamp(rim,-.98f,.98f));
                         float phi=Lerp(t,direction*2.00f,Pow(v,1.20f));
                         float reach=1.052f+.32f*v+.162f*Sin(v*PI);
-                        if(human){
-                            float xx=x*(1.045f+.44f*v),yy=Sin(phi)*y*reach;
-                            float zz=Cos(phi)*y*reach;
-                            float edge=SmoothStep(0,1,InverseLerp(.17f,.91f,v));
-                            var mid=Pt(xx,yy,zz);
-                            float hx=centre.x+radius*xx,hy=centre.y+radius*y*direction*1.19f;
-                            var outer=new Vector3(hx,hy,Front(hx,hy)-.0007f);
-                            return Vector3.Lerp(mid,outer,edge);
-                        }
                         return Pt(x*(1.042f+.37f*v),Sin(phi)*y*reach,Cos(phi)*y*reach);
                     }
                     var pt=Surface(0);
-                    var sw=j==0?D(human?14:0):j==1&&half==0?D(human?13:0):skin;
+                    var sw=j==0||j==1&&half==0?D(0):skin;
                     int id=Add(pt,baseSkin,sw);
                     Morph("LidHalf"+side,id,Surface(.55f)-pt);
                     Morph("Blink"+side,id,Surface(1)-pt);

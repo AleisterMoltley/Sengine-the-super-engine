@@ -1,5 +1,14 @@
 Sengine - the super engine
-Unity 6  |  v1.16.0  |  MIT
+Unity 6  |  v1.17.0  |  MIT
+
+Human faces
+Select the FaceRig on a human Base or Impact prefab. During Play choose
+an Expression. Enable Loop Expression for repeats, or Hold Expression
+for a sustained pose. Set Dialogue for a smaller reaction while speaking.
+Use PlayExpression in code, or SampleExpression for a normalized timeline.
+For capture set performance from FacePose.FromTracking and performanceWeight
+to one. The independent viseme control accepts speech timing from your game.
+Tools > Sengine > Check human faces verifies both stock Impact faces.
 
 Human activities: add AxisActivity to either Impact prefab and select an action.
 Add AxisGripDemo for grip guides. Read RacketGrip after HasRightGrip on a

@@ -24,8 +24,9 @@ namespace Axis75.Animals
         static float Contour(float x,float y,float female){
             float a=Abs(x),nose=1-.09f*female;
             return .009f*Gauss(a-.036f,.023f)*Gauss(y-1.653f,.018f)
-             -.0015f*Gauss(a-.032f,.018f)*Gauss(y-1.683f,.013f)
-             +.005f*Gauss(a-.036f,.022f)*Gauss(y-1.702f+.078f*a,.009f)
+             -.002f*Gauss(a-.032f,.018f)*Gauss(y-1.683f,.013f)
+             +.0043f*Gauss(a-.045f,.017f)*Gauss(y-1.675f,.016f)
+             +.004f*Gauss(a-.036f,.022f)*Gauss(y-1.702f+.078f*a,.009f)
              +nose*(.014f*Gauss(a,.0094f)*Gauss(y-1.663f,.032f)
              +.014f*Gauss(a,.0102f)*Gauss(y-1.6445f,.008f)
              +.012f*Gauss(a-.0108f,.006f)*Gauss(y-1.6405f,.0062f)
@@ -36,13 +37,170 @@ namespace Axis75.Animals
              +.0039f*Gauss(a,.021f)*Gauss(y-1.58f,.011f);
         }
         static float Front(float x,float y){float r=x/Prof(y,1);return Prof(y,3)+Prof(y,2)*Sqrt(Max(0,1-r*r))+Contour(x,y,0);}
+        void BrowShape(int k,float x,float weight){
+            string side=x<0?"L":"R";
+            float u=E(.017f,.048f,Abs(x));
+            Morph("Inner"+side,k,new Vector3(-Sign(x)*.0012f,.009f,.0009f)*((1-u)*weight));
+            Morph("Outer"+side,k,new Vector3(Sign(x)*.0004f,.008f,.0006f)*(u*weight));
+            Morph("LowOuter"+side,k,new Vector3(0,-.0056f,.0003f)*(u*weight));
+            Morph("Knit"+side,k,new Vector3(-Sign(x)*.0032f*(1-u),-.006f+.002f*u,.0011f)*weight);
+        }
+        void Sculpt(int k,float x,float y,float front,float corner,float cheek){
+            float a=Abs(x),s=Sign(x);
+            string side=s<0?"L":"R";
+            float forehead=Gauss(a-.032f,.035f)*Gauss(y-1.702f,.013f)*front;
+            BrowShape(k,x,forehead);
+            float lip=Gauss(a,.023f)*front;
+            float upper=Gauss(y-1.617f,.011f)*lip*E(1.611f,1.614f,y);
+            float lower=Gauss(y-1.606f,.011f)*lip*E(1.614f,1.611f,y);
+            float nostril=Gauss(a-.011f,.008f)*Gauss(y-1.638f,.008f)*front;
+            float fold=Gauss(a-(.0155f+.45f*(1.638f-y)),.0038f)*Gauss(y-1.629f,.011f)*front;
+            float ridge=Gauss(a,.012f)*Gauss(y-1.667f,.009f)*front;
+            Morph("Lift"+side,k,new Vector3(s*.0047f,.0083f,-.002f)*corner+Z*(.0012f*fold));
+            Morph("Drop"+side,k,new Vector3(-s*.0007f,-.006f,.0008f)*corner);
+            Morph("Dimple"+side,k,new Vector3(.0038f*s,.0006f,-.0031f)*corner);
+            Morph("Cheek"+side,k,new Vector3(s*.001f,.0047f,.0037f)*cheek-Z*.0015f*fold);
+            Morph("UpperLip",k,new Vector3(0,.005f,.001f)*upper);
+            Morph("LowerLip",k,new Vector3(0,-.0048f,.0004f)*lower);
+            Morph("Sneer"+side,k,new Vector3(s*.001f,.0044f,-.001f)*(nostril+upper*E(.001f,.012f,a))
+                +Z*(.00043f*ridge*Sin((y-1.658f)*980)*E(0,.006f,a)-.0018f*fold));
+            float chin=Gauss(a,.021f)*Gauss(y-1.590f,.016f)*front;
+            Morph("Chin",k,new Vector3(0,.0036f,.002f)*(chin+lower*.53f));
+            Morph("Stretch",k,X*(s*E(.001f,.025f,a)*.010f*Gauss(a-.025f,.022f)*Gauss(y-1.613f,.020f)*front));
+            Morph("Purse",k,new Vector3(-.49f*x,0,.0056f)*Gauss(a,.038f)*Gauss(y-1.612f,.018f)*front);
+            Morph("Crease",k,Z*forehead*(.00048f*Sin((y-1.701f)*1220)*E(1.707f,1.715f,y)
+                +.00056f*Gauss(a-.006f,.0022f)*Gauss(y-1.699f,.009f)));
+        }
+        // The rim follows a sphere. Blend to the socket outside the lash line.
+        void HumanLids(Vector3 c,float side,float r,BoneWeight head){
+            const int cols=48,rows=16;
+            string suffix=side<0?"L":"R";
+            for(int half=0;half<2;half++){
+                bool upper=half==0;
+                float sign=upper?1:-1;
+                for(int j=0;j<=rows;j++)for(int k=0;k<=cols;k++){
+                    float a=PI*(k/(float)cols-.5f),u=Sin(a),v=j/(float)rows;
+                    float t=Pow(v,1.13f);
+                    float envelope=Cos(a),edge=side*u;
+                    Vector3 Surface(float blink){
+                        float baseY=upper?.374f-.05f*edge:-.275f-.027f*edge;
+                        float opening=(baseY+((-.075f-.016f*sign)-baseY)*blink)*envelope+.064f*edge;
+                        float dx=u*(1.028f+.56f*t);
+                        float dy=Lerp(opening,sign*1.19f*envelope+.064f*edge,t);
+                        float x=c.x+r*dx,y=c.y+r*dy;
+                        float skin=Front(x,y);
+                        float zz=c.z+r*Sqrt(Max(0,1.127f-dx*dx-dy*dy));
+                        float h=E(0,upper?.77f:.61f,v);
+                        float eyelid=c.z+r*Sqrt(Max(0,1.127f-u*u*1.07f-opening*opening));
+                        // Carry the orbital transition past the edge of the globe.
+                        float z=Max(zz,Lerp(eyelid,skin,h)+(upper?.0016f:.00045f)*Sin(PI*v)*envelope);
+                        z=Lerp(z,skin-.00045f,E(.94f,1.40f,Abs(dx))*E(.04f,.46f,v));
+                        if(upper)z-=.00083f*Gauss(v-.6f,.10f)*envelope;
+                        z=Lerp(z,skin-.00036f,E(.57f,1,v));
+                        return new Vector3(x,y,z);
+                    }
+                    var pt=Surface(0);
+                    var sw=j==0?D(upper?13:14):j<=2&&upper?D(13):
+                        AnimalCoat.Mix(.075f+(upper?.21f:.115f)*Gauss(v,.44f),0);
+                    int id=Add(pt,head,sw);
+                    Morph("LidHalf"+suffix,id,Surface(.55f)-pt);
+                    Morph("Blink"+suffix,id,Surface(1)-pt);
+                    Morph("EyeWide"+suffix,id,Surface(-.42f)-pt);
+                    if(!upper)Morph("Cheek"+suffix,id,Y*(.0008f*envelope*Sin(v*PI)));
+                    if(k>0&&j>0)Quad(id-cols-2,id-cols-1,id-1,id,!upper);
+                }
+            }
+        }
+        void OralCavity(BoneWeight head,BoneWeight jaw){
+            // Paired lip rims wrap inside the opening. The dark lining runs
+            // from each rim behind the teeth, closing on a common rear seam.
+            const int cols=64,rows=12;
+            for(int half=0;half<2;half++){
+                bool upper=half==0;
+                float dir=upper?1:-1;
+                for(int j=0;j<=rows+9;j++)for(int k=0;k<=cols;k++){
+                    float t=k/32f-1,x=t*.0265f,ax=Abs(x),d=1-t*t;
+                    float v=Clamp01((rows-j)/(float)rows);
+                    float inside=Max(0,(j-rows)/9f);
+                    float border=1.612f+.002f*Gauss(ax-.023f,.006f)-.00038f*Gauss(ax,.003f);
+                    float thickness=(upper?.0057f+.0024f*Gauss(ax-.007f,.005f):.0081f)*d;
+                    float y=border+dir*thickness*(v-.039f);
+                    float z=Front(x,y)+(.0025f*(1-v)+.0027f*Sin(PI*v))*d+.00027f;
+                    float w=Lerp(.53f,upper?0:1,E(.0251f,.018f,ax));
+                    if(inside>0){
+                        float seam=E(.60f,1,inside);
+                        y=Lerp(y+dir*.002f*Sin(PI*inside),1.608f,seam);
+                        z=Lerp(z,.053f,inside);w=Lerp(w,.5f,seam);
+                    }
+                    var color=j>rows?D(j>rows+1?0:1):AnimalCoat.Mix(.78f-.15f*Sin(PI*v)+.19f*E(.24f,0,v),0);
+                    int id=Add(new Vector3(x,y,z),Skin(5,6,w),color);
+                    HumanExpression(id,x,y,z,1-E(.28f,.84f,inside));
+                    float area=d*(1-E(.24f,.89f,inside));
+                    Morph(upper?"UpperLip":"LowerLip",id,new Vector3(0,dir*.0051f,.0007f)*area);
+                    shapes[upper?"LowerLip":"UpperLip"].Remove(id);
+                    Morph("Press",id,new Vector3(0,dir*-.0013f,-.0013f)*area);
+                    if(upper)shapes["Chin"].Remove(id);
+                    else Morph("Chin",id,Y*.0018f*area);
+                    if(k>0&&j>0)Quad(id-cols-2,id-cols-1,id-1,id,upper);
+                }
+            }
+            for(int half=0;half<2;half++){
+                bool upper=half==0;
+                for(int k=-5;k<5;k++){
+                    float t=(k+.5f)*.00685f;
+                    float x=.031f*Sin(t/.031f),z=.085f-.032f*(1-Cos(t/.031f));
+                    float height=(upper?.00525f:.0046f)-.0008f*Abs(t/.032f);
+                    float y=upper?1.6154f:1.6056f;
+                    Tube(12,18,(j,a)=>{
+                        float phi=(j/11f-.5f)*PI;
+                        float Round(float f)=>Sign(f)*Pow(Abs(f),.49f);
+                        var pt=new Vector3(.00339f*Round(Cos(a))*Round(Cos(phi)),height*Round(Sin(a))*Round(Cos(phi)),.002f*Round(Sin(phi)));
+                        return new Vector3(x,y,z)+Quaternion.Euler(0,t/.031f*Rad2Deg,0)*pt;
+                    },(j,b)=>upper?head:jaw,(j,b)=>D(12));
+                }
+            }
+            // Absolute targets along a curved path over the lower incisors.
+            // Retraction samples the same sections in reverse.
+            int start=pos.Count;
+            Vector3 TonguePoint(int j,float a,float reach){
+                float u=j/30f;
+                float taper=Sqrt(Max(.0005f,1-Pow(Clamp01((u-.73f)/.27f),2)));
+                float x=(.0148f-.0038f*u)*Cos(a)*taper;
+                float z=.054f+u*.0245f+Max(0,reach)*.039f*Pow(u,1.16f);
+                float y=reach<0?1.598f+.0035f*Sin(PI*u)+.0048f*Sin(a)*taper:
+                    1.601f+.01375f*E(.060f,.082f,z)-.0083f*E(.090f,.119f,z)+.003f*Sin(a)*taper
+                    +.0022f*Gauss(z-.097f,.007f);
+                y-=.001f*Gauss(x,.003f)*E(.18f,.85f,Sin(a))*Sin(PI*u);
+                return new Vector3(x,y,z);
+            }
+            Tube(31,36,(j,a)=>TonguePoint(j,a,-1),(j,b)=>jaw,(j,b)=>D(j<6?1:j<16?7:b.y>1.601f?5:4));
+            for(int i=start;i<pos.Count;i++){
+                int index=i-start;
+                int j=index<1116?index/36:index==1116?0:30;
+                float a=(index%36)*PI*2/36;
+                void Key(string key,float fraction){
+                    var target=TonguePoint(j,a,fraction);
+                    if(index>=1116){target.x=0;target.y=TonguePoint(j,0,fraction).y;}
+                    Morph(key,i,target-pos[i]);
+                }
+                Key("TongueRaise",0);Key("TonguePass",.24f);Key("TongueMid",.52f);
+                Key("TongueReach",.78f);Key("Tongue",1);
+                float tip=E(.64f,1,j/30f);
+                Morph("TipUp",i,Y*.0142f*tip);
+                Morph("TipDown",i,-Y*.009f*tip);
+                Morph("TipL",i,-X*.012f*tip);
+                Morph("TipR",i,X*.012f*tip);
+            }
+        }
         void HumanExpression(int k,float x,float y,float z,float front){
             float ax=Abs(x),mouth=Gauss(ax,.034f)*Gauss(y-1.613f,.018f)*front;
             float corner=Gauss(ax-.023f,.013f)*Gauss(y-1.613f,.014f)*front;
             float eyebrow=Gauss(ax-.034f,.022f)*Gauss(y-1.701f,.0095f)*front;
             float cheek=Gauss(ax-.038f,.02f)*Gauss(y-1.652f,.017f)*front;
             float sign=Sign(x);
-            Morph("Smile",k,new Vector3(sign*corner*.006f,corner*.008f+cheek*.0037f,-corner*.002f+cheek*.003f));
+            Sculpt(k,x,y,front,corner,cheek);
+
+            Morph("Smile",k,new Vector3(sign*corner*.005f,corner*.008f,-corner*.002f));
             Morph("Frown",k,new Vector3(-sign*corner*.002f,-corner*.005f,0));
             Morph("Round",k,new Vector3(-x*.53f*mouth,0,.009f*mouth));
             Morph("Wide",k,new Vector3(x*.39f*mouth,0,0));
@@ -50,11 +208,22 @@ namespace Axis75.Animals
             Morph(sign<0?"BrowL":"BrowR",k,Y*.009f*eyebrow);
             Morph("BrowDown",k,new Vector3(-sign*.002f,-.005f,.001f)*eyebrow);
             Morph("Nose",k,new Vector3(sign*.003f,.002f,.002f)*Gauss(ax-.013f,.009f)*Gauss(y-1.64f,.009f)*front);
+            Morph("NarrowNose",k,new Vector3(-sign*.003f,0,0)*Gauss(ax-.013f,.009f)*Gauss(y-1.64f,.009f)*front);
             float jaw=E(1.652f,1.58f,y)*E(.012f,.056f,ax);
-            Morph("SoftFace",k,new Vector3(-.007f*sign*jaw,0,-.002f*Gauss(ax,.017f)*Gauss(y-1.647f,.015f)*front));
+            Morph("SoftFace",k,new Vector3(-.0077f*sign*jaw,.0029f*Gauss(y-1.571f,.015f),
+                front*(.0022f*Gauss(ax-.038f,.022f)*Gauss(y-1.654f,.02f)
+                    -.0031f*Gauss(ax,.017f)*Gauss(y-1.647f,.015f)-.002f*Gauss(ax,.031f)*Gauss(y-1.584f,.012f))));
         }
         void HumanHead()
         {
+            // Keep the original indices stable for serialized facial animation curves.
+            foreach(string channel in new[]{"SoftFace","Round","Wide","Smile","Frown","Puff","Nose","BrowL","BrowDown","BrowR",
+                "Press","Tongue","Pupil","LidHalfL","BlinkL","LidHalfR","BlinkR",
+                "InnerL","InnerR","OuterL","OuterR","KnitL","KnitR","EyeWideL","EyeWideR",
+                "LiftL","LiftR","DropL","DropR","DimpleL","DimpleR","CheekL","CheekR",
+                "UpperLip","LowerLip","SneerL","SneerR","Chin","Stretch","Purse","Crease",
+                "TipUp","TipDown","TipL","TipR","LowOuterL","LowOuterR","NarrowNose","TongueRaise","TonguePass","TongueMid","TongueReach"})
+                shapes.Add(channel,new System.Collections.Generic.Dictionary<int,Vector3>());
             const int rows=147,n=144;
             int first=pos.Count;
             var jaw=Skin(6);var head=Skin(5);var skin=AnimalCoat.Mix(0,0);
@@ -65,64 +234,71 @@ namespace Axis75.Animals
                     float t=(l/(float)n-.5f)*PI*2;
                     t-=.47f*Sin(t);
                     float x=Sin(t)*rx,front=E(.14f,.78f,Cos(t)),ax=Abs(x);
-                    float y=h+(.002f*Gauss(ax-.023f,.006f)-.0007f*Gauss(ax,.003f))*Gauss(h-1.612f,.009f)*front;
+                    float y=h+(.002f*Gauss(ax-.023f,.006f)-.00038f*Gauss(ax,.003f))*Gauss(h-1.612f,.009f)*front;
                     float z=z0+Cos(t)*rz+front*Contour(x,h,0);
-                    float socket=E(1.24f,.71f,Sqrt(Pow((ax-.032f)/.0141f,2)+Pow((y-1.684f)/.0069f,2)))*front;
-                    z=Lerp(z,.077f-(ax-.032f)*.39f,socket);
-                    float lip=E(.026f,.019f,ax)*front;
+                    float socket=E(1.36f,.88f,Sqrt(Pow((ax-.032f)/.0141f,2)+Pow((y-1.684f)/.0069f,2)))*front;
+                    z=Lerp(z,.074f-(ax-.032f)*.33f,socket);
+                    float lip=E(.0251f,.018f,ax)*front;
                     float open=j>39?0:1;
-                    float weight=E(1.631f,1.594f,h)*E(-.064f,.026f,z);
-                    weight=Lerp(weight,open,lip*Gauss(h-1.612f,.012f));
-                    float blush=.14f*Gauss(ax-.043f,.022f)*Gauss(y-1.65f,.016f)*front;
+                    float weight=E(1.637f,1.586f,h)*E(-.064f,.026f,z);
+                    weight=Lerp(weight,open,lip*E(.022f,.005f,Abs(h-1.612f)));
+                    float blush=front*(.16f*Gauss(ax-.043f,.022f)*Gauss(y-1.65f,.016f)
+                        +.16f*Gauss(ax-.032f,.018f)*Gauss(y-1.685f,.010f)
+                        +.19f*Gauss(ax-.009f,.009f)*Gauss(y-1.637f,.004f)
+                        +.15f*Gauss(ax-.023f,.007f)*Gauss(y-1.612f,.004f));
                     int id=Add(new Vector3(x,y,z),Skin(5,6,weight),AnimalCoat.Mix(blush,0));
                     HumanExpression(id,x,y,z,front);
-                    if(j>0&&!(j==40&&front>.5f&&ax<.0248f)){int next=first+j*n+(l+1)%n;Quad(id-n,next-n,id,next);}
+                    // The two skin rows at the oral fissure must separate
+                    // with the vermilion, including when the jaw is closed.
+                    float influence=E(.018f,.004f,Abs(h-1.612f))*E(.028f,.018f,ax)*front;
+                    if(influence>0){
+                        bool above=j>=40;
+                        float area=Max(0,1-x*x/(.0265f*.0265f));
+                        void Blend(string name,Vector3 value){
+                            shapes[name].TryGetValue(id,out var before);
+                            shapes[name][id]=Vector3.Lerp(before,value,influence);
+                        }
+                        Blend(above?"LowerLip":"UpperLip",Vector3.zero);
+                        Blend(above?"UpperLip":"LowerLip",Y*((above?.0056f:-.0056f)*area));
+                        if(!above){
+                            Blend("Chin",Y*.0018f*area);
+                            Blend(x<0?"SneerL":"SneerR",Vector3.zero);
+                        }
+                    }
+                    if(j>0&&!(j==40&&front>.5f&&ax<.0227f)){int next=first+j*n+(l+1)%n;Quad(id-n,next-n,id,next);}
                 }
             }
-            // Upper and lower vermilion strips, bound separately. The opening exposes teeth and tongue.
-            for(int half=0;half<2;half++){
-                bool upper=half==0;
-                for(int j=0;j<=12;j++)for(int k=0;k<=64;k++){
-                    float t=k/32f-1,x=t*.0265f,ax=Abs(x),s=Sin(j/12f*PI);
-                    float border=1.612f+.002f*Gauss(ax-.023f,.006f)-.0007f*Gauss(ax,.003f);
-                    float thickness=(upper?.0057f+.0024f*Gauss(ax-.007f,.005f):.0081f)*(1-t*t);
-                    float y=border+(upper?1:-1)*thickness*(j/12f-.045f);
-                    float z=Front(x,y)+(.0025f*(1-j/12f)+.0027f*s)*(1-t*t)+.00023f;
-                    int id=Add(new Vector3(x,y,z),Skin(5,6,Lerp(.53f,upper?0:1,E(.0265f,.019f,ax))),AnimalCoat.Mix(.82f-.14f*s,0));
-                    HumanExpression(id,x,y,z,1);
-                    Morph("Press",id,Y*(upper?-.0014f:.0014f)*(1-t*t));
-                    if(k>0&&j>0)Quad(id-66,id-65,id-1,id,!upper);
-                }
-            }
-            Oval(new Vector3(0,1.603f,.076f),new Vector3(.026f,.017f,.012f),Skin(5,6,.45f),11,n:34);
-            int tongue=pos.Count;
-            Oval(new Vector3(0,1.602f,.075f),new Vector3(.015f,.005f,.011f),jaw,5,n:28);
-            for(int i=tongue;i<pos.Count;i++)Morph("Tongue",i,new Vector3(0,.0017f,.0095f)*E(.076f,.09f,pos[i].z));
-            for(int j=0;j<2;j++)for(int nTooth=-3;nTooth<3;nTooth++){
-                float t=(nTooth+.5f)*.0065f;
-                Oval(new Vector3(t,j==0?1.6148f:1.6069f,.0855f-21*t*t),new Vector3(.0036f,.0047f,.0025f),j==0?head:jaw,12,n:14);
-            }
+            OralCavity(head,jaw);
             for(int i=0;i<2;i++){
                 float sign=i==0?-1:1;
                 Vector3 eye=new Vector3(sign*.032f,1.684f,.0716f);
-                Eye(eye,sign,i==0?7:41,5,.0133f,skin,12,.456f,false,false,true);
-                Vector3 nostril=new Vector3(.009f*sign,1.6382f,Front(.009f,1.6382f)-.00022f);
+                Eye(eye,sign,i==0?7:41,5,.0133f,skin,1.5f,.454f,false,false,true);
+                Vector3 nostril=new Vector3(.009f*sign,1.6382f,Front(.009f,1.6382f)+.00008f);
+                int noseStart=pos.Count;
                 Oval(nostril,new Vector3(.0031f,.00154f,.0014f),head,11,n:16,rot:Quaternion.Euler(0,0,sign*-17));
+                for(int k=noseStart;k<pos.Count;k++)HumanExpression(k,pos[k].x,pos[k].y,pos[k].z,1);
                 int brow=pos.Count;
                 Tube(32,10,(j,t)=>{
                     float v=j/31f,x=sign*(.013f+.041f*v),y=1.6995f+.0049f*Sin(PI*v)-.003f*v;
                     float fat=(.42f+.58f*Sin(PI*Pow(v,.65f)))*(1-.67f*v);
-                    return new Vector3(x,y+.0039f*Cos(t)*fat,Front(x,y)+.0012f+Sin(t)*.00165f*fat);
+                    return new Vector3(x,y+.0031f*Cos(t)*fat,Front(x,y)+.00086f+Sin(t)*.00166f*fat);
                 },(j,v)=>head,(j,v)=>D(13),sign<0);
-                for(int k=brow;k<pos.Count;k++)Morph(i==0?"BrowL":"BrowR",k,Y*.008f);
-                for(int k=brow;k<pos.Count;k++)Morph("BrowDown",k,new Vector3(-.002f*sign,-.004f,.001f));
-                var ear=new Vector3(.075f*sign,1.658f,-.006f);
-                Oval(ear,new Vector3(.011f,.032f,.018f),head,n:26,color:skin);
-                Oval(ear+new Vector3(.009f*sign,0,.005f),new Vector3(.003f,.019f,.009f),head,n:24,color:AnimalCoat.Mix(.51f,0));
-                for(int j=0;j<26;j++){
-                    Vector3 Curve(int k)=>ear+new Vector3(sign*.0078f,.026f*Cos(k*.212f),.014f*Sin(k*.212f));
-                    Line(Curve(j),Curve(j+1),.0025f,.0025f,head,4,8);
+                for(int k=brow;k<pos.Count;k++){
+                    Morph(i==0?"BrowL":"BrowR",k,Y*.008f);
+                    BrowShape(k,pos[k].x,1);
+                    float u=E(.015f,.054f,Abs(pos[k].x));
+                    float shape=.0013f+.0021f*Sin(PI*u);
+                    Morph("SoftFace",k,new Vector3(0,shape-.00051f*Cos((k-brow)*PI*.2f)*Sin(PI*u),.00076f));
                 }
+                for(int k=brow;k<pos.Count;k++)Morph("BrowDown",k,new Vector3(-.002f*sign,-.004f,.001f));
+                var ear=new Vector3(.073f*sign,1.658f,-.006f);
+                Oval(ear,new Vector3(.011f,.031f,.018f),head,n:26,color:skin);
+                Oval(ear+new Vector3(.009f*sign,0,.005f),new Vector3(.003f,.019f,.009f),head,n:24,color:AnimalCoat.Mix(.51f,0));
+                Tube(52,10,(j,t)=>{
+                    float phase=j*.107f;
+                    return ear+new Vector3(sign*(.0072f+.0025f*Sin(t)),
+                        (.025f+.0027f*Cos(t))*Cos(phase),(.014f+.0027f*Cos(t))*Sin(phase));
+                },(j,b)=>head,(j,b)=>AnimalCoat.Mix(.20f,0),sign>0);
             }
         }
         public static Mesh CreateHead(Matrix4x4[] bindposes,out Texture2D texture){
@@ -134,8 +310,14 @@ namespace Axis75.Animals
             bindposes[41]=Matrix4x4.Translate(new Vector3(-.032f,-1.684f,-.0716f));
             mesh.bindposes=bindposes;
             mesh.RecalculateNormals();b.ApplyShapes(mesh,1);
-            texture=new AnimalCoat(new AnimalFrame(new AnimalShape{coat=AnimalBreeds.Hex("c6b5a3"),contrast=AnimalBreeds.Hex("9d534f"),iris=AnimalBreeds.Hex("538788")})).Texture();
-            texture.name="Face Palette";return mesh;
+            texture=new AnimalCoat(new AnimalFrame(new AnimalShape{coat=AnimalBreeds.Hex("bd987e"),contrast=AnimalBreeds.Hex("954f4b"),iris=AnimalBreeds.Hex("538788")})).Texture();
+            // Separate gum, lip and tongue shadows from the skin ramp.
+            Color[] accents={AnimalBreeds.Hex("24121a"),AnimalBreeds.Hex("763e41"),AnimalBreeds.Hex("b45960"),
+                AnimalBreeds.Hex("cb7a77"),AnimalBreeds.Hex("dc8984"),AnimalBreeds.Hex("9d5157")};
+            int[] slots={0,1,4,5,6,7};
+            for(int j=0;j<accents.Length;j++)
+                for(int u=0;u<8;u++)for(int v=111;v<128;v++)texture.SetPixel(8*slots[j]+u,v,accents[j]);
+            texture.Apply();texture.name="Face Palette";return mesh;
         }
     }
 }

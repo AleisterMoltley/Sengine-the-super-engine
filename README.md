@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.16.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.16.0/Sengine-v1.16.0-Unity6.unitypackage)** (`.unitypackage`, 178.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.16.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.16.0/Sengine-v1.16.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.17.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-v1.17.0-Unity6.unitypackage)** (`.unitypackage`, 182.3 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.17.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-v1.17.0-Unity6.unitypackage.sha256)
 
-**New in v1.16.0** · [Breaking, tennis and squirrel climbing](#breaking-tennis-and-squirrel-climbing) · [Results and sources](docs/motion-lab.md) · [Motion audit](#motion-audit-and-sports-grips) · [Tango grip](#tango-grip-and-body-alignment) · [12 wildlife rigs](#wildlife)
+**New in v1.17.0** · [Human facial performance](#human-facial-performance) · [Facial tracking and results](docs/facial-performance.md) · [Breaking and tennis](#breaking-tennis-and-squirrel-climbing) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.16.0/Sengine-v1.16.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-v1.17.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,24 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Human facial performance
+
+[![Both human heads smiling, showing sadness, screaming and extending the tongue in Unity](docs/images/facial-performance.gif)](docs/videos/facial-performance.mp4)
+
+[Watch all 69 settings on both rigs](docs/videos/facial-performance.mp4) · [Full resolution MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-Facial-Performance.mp4) · [Measurement tables and tools](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-Facial-Performance-Measurements.zip) · [Setup and comparison](docs/facial-performance.md)
+
+In Play mode select **FaceRig → Expression** on either human Base or Impact prefab. Try **Joy**, **LowMood**, **Scream** or **TongueOut**. Set intensity and duration, hold a pose, loop it, or blend toward a speaking reaction with **Dialogue**. The face has 52 blend shapes alongside the eye and jaw bones. You can also [drive it from your own OpenFace recordings](docs/facial-performance.md#bring-a-recorded-performance).
+
+| Time | In the reel |
+|---|---|
+| 0:07 | Sadness, lowered gaze and sobbing |
+| 0:17 | Scream, tongue extension and a lip sweep |
+| 0:36 | Affection, fear, anger and other acting cues |
+| 1:51 | Independent eyelids, brows and mouth gestures |
+| 2:29 | Speaking examples and the tracking comparison |
+
+The dialogue setting moved six of seven tested expressions closer to the recorded speech patterns. Calm speech remained slightly closer with the larger cue. See [measurements and limitations](docs/facial-performance.md#what-was-measured). All ten test suites passed on a fresh Built-in import.
 
 ## Breaking, tennis and squirrel climbing
 
@@ -328,7 +346,7 @@ For diagnostics, `LastLift` measures common vertical displacement and `LocalCorr
 |---|---|
 | ![Dog with a dark saddle and short tan coat in the character studio](docs/images/dog.jpg) | ![Striped cat with a curved tail in the character studio](docs/images/cat.jpg) |
 
-Open **Tools → Axis 75 → Charakterstudio** to combine breed presets, change proportions and save a new prefab. On a human, `BodyProfile` controls height, mass and shape. `FaceRig` handles gaze, blinking and speech shapes. `Groom` switches hair or coat detail. Rebuild a groom after changing its style or length, outside your frame loop.
+Open **Tools → Axis 75 → Charakterstudio** to combine breed presets, change proportions and save a new prefab. On a human, `BodyProfile` controls height, mass and shape. `FaceRig` handles [expressions, gaze, blinking and speech shapes](docs/facial-performance.md). `Groom` switches hair or coat detail. Rebuild a groom after changing its style or length, outside your frame loop.
 
 <details>
 <summary>View the face rig and jump to its implementation</summary>

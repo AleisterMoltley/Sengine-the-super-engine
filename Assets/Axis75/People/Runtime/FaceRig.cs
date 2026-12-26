@@ -5,7 +5,7 @@ namespace Axis75
     public enum SpeechShape { Rest, MBP, AA, EE, IH, OH, OO, FV, L, S }
     /// <summary>Overrides the eye and jaw pose after skeletal animation. The caller supplies speech timing.</summary>
     [DisallowMultipleComponent,DefaultExecutionOrder(120)]
-    public sealed class FaceRig:MonoBehaviour
+    public sealed partial class FaceRig:MonoBehaviour
     {
         public Transform gazeTarget;
         [Range(-32,32)] public float yaw;
@@ -24,7 +24,12 @@ namespace Axis75
         float age,blinkTime,nextBlink;float speechOpen,speechRound,speechWide,press,lick;
         float lx,rx,ly,ry;
         int[] channels;
-        static readonly string[] keys={"LidHalfL","BlinkL","LidHalfR","BlinkR","Pupil","Smile","Frown","Round","Wide","Tongue","BrowL","BrowR","BrowDown","Puff","Nose","Press","SoftFace"};
+        static readonly string[] keys={"LidHalfL","BlinkL","LidHalfR","BlinkR","Pupil","Smile","Frown","Round","Wide","Tongue","BrowL","BrowR","BrowDown","Puff","Nose","Press","SoftFace",
+            "InnerL","InnerR","OuterL","OuterR","KnitL","KnitR","EyeWideL","EyeWideR",
+            "LiftL","LiftR","DropL","DropR","DimpleL","DimpleR","CheekL","CheekR",
+            "UpperLip","LowerLip","SneerL","SneerR","Chin","Stretch","Purse","Crease",
+            "TipUp","TipDown","TipL","TipR","LowOuterL","LowOuterR","NarrowNose","TongueRaise","TonguePass","TongueMid","TongueReach"};
+        Mesh boundFace;
         public SkinnedMeshRenderer Skin=>skin;
         public bool IsHuman=>human;
         public void Setup(SkinnedMeshRenderer renderer,Transform skull,Transform eyeL,Transform eyeR,Transform lowerJaw,bool person){
@@ -33,6 +38,7 @@ namespace Axis75
             channels=null;ResetMotion();
         }
         public void ResetMotion(){
+            ResetExpression();
             age=blinkTime=0;nextBlink=1.38f;lx=rx=ly=ry=0;
             speechOpen=speechRound=speechWide=press=lick=0;
         }
@@ -47,6 +53,9 @@ namespace Axis75
                 a+=Atan2(d.x,d.z)*Rad2Deg;
                 b-=Atan2(d.y,Sqrt(d.x*d.x+d.z*d.z))*Rad2Deg;
             }
+            if(seekEyes){
+                x=Clamp(a+jitter,human?-29:-22,human?29:22);y=Clamp(b+vertical,-20,21);
+            }
             float factor=1-Exp(-Max(dt,0)*26);
             float lim=human?29:22;
             x=MoveTowards(x,Lerp(x,Clamp(a+jitter,-lim,lim),factor),420*dt);
@@ -55,19 +64,27 @@ namespace Axis75
         }
         public void Step(float dt){
             if(!skin||!skin.sharedMesh||!left)return;
-            if(channels==null){channels=new int[keys.Length];for(int i=0;i<keys.Length;i++)channels[i]=skin.sharedMesh.GetBlendShapeIndex(keys[i]);}
+            if(channels==null||boundFace!=skin.sharedMesh){
+                boundFace=skin.sharedMesh;
+                channels=new int[human?keys.Length:17];
+                for(int i=0;i<channels.Length;i++)channels[i]=boundFace.GetBlendShapeIndex(keys[i]);
+            }
             dt=Clamp(dt,0,.1f);age+=dt;
             float jitter=0,vertical=0;
             if(saccades){
                 float k=Floor(age*2.39f+.17f*Sin(age*3));
                 jitter=.67f*Sin(k*7.9f)+.115f*Sin(age*13);vertical=.52f*Cos(k*9.1f)+.08f*Sin(age*14);
             }
+            FacePose face=human?AdvanceExpression(dt):default;
+            if(!gazeTarget&&!(axis&&axis.lookAt)){jitter+=face.yaw;vertical+=face.pitch;}
             Track(left,dt,ref lx,ref ly,jitter,vertical);Track(right,dt,ref rx,ref ry,jitter,vertical);
             if(age>=nextBlink){blinkTime=age;nextBlink=age+2.35f+1.6f*Abs(Sin(age*5.7f));}
             float elapsed=age-blinkTime;
             float blink=!autoblink||blinkTime<=0?0:elapsed<.075f?SmoothStep(0,1,elapsed/.075f):1-SmoothStep(0,1,(elapsed-.095f)/.137f);
             float narrows=squint*.68f+smile*.083f;
-            Lid(0,Max(blink,blinkLeft)+narrows+Max(0,ly)*.008f);Lid(2,Max(blink,blinkRight)+narrows+Max(0,ry)*.008f);
+            float lClose=Max(blink,blinkLeft)+narrows+Max(0,ly)*.008f;
+            float rClose=Max(blink,blinkRight)+narrows+Max(0,ry)*.008f;
+            Lid(0,Max(lClose,-face.eyeL));Lid(2,Max(rClose,-face.eyeR));
             float o=0,r=0,w=0,p=0,l=0;
             if(human)switch(viseme){
                 case SpeechShape.MBP:p=1;break;
@@ -84,11 +101,41 @@ namespace Axis75
             speechOpen=Lerp(speechOpen,o*voice,fade);speechRound=Lerp(speechRound,r*voice,fade);speechWide=Lerp(speechWide,w*voice,fade);
             press=Lerp(press,p*voice,fade);lick=Lerp(lick,l*voice,fade);
             float baseOpen=axis?axis.jawOpen:animal?animal.jaw:0;
-            float amount=Clamp01(Max(Max(open,baseOpen),speechOpen));
-            jaw.localRotation=Quaternion.Euler((human?22f:27f)*amount,0,0);
+            float closure=1-press;
+            float extension=Max(tongue,face.tongue)*closure;
+            float aperture=Max(face.open,human?.7f*SmoothStep(0,1,Clamp01(extension/.20f)):0);
+            float amount=Clamp01(Max(Max(open,baseOpen),Max(speechOpen,closure*aperture)));
+            jaw.localRotation=Quaternion.Euler((human?22f:27f)*amount,5.1f*face.jawSide,0);
             Apply(4,pupil);Apply(5,smile);Apply(6,frown);Apply(7,Max(round,speechRound));Apply(8,Max(wide,speechWide));
-            Apply(9,Max(tongue,lick)*Clamp01(3*amount));Apply(10,browLeft);Apply(11,browRight);Apply(12,browDown);
-            Apply(13,puff);Apply(14,flare);Apply(15,press);Apply(16,softness);
+            // A speech L raises the tongue within the teeth. Protrusion is a separate gesture.
+            if(human){
+                float reach=InverseLerp(.2f,1,extension);
+                float lift=Min(Clamp01(extension/.2f),InverseLerp(.18f,.57f,amount));
+                float a=InverseLerp(0,.24f,reach),b=InverseLerp(.24f,.52f,reach),
+                    c=InverseLerp(.52f,.78f,reach),d=InverseLerp(.78f,1,reach);
+                Apply(48,(1-a)*lift);Apply(49,(a-b)*lift);Apply(50,(b-c)*lift);
+                Apply(51,(c-d)*lift);Apply(9,d*lift);
+            }else Apply(9,Max(tongue,lick)*Clamp01(3*amount));
+            Apply(10,browLeft);Apply(11,browRight);Apply(12,browDown);
+            Apply(13,Max(puff,face.puff));Apply(14,Max(flare,face.flare));Apply(15,Max(press,face.press));Apply(16,softness);
+            if(!human)return;
+            Apply(17,face.innerL);Apply(18,face.innerR);
+            Apply(19,face.outerL);Apply(20,face.outerR);
+            Apply(21,-face.innerL);Apply(22,-face.innerR);
+            Apply(23,face.eyeL*(1-Clamp01(lClose)));Apply(24,face.eyeR*(1-Clamp01(rClose)));
+            Apply(25,face.cornerL);Apply(26,face.cornerR);
+            Apply(27,-face.cornerL);Apply(28,-face.cornerR);
+            Apply(29,face.dimpleL);Apply(30,face.dimpleR);
+            Apply(31,Max(smile,face.cheekL));Apply(32,Max(smile,face.cheekR));
+            Apply(33,face.upper*closure);Apply(34,face.lower*closure);
+            Apply(35,face.sneerL*closure);Apply(36,face.sneerR*closure);
+            Apply(37,face.chin);Apply(38,face.width*(1-speechRound));Apply(39,-face.width*(1-speechWide));
+            Apply(40,Max(Abs(face.innerL),Abs(face.innerR)));
+            float free=SmoothStep(0,1,InverseLerp(.63f,.94f,extension))*closure;
+            Apply(41,Max(.68f*lick,face.tip*free));Apply(42,-face.tip*free);
+            Apply(43,-face.side*free);Apply(44,face.side*free);
+            Apply(45,-face.outerL);Apply(46,-face.outerR);
+            Apply(47,-face.flare);
         }
     }
 }
