@@ -194,10 +194,28 @@ namespace Sengine.Wildlife {
             float reach=Vector3.Dot(target-foot.position,transform.forward);
             upper.position+=transform.forward*Clamp(.21f*reach,-.043f*H,.043f*H);
         }
-        for(int n=0;n<(species==1?23:11);n++)for(int j=last;j>=0;j--){
-            var pivot=path[j];
-            var delta=Quaternion.FromToRotation(foot.position-pivot.position,target-pivot.position);
-            pivot.rotation=Quaternion.RotateTowards(Quaternion.identity,delta,j==0?13:7)*pivot.rotation;
+        // A short lever can reverse direction abruptly near the target.
+        // Scale damping by the rig height. Tarsal chains on the gull and
+        // penguin track better with their original undamped solve.
+        float factor=species switch {1 or 3 or 5=>1.55f,2=>.78f,4=>2f,7=>.55f,_=>0};
+        float height=H,baseDamping=height*factor;
+        int passes=species==1?23:factor>0?31:11;
+        for(int n=0;n<passes;n++){
+            if(factor>0&&(foot.position-target).sqrMagnitude<.00000004f*height*height)break;
+            for(int j=last;j>=0;j--){
+                var pivot=path[j];
+                var lever=foot.position-pivot.position;
+                var goal=target-pivot.position;
+                float length=Mathf.Min(lever.sqrMagnitude,goal.sqrMagnitude);
+                if(length<1e-14f)continue;
+                var delta=Quaternion.FromToRotation(lever,goal);
+                if(factor>0){
+                    float damping=baseDamping*(j==last?.22f:.11f);
+                    float gain=length/(length+damping*damping);
+                    delta=Quaternion.Slerp(Quaternion.identity,delta,gain);
+                }
+                pivot.rotation=Quaternion.RotateTowards(Quaternion.identity,delta,j==0?13:7)*pivot.rotation;
+            }
         }
         if(species==1){
             Vector3 correction=target-foot.position;

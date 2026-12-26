@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.14.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.14.0/Sengine-v1.14.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.14.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.14.0/Sengine-v1.14.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.15.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.15.0/Sengine-v1.15.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.15.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.15.0/Sengine-v1.15.0-Unity6.unitypackage.sha256)
 
-**New in v1.14.0** · [Tango grip and body alignment](#tango-grip-and-body-alignment) · [Integration and results](docs/tango-grip.md) · [12 wildlife rigs](#wildlife)
+**New in v1.15.0** · [Motion audit and sports grips](#motion-audit-and-sports-grips) · [Results and sources](docs/motion-audit.md) · [Tango grip](#tango-grip-and-body-alignment) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.14.0/Sengine-v1.14.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.15.0/Sengine-v1.15.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,16 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Motion audit and sports grips
+
+[![Two Unity rigs hitting a forehand, followed by close-ups of the thumb and fingers](docs/images/motion-audit.gif)](docs/videos/motion-audit.mp4)
+
+[Watch the 48-second comparison](docs/videos/motion-audit.mp4) · [Download MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.15.0/Sengine-Motion-Audit.mp4) · [Measurement ZIP](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.15.0/Sengine-Motion-Audit-Measurements.zip) · [Audit and references](docs/motion-audit.md)
+
+Try **AxisActivity → Forehand** with **AxisGripDemo**. The hitting arm now loads, lags and drives through the contact region. Set compactForehand before the swing for a shorter return. Attach your own racket to RacketGrip. Cycle now exposes both pedal positions. The update also adjusts golf, steering, the boxing combination, jumping, reaching, high fives, two stunt clips and wildlife foot placement.
+
+Across 142 detected swings the default right elbow error falls from 37.65° to 12.64°. Cycling knee error falls from 32.42° to 5.00° across nine recordings. These are calibration measurements on the same recordings used for tuning. Grip checks measure the rendered mesh against the handle. Many actions, including animal movement, have technical tests only. See the [48 human runs](docs/motion-audit.csv) and [verification script](Tools/MotionAudit/check.py).
 
 ## Tango grip and body alignment
 

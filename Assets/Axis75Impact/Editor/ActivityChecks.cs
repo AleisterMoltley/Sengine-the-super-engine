@@ -6,6 +6,50 @@ using M=Axis75.Gameplay.AxisActivity.Move;
 
 namespace Sengine.Editor {
  public static class ActivityChecks {
+    // Stock prefabs at unit scale, world forward +Z. This checks the
+    // motion of the racket guide rather than inferring it from the wrist.
+    static void CheckSports(AxisActivity player,Axis75.AxisRig rig){
+        Vector3 Head(float phase){
+            player.Sample(M.Forehand,phase);
+            var grip=player.RacketGrip;
+            return grip.position+grip.rotation*Vector3.forward*.396f;
+        }
+        const float u=AxisActivity.ForehandDrive,dt=1f/240;
+        for(int variant=0;variant<=4;variant++){
+            player.compactForehand=variant*.25f;
+            var velocity=(Head(u+dt)-Head(u-dt))/(2*dt*AxisActivity.Duration(M.Forehand));
+            Head(u);
+            var normal=player.RacketGrip.rotation*Vector3.down;
+            if(velocity.z<7||velocity.y<2||Mathf.Abs(normal.y)>.14f||normal.z<.92f)
+                throw new Exception($"Forehand drive {velocity} / face {normal}");
+            var planted=rig.Joint(38).position;
+            for(int i=0;i<=120;i++){
+                Head(i/120f);
+                if(Vector3.Distance(rig.Joint(38).position,planted)>.0005f)
+                    throw new Exception("Forehand support foot moved");
+                var wrist=rig.Joint(48);
+                if(Vector3.Angle(wrist.right,wrist.position-rig.Joint(46).position)>27)
+                    throw new Exception("Forehand wrist limit");
+            }
+        }
+        player.compactForehand=0;
+        Vector3 axle=default;
+        float radius=0,minKnee=180,maxKnee=0;
+        for(int i=0;i<=120;i++){
+            player.Sample(M.Cycle,i/120f);
+            var l=player.LeftPedal;var r=player.RightPedal;
+            if(i==0){axle=(l+r)*.5f;radius=(l-r).magnitude;}
+            if(Vector3.Distance((l+r)*.5f,axle)>.0005f||Mathf.Abs((l-r).magnitude-radius)>.0005f)
+                throw new Exception("Pedal contact left the crank circle");
+            var thigh=rig.Joint(70).position-rig.Joint(68).position;
+            var shin=rig.Joint(72).position-rig.Joint(70).position;
+            float bend=Vector3.Angle(thigh,shin);
+            minKnee=Mathf.Min(minKnee,bend);maxKnee=Mathf.Max(maxKnee,bend);
+        }
+        if(minKnee<20||minKnee>35||maxKnee<95||maxKnee>115)
+            throw new Exception($"Cycling knee range {minKnee} to {maxKnee}");
+        player.Clear();rig.ResetPose();
+    }
     [MenuItem("Tools/Sengine/Check human activities")]
     public static void Run(){
         foreach(string sex in new[]{"Male","Female"}){
@@ -39,6 +83,7 @@ namespace Sengine.Editor {
                     if(error>.001f||peak>22)throw new Exception("Target or angular discontinuity "+m);
                     if(arms>153||feet>151)throw new Exception("Flexion "+m);
                 }
+                CheckSports(a,rig);
                 var other=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
                     "Assets/Axis75Impact/Prefabs/Axis_"+(sex=="Male"?"Female":"Male")+"_Impact.prefab"));
                 try {

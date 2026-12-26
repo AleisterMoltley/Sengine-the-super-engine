@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 namespace Axis75.Gameplay {
     // All procedural targets are in rig space. External contacts are world-space wrist/ankle frames.
     [DefaultExecutionOrder(90),RequireComponent(typeof(AxisRig)),DisallowMultipleComponent]
-    public sealed class AxisActivity : MonoBehaviour {
+    public sealed partial class AxisActivity : MonoBehaviour {
         public enum Move { Off, Golf, Forehand, Drive, Motorcycle, Cycle, Jump, DolphinDive, FreeFall,
             Scratch, HighFive, Tango, Breaking, JabCross, BowStance, Reach, GuardedWalk }
         public Move action;
@@ -35,8 +35,8 @@ namespace Axis75.Gameplay {
             left=Reduce(left);right=Reduce(right);abdomen=Max(0,abdomen-amount);
         }
         // Flexion landmarks in degrees. CMU 64_01, 16_01, 141_22, 13_17.
-        static readonly float[] lead={28,28,28,28,27,25,35,39,30,14,76,91,85};
-        static readonly float[] trail={20,20,20,21,32,77,106,110,99,26,59,83,82};
+        static readonly float[] lead={28,28,28,28,27,25,35,39,30,14,76,91,64};
+        static readonly float[] trail={20,20,20,21,32,77,106,110,99,26,59,83,68};
         static readonly float[] hopL={26,26,30,37,26,30,32,36,22,24,31,34,30};
         static readonly float[] hopR={31,31,37,45,40,32,33,34,26,30,35,36,32};
         static readonly float[] slap={33,32,32,43,65,112,134,44,71,70,50,15,44};
@@ -132,6 +132,11 @@ namespace Axis75.Gameplay {
             middle.rotation=Quaternion.FromToRotation(tip.position-middle.position,target-middle.position)*middle.rotation;
             tip.localRotation=Quaternion.Euler(0,s*36,-s*12);
         }
+        static readonly Vector3 PedalOffset=new(0,-.093f,.122f);
+        // World-space shoe contacts after a successful Cycle sample.
+        public Vector3 LeftPedal=>B(38).TransformPoint(PedalOffset*stanceHeight);
+        public Vector3 RightPedal=>B(72).TransformPoint(PedalOffset*stanceHeight);
+        float stanceHeight;
         public float Seconds{get;private set;}
         public bool Blocked{get;private set;}
         public int WorstJoint{get;private set;}
@@ -212,7 +217,7 @@ namespace Axis75.Gameplay {
                 both&&arms>.55f || right.Arm>.55f&&m is Move.Forehand or Move.HighFive or Move.Scratch or Move.Reach);
             MaxReachError=0;
             rig.ResetPose();
-            float h=Local(0).y;
+            float h=Local(0).y;stanceHeight=h;
             WorstJoint=-1;
             float ankleL=Local(38).y/h, ankleR=Local(72).y/h;
             if(Blocked||m==Move.GuardedWalk){
@@ -243,28 +248,32 @@ namespace Axis75.Gameplay {
                 return;
             }
             float hip=0,turn=0,bend=5,roll=0,drop=.04f,shift=(left.Leg-right.Leg)*.055f,z=0;
-            float load=Pulse(u,0,.42f,.63f),finish=Pulse(u,.54f,.78f,1);
-            float lift=Pulse(u,0,.35f,1),jab=Pulse(u,.04f,.2f,.39f),cross=Pulse(u,.32f,.52f,.8f);
+            float lift=Pulse(u,0,.35f,1),jab=Pulse(u,.12f,.36f,.59f),cross=Pulse(u,.43f,.61f,.93f);
             float steer=25*w,spin=0;
             float backswing=Pulse(u,.245f,.56f,.75f),follow=E(u,.735f,.91f);
+            Stroke stroke=m==Move.Forehand?Forehand(u):default;
             switch(m){
                 case Move.Golf:
                     hip=34*Pulse(u,.24f,.5f,.72f)-45*E(u,.65f,.865f);
-                    turn=45*backswing-44*follow;bend=30-23*follow;drop=.048f;shift+=.045f*(backswing-follow);break;
-                case Move.Forehand:hip=26*Pulse(u,0,.34f,.57f)-28*Pulse(u,.46f,.68f,1);
-                    turn=36*load-33*finish;drop=.08f+.09f*load;shift+=.09f*(load-finish);break;
+                    turn=45*backswing-44*follow;bend=30-23*follow;drop=.038f-.021f*follow;shift+=.045f*(backswing-follow);break;
+                case Move.Forehand:
+                    hip=stroke.body.x;turn=stroke.body.y-hip;shift+=stroke.body.z;
+                    drop=stroke.bends.z;bend=8;
+                    roll=-10*Pulse(u,.37f,.61f,.88f);break;
                 case Move.Drive:drop=.45f;bend=-12;break;
                 case Move.Motorcycle:drop=.22f;bend=24;roll=-12*w;break;
-                case Move.Cycle:drop=.14f;bend=35;roll=3*w;break;
+                case Move.Cycle:drop=-.008f;bend=35;roll=3*w;break;
                 case Move.Jump:
                     float f=InverseLerp(.43f,.58f,u);
-                    drop=.017f+.207f*Pulse(u,.135f,.318f,.43f)+.087f*Pulse(u,.58f,.615f,.74f)-.5f*9.81f*.3975f*.3975f*f*(1-f)/h;
+                    drop=.017f+.207f*Pulse(u,.135f,.306f,.43f)+.1f*Pulse(u,.58f,.61f,.72f)-.5f*9.81f*.3975f*.3975f*f*(1-f)/h;
                     bend=5+85*Max(0,drop-.04f);lift=Pulse(u,.16f,.42f,.86f);break;
                 case Move.DolphinDive:spin=90;bend=7*w;drop=0;break;
                 case Move.FreeFall:spin=65+12*w;roll=14*Cos(t);drop=0;break;
+                case Move.HighFive:drop=.016f+.014f*Pulse(u,.25f,.42f,.6f);break;
+                case Move.Reach:drop=.014f+.005f*Pulse(u,.56f,.76f,.94f);break;
                 case Move.Tango:drop=.085f;shift+=.075f*Cos(2*t);turn=12*w;z=.15f*(E(u,0,.25f)+E(u,.25f,.5f)-E(u,.5f,.75f)-E(u,.75f,1));break;
                 case Move.Breaking:drop=.67f;bend=76;shift+=.16f*Cos(t);hip=24*w;turn=-15*w;break;
-                case Move.JabCross:hip=12*jab-22*cross;turn=18*jab-21*cross;drop=.1f;shift-=.07f*cross;break;
+                case Move.JabCross:hip=12*jab-22*cross;turn=18*jab-21*cross;drop=.102f+.047f*Pulse(u,.3f,.58f,.81f);shift-=.054f*cross;break;
                 case Move.BowStance:drop=.09f+.12f*lift;z=.105f*lift;turn=-21*lift;break;
             }
             B(0).localPosition+=new Vector3(shift,-drop,z)*h;
@@ -297,19 +306,37 @@ namespace Axis75.Gameplay {
                         if(s>0){float pivot=E(u,.7f,.79f);foot.y+=.024f*pivot;pitch=8*pivot;}
                         break;
                     case Move.Forehand:
-                        hand=s>0?Vector3.Lerp(Vector3.Lerp(new(.28f,1.32f,.42f),new(.56f,1.38f,-.19f),load),new(-.24f,1.61f,.28f),finish):
-                            Vector3.Lerp(new(-.2f,1.29f,.42f),new(.31f,1.39f,.53f),load);
-                        if(s>0)hand=Vector3.Lerp(hand,new(.46f,1.2f,.5f),Pulse(u,.43f,.6f,.75f));
-                        grip=s>0?.83f:0;foot.x=s*.24f;foot.z=-s*.12f;break;
+                        // Load the outside leg, then roll over the ball of the
+                        // rear foot and recover. Leave the support foot planted.
+                        hand=s>0?stroke.hit:stroke.guide;
+                        hand.y+=(s>0?.13f:.093f)*Pulse(u,0,.49f,.81f);
+                        foot.x=s*.241f;foot.z=-s*.093f;
+                        if(s>0){
+                            float returnStep=E(u,.64f,.87f)-E(u,.87f,1);
+                            pitch=19*Pulse(u,.56f,.76f,.98f);
+                            float toe=Sin(pitch*Deg2Rad),rise=1-Cos(pitch*Deg2Rad);
+                            foot.y+=.198f*toe-.085f*rise+.026f*returnStep;
+                            foot.z+=.198f*rise+.086f*toe;
+                            foot.z+=.165f*returnStep;
+                        }
+                        break;
                     case Move.Drive:
-                        hand=new Vector3(0,1.04f,.411f)+Quaternion.Euler(0,0,steer)*Vector3.right*(s*.19f);
+                        hand=new Vector3(0,1.04f,.398f)+Quaternion.Euler(0,0,steer)*Vector3.right*(s*.19f);
                         foot=new(s*.14f,.15f,.754f);pitch=-24;grip=.65f;break;
                     case Move.Motorcycle:case Move.Cycle:
-                        hand=new(s*.31f,1.11f,.64f-s*w*.035f);grip=.7f;
-                        foot=m==Move.Cycle?new(s*.12f,.31f+s*.165f*Cos(t),.13f+s*.165f*w):new(s*.23f,.23f,-.12f);
-                        pitch=m==Move.Cycle?9*s*w:5;break;
+                        hand=new(s*.31f,m==Move.Cycle?1.258f:1.11f,.64f-s*w*.035f);grip=.7f;
+                        // Both pedals share a horizontal axle and stay half a turn apart.
+                        float crank=t-.18f;
+                        foot=m==Move.Cycle?new(s*.12f,.31f+s*.165f*Cos(crank),.13f+s*.165f*Sin(crank)):new(s*.23f,.23f,-.12f);
+                        pitch=m==Move.Cycle?8*s*w:5;
+                        if(m==Move.Cycle){
+                            // Compensate ankle rotation about the shoe contact, not the axle.
+                            var offset=PedalOffset;
+                            foot+=offset-Quaternion.Euler(pitch*(1-l.ankle),s*6,0)*offset;
+                        }
+                        break;
                     case Move.Jump:
-                        foot.y+=Max(0,.017f-drop)+.028f*Sin(PI*InverseLerp(.43f,.58f,u));
+                        foot.y+=Max(0,.017f-drop)+.009f*Sin(PI*InverseLerp(.43f,.58f,u));
                         hand=new(s*.265f,.86f-drop,.05f+.095f*Pulse(u,.12f,.31f,.43f));break;
                     case Move.Scratch:case Move.HighFive:case Move.Reach:
                         if(s>0){
@@ -350,19 +377,20 @@ namespace Axis75.Gameplay {
                 Vector3 centre=hand*h;
                 if(locked&&!ht){
                     if(m==Move.Drive){
-                        gripRot=Quaternion.Euler(0,0,steer)*Quaternion.LookRotation(Vector3.up,Vector3.right*s);
+                        gripRot=Quaternion.Euler(0,0,steer)*Quaternion.LookRotation(Vector3.up,Vector3.right*s)
+                            *Quaternion.AngleAxis(-s*(22+s*w*11),Vector3.forward);
                         centre+=Vector3.forward*(.071f*h);
                     }else if(m==Move.Cycle||m==Move.Motorcycle){
-                        gripRot=Quaternion.Euler(0,6.45f*w,0)*Quaternion.LookRotation(-Vector3.right*s,Vector3.up);
+                        gripRot=Quaternion.Euler(0,6.45f*w,0)*Quaternion.LookRotation(-Vector3.right*s,Vector3.up)
+                            *Quaternion.AngleAxis(s*(m==Move.Cycle?14:15+12*s*w),Vector3.forward);
                         centre+=Vector3.forward*.07f*h;
                     }else if(m==Move.Golf){
                         gripRot=s<0?clubL:clubR;
                         centre=hand*h+gripRot*Palm(s,h);
                     }else{
-                        var shaft=Vector3.Slerp(Vector3.up,new Vector3(.98f,.15f,.08f),Pulse(u,.23f,.58f,.8f));
-                        var face=Vector3.Slerp(Vector3.forward,Vector3.left,finish);
-                        gripRot=Quaternion.LookRotation(shaft,Vector3.Cross(shaft,face));
-                        centre+=gripRot*Palm(s,h);
+                        // The procedural racquet follows the solved wrist below.
+                        gripRot=Quaternion.identity;
+                        centre+=Palm(s,h);
                     }
                     if(socket){
                         centre=transform.InverseTransformPoint(socket.position);
@@ -370,30 +398,54 @@ namespace Axis75.Gameplay {
                     }
                     hand=(centre-gripRot*Palm(s,h))/h;
                 }
+                if(m==Move.Forehand&&!ht&&(s<0||!socket)){
+                    float bendTarget=s<0?stroke.bends.x:stroke.bends.y;
+                    if(s>0){
+                        // Flex the elbow during the unit turn and carry the shorter
+                        // radius through the finish. Both styles share a ready pose.
+                        float mix=Clamp01(compactForehand)*E(u,.02f,.3f)*(1-E(u,.84f,1));
+                        bendTarget=Lerp(bendTarget,104-15*Pulse(u,.45f,.6f,.71f),mix);
+                    }
+                    hand=(Local(b)+hand.normalized*Radius(b,bendTarget))/h;
+                }
                 if(ht)hand=transform.InverseTransformPoint(ht.position)/h;
                 hand=Vector3.Lerp(hand,new(s*.24f,1.04f,.21f),l.shoulder);
-                if(m!=Move.Golf)B(b-1).localRotation=Quaternion.Euler(0,-s*9,s*18*E(hand.y,1.3f,1.9f));
+                if(m==Move.Forehand&&!ht)B(b-1).localRotation=Quaternion.Euler(0,-s*6,0);
+                else if(m!=Move.Golf)B(b-1).localRotation=Quaternion.Euler(0,-s*9,s*18*E(hand.y,1.3f,1.9f));
                 if(!ht&&l.shoulder==0){
                     float angle=m switch {
                         Move.Jump=>Curve(s<0?hopL:hopR,u),
-                        Move.HighFive when s>0=>Curve(slap,u),
-                        Move.JabCross=>Lerp(137,28,s<0?jab:cross),
-                        Move.Reach when s>0=>36+29*Pulse(u,0,.16f,.32f)+21*Pulse(u,.74f,.85f,1),
+                        Move.HighFive=>s>0?Curve(slap,u):34+19*Pulse(u,.31f,.62f,.84f),
+                        Move.JabCross=>s<0?Lerp(143-32*Pulse(u,.35f,.64f,1),60,jab):Lerp(141-27*Pulse(u,.1f,.53f,1),28,cross),
+                        Move.Reach=>(s<0?28:25)+20*Pulse(u,.14f,.37f,.55f)+35*Pulse(u,.6f,.81f,1),
                         _=>-1
                     };
                     if(angle>0)hand=(Local(b)+(hand*h-Local(b)).normalized*Radius(b,angle))/h;
                 }
-                Solve(b,hand*h,null,m==Move.Forehand?new Vector3(s*1.1f,-.58f,-.24f):new Vector3(s*.53f,-1,-.48f),148);
+                var elbowPole=m==Move.Forehand?(s>0?stroke.pole:stroke.freePole):
+                    m==Move.Drive?new Vector3(s*1.1f,-.52f+.28f*s*w,-.46f):new Vector3(s*.53f,-1,-.48f);
+                if(m==Move.Golf&&!socket&&!ht){
+                    var line=(hand*h-Local(b)).normalized;
+                    var aim=Vector3.ProjectOnPlane(gripRot*Vector3.left*s,line);
+                    if(aim.sqrMagnitude>.0001f)elbowPole=Vector3.Lerp(elbowPole,aim.normalized,.43f);
+                }
+                Solve(b,hand*h,null,elbowPole,148);
                 if(m==Move.Forehand&&s>0&&!socket&&!ht){
                     var fore=(Local(b+4)-Local(b+2)).normalized;
-                    var axis=Quaternion.FromToRotation(Vector3.forward,fore)*Vector3.up;
-                    var shaft=Quaternion.AngleAxis(-15-48*load-64*Pulse(u,.3f,.6f,.76f)+55*finish,fore)*axis;
+                    // Keep the shaft clear of the forearm while allowing wrist lag.
+                    var axis=Vector3.ProjectOnPlane(stroke.shaft,fore).normalized;
+                    var shaft=Vector3.RotateTowards(axis,stroke.shaft.normalized,26*Deg2Rad,0);
                     gripRot=Quaternion.LookRotation(shaft,Vector3.Cross(shaft,fore));
                     centre=Local(b+4)+gripRot*Palm(s,h);
                 }
                 if(locked&&!ht){
                     if(Vector3.Distance(Local(b+4),centre-gripRot*Palm(s,h))<.001f){
                         Close(b,s,h,gripRot,centre);
+                        if(m==Move.Forehand){
+                            // Slight index separation toward the throat.
+                            var index=B(b+9);
+                            index.localRotation=Quaternion.AngleAxis(-5,Vector3.up)*index.localRotation;
+                        }
                     }else{
                         HasLeftGrip=HasRightGrip=false;
                         Blocked=true;

@@ -3,17 +3,17 @@ namespace Axis75.Gameplay {
  [DefaultExecutionOrder(92),RequireComponent(typeof(AxisActivity)),DisallowMultipleComponent]
  public sealed class AxisGripDemo:MonoBehaviour {
     public Material grip,frame;
-    readonly Transform[] bars=new Transform[68];
+    readonly Transform[] bars=new Transform[69];
     AxisActivity a;
     AxisRig rig;
     GameObject holder;
     int shown;
     void OnEnable(){a=GetComponent<AxisActivity>();rig=GetComponent<AxisRig>();}
-    void OnDisable(){if(holder){holder.SetActive(false);Destroy(holder);}shown=0;}
+    void OnDisable(){if(holder){holder.SetActive(false);if(Application.isPlaying)Destroy(holder);else DestroyImmediate(holder);}shown=0;}
     void Rod(Transform obj,Vector3 start,Vector3 end,float width){
         if(!obj){
             var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            var col=go.GetComponent<Collider>();col.enabled=false;Destroy(col);
+            var col=go.GetComponent<Collider>();col.enabled=false;if(Application.isPlaying)Destroy(col);else DestroyImmediate(col);
             go.transform.SetParent(holder.transform,false);
             obj=go.transform;
             bars[slot]=obj;
@@ -27,8 +27,11 @@ namespace Axis75.Gameplay {
         obj.localScale=new Vector3(width,delta.magnitude*.5f,width);
     }
     int slot;
-    void LateUpdate(){
-     int n=(int)a.action+9;
+    void LateUpdate(){Refresh(a.action);}
+    // Manual previews should call Refresh after AxisActivity.Sample.
+    public void Refresh(AxisActivity.Move move){
+     if(!a)OnEnable();
+     int n=(int)move+9;
      if(!a.enabled||n<10||n>14||!a.HasRightGrip||n!=11&&!a.HasLeftGrip){
          if(holder)holder.SetActive(false);
          return;
@@ -46,7 +49,9 @@ namespace Axis75.Gameplay {
       var end=y+z*.715f;Bar(1,y+z*.073f,end,.014f);Bar(2,end,end+root.right*.105f,.046f);
      }
      if(n==11){
-      Bar(0,y-z*.084f,y+z*.144f,diameter);var side=r.rotation*Vector3.right;
+      Bar(0,y-z*.084f,y+z*.144f,diameter);
+      Bar(68,y-z*.09f,y-z*.079f,diameter*1.14f);
+      var side=a.RacketGrip.rotation*Vector3.right;
       Vector3 Oval(float t)=>y+z*(.396f+.176f*Mathf.Cos(t))+side*(.128f*Mathf.Sin(t));
       for(int q=0;q<32;q++)Bar(q+1,Oval(q*.19635f),Oval((q+1)*.19635f),.014f);
       Bar(33,y+z*.144f,Oval(Mathf.PI-.55f),.014f);Bar(34,y+z*.144f,Oval(Mathf.PI+.55f),.014f);
@@ -72,7 +77,15 @@ namespace Axis75.Gameplay {
       Bar(2,x-z*.08f,y+z*.08f,.021f);
       var hub=(rig.Joint(38).position+rig.Joint(72).position)*.5f;
       Bar(3,mid,hub,.032f);Bar(4,hub,rig.Joint(0).position-root.up*.09f,.033f);
-      if(n==14)Bar(5,rig.Joint(38).position,rig.Joint(72).position,.018f);
+      if(n==14){
+       var lp=a.LeftPedal;var rp=a.RightPedal;
+       var axle=(lp+rp)*.5f;
+       Bar(5,axle-root.right*.085f,axle+root.right*.085f,.029f);
+       Bar(6,axle-root.right*.085f,lp+root.right*.035f,.023f);
+       Bar(7,axle+root.right*.085f,rp-root.right*.035f,.023f);
+       Bar(8,lp-root.right*.054f,lp+root.right*.054f,.023f);
+       Bar(9,rp-root.right*.054f,rp+root.right*.054f,.023f);
+      }
      }
     }
  }
