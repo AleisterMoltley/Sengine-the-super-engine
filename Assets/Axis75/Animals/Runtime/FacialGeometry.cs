@@ -27,11 +27,19 @@ namespace Axis75.Animals
         }
         void Quad(int a,int b,int c,int d,bool flip=false){Face(a,b,c,flip);Face(c,b,d,flip);}
         void Eye(Vector3 centre,float sign,int joint,int head,float radius,Vector2 skin,float yaw,float iris,bool feline,bool lite,bool human=false){
-            Quaternion orient=Quaternion.Euler(human?-.9f:0,sign*yaw,0);
+            Quaternion orient=Quaternion.Euler(human?-.34f:0,sign*yaw,0);
             Vector3 u=orient*X,w=orient*Z;
             Vector3 Pt(float x,float y,float z)=>centre+radius*(x*u+y*Y+z*w);
             var ball=Skin(joint);var baseSkin=Skin(head);
             Oval(centre,Vector3.one*radius,ball,human?8:9,n:lite?18:40);
+            if(human){
+                // Use a continuous row of the sclera ramp. The outer
+                // corners are warmer and darker than the central field.
+                for(int k=pos.Count-842;k<pos.Count;k++){
+                    var local=(pos[k]-centre)/radius;
+                    uv[k]=new Vector2(.51f+.046f*Clamp01(Abs(local.x)+.31f*local.y),.876f);
+                }
+            }
             int steps=lite?28:72;
             int first=pos.Count;
             for(int layer=0;layer<9;layer++){
@@ -43,7 +51,7 @@ namespace Axis75.Animals
                     int color=layer<2?15:layer==2?9:layer>6?9:layer==6?2:Sin(13*j+layer*.34f)>.45f?10:Cos(7*j+.31f)>.39f?9:2;
                     float tone=layer<2?.04f:layer==2?.29f:layer>6?.21f:
                         .71f+.18f*Sin(13*j+layer*.34f)+.091f*Cos(7*j+.31f)
-                        -.16f*Max(0,Sin(a))+.07f*Sin(3*j+layer);
+                        -.22f*Max(0,Sin(a))+.07f*Sin(3*j+layer);
                     int id=Add(Pt(dx,dy,depth),ball,human?new Vector2(tone,.847f):D(color));
                     if(layer==1||layer==2){
                         float ex=dx*(feline?2:1.39f),ey=dy*(feline?1:1.3f);

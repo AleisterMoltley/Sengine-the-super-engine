@@ -58,11 +58,15 @@ namespace Axis75
         public void SetHead(HeadForm form,float weight=1){
             headForm=form;headWeight=Mathf.Clamp01(weight);headMix=0;
         }
-        void ApplyHead(){
+        internal static string IdentityKey(int j,bool negative)=>keys[HeadStart+2*j+(negative?1:0)];
+        internal float IdentityWeight(int j){
             int Row(HeadForm h)=>(uint)h<profiles.GetLength(0)?(int)h:0;
-            int a=Row(headForm),b=Row(secondHead);
+            return .1f*Mathf.Clamp01(headWeight)*Mathf.Lerp(
+                profiles[Row(headForm),j],profiles[Row(secondHead),j],headMix);
+        }
+        void ApplyHead(){
             for(int j=0;j<profiles.GetLength(1);j++){
-                float value=.1f*Mathf.Clamp01(headWeight)*Mathf.Lerp(profiles[a,j],profiles[b,j],headMix);
+                float value=IdentityWeight(j);
                 Apply(HeadStart+2*j,value);Apply(HeadStart+2*j+1,-value);
             }
         }

@@ -166,6 +166,7 @@ namespace Axis75
             for(int k=0;k<rest.Length;k+=Nodes){
                 float extent=lengths[k+1]+lengths[k+2]+lengths[k+3]+lengths[k+4]+lengths[k+5];
                 float softness=loose*Clamp01(extent*5);
+                bool rooted=studio[k+Nodes-1].y>1.635f&&extent<.20f;
                 float omega=Lerp(51,11,softness);
                 var force=(wind*(1+.16f*Sin(age*3+k*.68f))*.98f+Vector3.down*.68f)*scale;
                 bool drape=studio[k+Nodes-1].y<1.589f;
@@ -200,6 +201,12 @@ namespace Axis75
                         delta=point-basePoint;
                         point=basePoint+(delta.sqrMagnitude<1e-12f?axis:delta.normalized*len);
                         if(drape){
+                            // A long section cannot fold back on itself between
+                            // the temple and collar when the head turns.
+                            var neutral=world.MultiplyVector(studio[i]-studio[i-1]).normalized;
+                            var strand=Vector3.RotateTowards(neutral,(point-basePoint).normalized,
+                                Lerp(.40f,.69f,u),0);
+                            point=basePoint+strand*len;
                             // Move a penetrating segment onto the back of the
                             // shoulders along a circular arc around its parent.
                             // The segment keeps its rest length after contact.
@@ -214,12 +221,18 @@ namespace Axis75
                                 float into=Vector3.Dot(point-basePoint,axisBack);
                                 float d=Clamp(into+(body.z-limit)*scale,-len,len);
                                 var tangent=Vector3.ProjectOnPlane(point-basePoint,axisBack);
+                                // Sweep down the shoulder, preserving the length
+                                // constraint even when the predicted point is behind it.
+                                if(Vector3.Dot(tangent,world.MultiplyVector(Vector3.down))<0)
+                                    tangent=world.MultiplyVector(Vector3.down);
                                 if(tangent.sqrMagnitude>1e-12f){
                                     point=basePoint+axisBack*d+tangent.normalized*Sqrt(Max(0,len*len-d*d));
                                 }
                             }
                         }
-                        previous[i]=reset?point:old;current[i]=point;
+                        // Remove normal energy added by the shoulder constraint.
+                        previous[i]=reset?point:drape?Vector3.Lerp(old,point,.18f):old;
+                        current[i]=point;
                     }
                 }
                 for(int j=0;j<Nodes;j++){
@@ -228,6 +241,9 @@ namespace Axis75
                     if(j!=0){
                         var segment=current[i]-current[i-1];
                         turn=Quaternion.FromToRotation(rotation*(rest[i]-rest[i-1]),segment)*rotation;
+                        // A shared short guide can sit on the other side of the
+                        // skull. Do not rotate its locks around a distant pivot.
+                        if(rooted)turn=rotation;
                         if(drape)turn=Quaternion.Slerp(turn,world.rotation,
                             .84f*SmoothStep(0,1,InverseLerp(1.675f,1.49f,studio[i].y)));
                         MaxStretch=Max(MaxStretch,Abs(segment.magnitude/scale-lengths[i]));

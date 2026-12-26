@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.21.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.21.0/Sengine-v1.21.0-Unity6.unitypackage)** (`.unitypackage`, 188.0 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.21.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.21.0/Sengine-v1.21.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.22.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.22.0/Sengine-v1.22.0-Unity6.unitypackage)** (`.unitypackage`, 187.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.22.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.22.0/Sengine-v1.22.0-Unity6.unitypackage.sha256)
 
-**New in v1.21.0** · [Face detail and clothing contact](#face-detail-and-clothing-contact) · [Watch both models](docs/videos/atelier.mp4) · [Speech measurements and setup](docs/atelier.md) · [40 hairstyles](docs/salon.md#choosing-hair) · [30 head forms](#head-forms-and-facial-motion)
+**New in v1.22.0** · [Head proportions, hair fit and speech](#head-proportions-hair-fit-and-speech) · [Watch both models](docs/videos/contour.mp4) · [Setup and capture comparison](docs/contour.md) · [40 hairstyles](docs/salon.md#choosing-hair) · [30 head forms](#head-forms-and-facial-motion)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.21.0/Sengine-v1.21.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.22.0/Sengine-v1.22.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -53,6 +53,27 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
 
+## Head proportions, hair fit and speech
+
+[![Unity comparison of both heads, tongue and jaw motion and the hairline behind the ear](docs/images/contour.gif)](docs/videos/contour.mp4)
+
+[Watch on GitHub](docs/videos/contour.mp4) · [Full resolution](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.22.0/Sengine-Contour.mp4) · [Setup and test methods](docs/contour.md) · [Measurements and probes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.22.0/Sengine-Contour-Measurements.zip)
+
+| Jump to | In the video |
+|---|---|
+| 0:00 | Female and male profiles in 1.21 and 1.22 |
+| 0:12 | Both faces smiling, looking around and moving the tongue across the lip |
+| 0:21 | Timed speech on both rigs |
+| 0:27.5 | Jaw and tongue at quarter speed, male then female, with side views of the animated mesh |
+| 0:39.5 | Hair at the ear during a turn, then short hair, wind, a bun and braids |
+| 1:03.5 | Motion capture plots and results |
+
+The revised heads have less height and depth, larger ears and a higher hairline. The female profile also changes the eyelids, nose, cheeks, jaw and lips. [See the measured proportions and references](docs/contour.md#head-measurements).
+
+Choose the head form first, then call `groom.SetStyle(...)` to fit the hair. After changing a head, call `groom.Rebuild()`. Across both default heads and 40 styles, zero of 14,400 sampled hairline vertices sat more than 0.5 mm above the scalp. The [ear check](docs/contour.md#hair-fit) also found no penetrations beyond that threshold in 960 samples. Check your own accessories and custom heads.
+
+In 87 [PB2007](https://zenodo.org/records/6390598) A onsets, the mean jaw opening now peaks at 80 ms, matching the recording. The previous peak came at 50 ms. The median absolute error on individual peaks remains 40 ms. Across 221 recordings, the tongue blade and body tracked vertical motion more closely. [Some secondary distance measures still show excessive smoothing](docs/contour.md#cross-checks).
+
 ## Face detail and clothing contact
 
 [![Unity comparison with both face profiles, timed speech and hair moving over a padded collar](docs/images/atelier.gif)](docs/videos/atelier.mp4)
@@ -69,7 +90,7 @@ Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose 
 
 **Faces.** The female profile has a smoother cheek-to-jaw transition and revised chin and nose projection. Both rigs have new ear contours, eyelid folds, iris shading and lip textures. All 82 blend shapes keep their indices.
 
-**Speech.** The live jaw reaches 90% of a vowel opening in 42 ms, down from 64 ms. Timed speech follows a separate curve. Across 221 [PB2007](https://zenodo.org/records/6390598) recordings, jaw correlation improved from 0.518 to 0.523. The average A peak still comes 30 ms early. [See the secondary comparisons and limitations](docs/atelier.md#motion-capture-comparison).
+**Speech.** The live jaw reaches 90% of a vowel opening in 42 ms, down from 64 ms. Timed speech follows a separate curve. Across 221 [PB2007](https://zenodo.org/records/6390598) recordings, jaw correlation improved from 0.518 to 0.523. In 1.21 the average A peak came 30 ms early. [See the 1.22 update](docs/contour.md#timing-around-sound-onsets). [See the secondary comparisons and limitations](docs/atelier.md#motion-capture-comparison).
 
 **Clothing.** Enable **Hair Contact** on [OutfitBinding](docs/atelier.md#clothing-setup) to keep draping hair outside a fitted top. Tests on both rigs flagged 1,192 of 1,800 jacket frames in 1.20 and zero in 1.21. The thinner top passed in both versions. Custom outfits and extreme poses need separate checks.
 
@@ -698,7 +719,7 @@ Automatic recovery waits for the body to settle and checks for standing room. Ch
 
 ## Run the checks
 
-**Human hair and faces** — Under **Tools → Sengine** run **Check human hair**, **Check hair at shoulders**, **Check hair against clothing** and **Check human faces**. The two Impact rigs cover 80 hair and rig combinations, 3,060 shoulder frames, 3,600 clothing frames and 4,278 head and expression combinations. All thirteen suites passed after importing the full 1.21 package into a clean Unity 6000.3.21f1 Built-in project on macOS. See the [test scope](docs/atelier.md#verification) and [measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.21.0/Sengine-Atelier-Measurements.zip).
+**Human hair and faces** — Under **Tools → Sengine** run **Check human hair**, **Check hair at shoulders**, **Check hair against clothing** and **Check human faces**. The two Impact rigs cover 80 hair and rig combinations, 3,060 shoulder frames, 3,600 clothing frames and 4,278 head and expression combinations. All thirteen suites passed after importing the full 1.22 package into a clean Unity 6000.3.21f1 Built-in project on macOS. See the [test scope](docs/contour.md#verification) and [measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.22.0/Sengine-Contour-Measurements.zip).
 
 **Wildlife** — In a disposable project, run Unity with `-batchmode -nographics -quit -executeMethod Sengine.Wildlife.ImportWild.Test`. Look for `RESULT 84 incomplete=0`. The suite covers eight land animals across ten courses each and four underwater cases. Completion checks do not measure anatomical accuracy. [Download the test data](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Checks.zip) or [inspect the generation and capture sources](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Sources.zip).
 

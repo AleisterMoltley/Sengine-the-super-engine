@@ -237,16 +237,18 @@ namespace Axis75
                 mesh.RecalculateBounds();return mesh;
             }
             static Vector3 Normal(float angle,float t)=>new Vector3(Sin(angle)*Sin(t),Cos(t),Cos(angle)*Sin(t));
-            static float Line(float angle)=>1.15f+.61f*(1-Cos(angle))+.101f*Cos(angle*4)+.065f*Sin(3*angle);
+            ScalpSurface scalp;
+            float Line(float angle)=>scalp.Hairline(angle);
             void Hair(bool low){
                 float length=g.builtLength,bulk=Min(.023f,length*.43f)*g.volume;
-                var center=new Vector3(0,1.701f,-.013f);
-                var radii=new Vector3(.084f+bulk*.48f,.114f+bulk*.63f,.108f+bulk*.52f);
+                scalp??=new ScalpSurface(g,source);
+
                 var skin=new BoneWeight{weight0=1,boneIndex0=5};
                 int cols=low?42:90,rows=low?11:21;
                 for(int i=0;i<=rows;i++)for(int j=0;j<cols;j++){
                     float a=j*2*PI/cols;var n=Normal(a,Line(a)*i/rows);
-                    int k=Push(center+Vector3.Scale(radii,n),n,new Vector2(.27f,.5f),skin);
+                    float h=Lerp(1.6f+bulk*500,-1.6f,SmoothStep(0,1,InverseLerp(.82f,1,i/(float)rows)));
+                    int k=Push(scalp.Point(n,h)*.001f,n,new Vector2(.27f,.5f),skin);
                     int next=j==cols-1?k-j:k+1;
                     if(i>0&&j>0)Quad(k-1-cols,k-cols,k-1,k);
                     if(i>0&&j==cols-1)Quad(k-cols,next-cols,k,next);
@@ -254,12 +256,13 @@ namespace Axis75
                 int count=RoundToInt(g.density*(low?125:615));
                 int parts=low?6:Clamp(CeilToInt(7+length*19),7,20);
                 for(int j=0;j<count;j++){
-                    float a=PI*S(),limit=Line(a),start=limit*Pow(R(),.85f),shade=.36f+.62f*R();
+                    float a=PI*S(),limit=Line(a),start=(limit-.05f)*Pow(R(),.85f),shade=.36f+.62f*R();
                     float extent=length*(.77f+.32f*R()),phase=R()*2*PI;
                     float thick=(low?.013f:.0052f)*(.48f+.73f*R());
                     float curl=g.style==HairStyle.Wavy?.008f:g.style==HairStyle.Curly?.012f:.0018f;
                     float freq=g.style==HairStyle.Curly?123:58;
                     float sector=Sign(a-g.part*.85f);
+                    float shortCut=SmoothStep(0,1,InverseLerp(.16f,.07f,length));
                     for(int i=0;i<=parts;i++){
                         float t=(float)i/parts,arc=extent*t;
                         float sweep=SmoothStep(0,1,Min(1,arc/.205f));
@@ -267,20 +270,31 @@ namespace Axis75
                         float turn=Min(start+arc*8.15f,1.81f+.38f*Max(0,-Cos(theta)));
                         float fall=Max(0,arc-Max(0,turn-start)/8.15f);
                         turn=Max(turn,start);
+                        // Short cuts tuck around the ear and end at the
+                        // nape. Longer locks can continue below the hairline.
+                        float line=Line(theta)-.031f;
+                        float tuck=Max(shortCut,SmoothStep(0,1,InverseLerp(1.38f,.81f,Abs(theta))));
+                        turn=Lerp(turn,Min(turn,line-.014f),tuck);
+                        fall*=1-tuck;
                         var n=Normal(theta,turn);
                         var across=new Vector3(Cos(theta),0,-Sin(theta));
                         float wave=Sin(arc*freq+phase)*curl*Min(1,arc*10);
-                        var p=center+Vector3.Scale(radii,n)+n*(.00035f+(.003f+bulk)*Sin(PI*t)*.65f+wave*.48f);
+                        var p=scalp.Point(n,Lerp(-1.6f,bulk*500,SmoothStep(0,1,t*5)))*.001f+n*(.00035f+(.003f+bulk)*Sin(PI*t)*.65f+wave*.48f);
                         p+=across*wave;
                         p.y-=fall;
                         p.x+=sector*SmoothStep(0,1,Min(1,fall/.18f))*(.011f+.015f*Sin(phase));
-                        if(Cos(a)>0&&Abs(theta)<1.17f)p.y=Max(p.y,1.705f+.029f*Cos(theta*1.35f));
-                        p.z-=.016f*Sin(sweep*1.63f)+(.062f+.016f*Sin(phase))*SmoothStep(0,1,fall/.196f);
-                        float width=thick*(.43f+Sin(PI*t)*.67f)*(1-.97f*Pow(t,6));
+                        p.z-=.009f*(1-shortCut)*Sin(sweep*1.63f)+(.062f+.016f*Sin(phase))*SmoothStep(0,1,fall/.196f);
+                        float width=thick*(.33f+Sin(PI*t)*.62f)*(1-.97f*Pow(t,6));
                         float free=Min(.128f,extent*.32f)*t*t*Clamp01(length*5);
                         var c=new Vector2(shade*(.73f+.27f*Sin(PI*t)),.5f);
                         var b=skin;
                         b.boneIndex1=3;b.weight1=.84f*SmoothStep(0,1,fall/.21f);b.weight0=1-b.weight1;
+                        if(i==0){width*=.26f;free=0;}
+                        else if(tuck<.999f){
+                            p=.001f*ScalpSurface.ClearEar(p*1000);
+                            float pin=SmoothStep(0,1,InverseLerp(1.593f,1.628f,p.y));
+                            free*=1-pin;b.weight1*=1-pin;b.weight0=1-b.weight1;
+                        }
                         int k=Push(p-across*width,n-across*.43f,c,b,free);
                         Push(p+across*width,n+across*.43f,c,b,free);
                         if(i>0)Quad(k-2,k-1,k,k+1);

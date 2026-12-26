@@ -200,6 +200,14 @@ namespace Sengine.Editor
                     new SpeechCue(.26f,SpeechShape.AA),new SpeechCue(.5f,SpeechShape.Rest)});
                 a.SeekSpeech(.19f);a.Step(0);
                 Require(Quaternion.Angle(rig.Joint(6).localRotation,Quaternion.identity)<.2f,"Short bilabial");
+                a.PlaySpeech(new[]{new SpeechCue(0,SpeechShape.Rest),new SpeechCue(.3f,SpeechShape.AA),
+                    new SpeechCue(.46f,SpeechShape.Rest)});
+                float JawAt(float t){
+                    a.SeekSpeech(t);a.Step(0);
+                    return Quaternion.Angle(rig.Joint(6).localRotation,Quaternion.identity);
+                }
+                float onset=JawAt(.30f),early=JawAt(.33f),crest=JawAt(.38f);
+                Require(onset<early&&crest>early+.5f&&crest>JawAt(.43f),"Premature AA peak");
                 a.StopSpeech();
                 bool invalid=false;
                 try{a.PlaySpeech(new[]{new SpeechCue(.3f,SpeechShape.OH),new SpeechCue(.1f,SpeechShape.Rest)});}

@@ -6,8 +6,8 @@ namespace Axis75.Animals
     {
         AnimalMesh(){ }
         static readonly float[,] Profile={
-            {1.56f,.017f,.025f,.061f},{1.566f,.035f,.043f,.046f},{1.578f,.049f,.064f,.024f},{1.59f,.059f,.077f,.011f},
-            {1.61f,.065f,.087f,.002f},{1.63f,.068f,.094f,-.004f},{1.66f,.075f,.099f,-.007f},
+            {1.56f,.017f,.025f,.061f},{1.566f,.034f,.043f,.046f},{1.578f,.048f,.064f,.024f},{1.59f,.0565f,.077f,.011f},
+            {1.61f,.0635f,.087f,.002f},{1.63f,.068f,.094f,-.004f},{1.66f,.0734f,.099f,-.007f},
             {1.683f,.077f,.101f,-.009f},{1.706f,.079f,.104f,-.011f},{1.732f,.078f,.101f,-.012f},
             {1.755f,.074f,.095f,-.014f},{1.775f,.066f,.084f,-.015f},{1.792f,.053f,.066f,-.015f},
             {1.804f,.029f,.038f,-.015f},{1.809f,.004f,.005f,-.015f}};
@@ -34,14 +34,16 @@ namespace Axis75.Animals
              +.0043f*Gauss(a-.045f,.017f)*Gauss(y-1.675f,.016f)
              +.0035f*Gauss(a-.036f,.026f)*Gauss(y-1.702f+.078f*a,.011f)
              +nose*(.0119f*Gauss(a,.0114f)*Gauss(y-1.663f,.032f)
-             +.0116f*Gauss(a,.011f)*Gauss(y-1.6465f,.0112f)
-             +.0085f*Gauss(a-.0114f,.0066f)*Gauss(y-1.6415f,.0066f)
+             +.01115f*Gauss(a,.0109f)*Gauss(y-1.646f,.0104f)
+             +.0079f*Gauss(a-.0112f,.0063f)*Gauss(y-1.6418f,.00625f)
              -.0028f*Gauss(a-.0076f,.0037f)*Gauss(y-1.6375f,.0038f))
              +.004f*Gauss(a,.026f)*Gauss(y-1.613f,.016f)
              +.00082f*Gauss(a-.004f,.003f)*Gauss(y-1.629f,.0085f)
              -.00081f*Gauss(a-.023f,.0046f)*Gauss(y-1.616f,.010f)
-             +.0037f*Gauss(a,.025f)*Gauss(y-1.58f,.014f)
-             -.00125f*Gauss(a,.022f)*Gauss(y-1.597f,.005f)
+             +.0033f*Gauss(a,.025f)*Gauss(y-1.58f,.016f)
+             -.00092f*Gauss(a,.022f)*Gauss(y-1.597f,.006f)
+             +.00048f*Gauss(a-.029f,.019f)*Gauss(y-1.667f,.0048f)
+             -.00052f*Gauss(a-.016f,.007f)*Gauss(y-1.634f,.0045f)
              +.00085f*Gauss(a-.051f,.015f)*Gauss(y-1.598f,.024f);
         }
         static float Front(float x,float y){float r=x/Prof(y,1);return Prof(y,3)+Prof(y,2)*Sqrt(Max(0,1-r*r))+Contour(x,y,0);}
@@ -119,30 +121,30 @@ namespace Axis75.Animals
                     float t=Pow(v,1.13f);
                     float envelope=Cos(a),edge=side*u;
                     Vector3 Surface(float blink){
-                        float baseY=upper?.347f-.055f*edge-.024f*u*u:-.279f-.042f*edge+.022f*u*u;
-                        float opening=(baseY+((-.075f-.016f*sign)-baseY)*blink)*envelope+.074f*edge;
+                        float baseY=upper?.343f-.071f*edge-.042f*u*u:-.284f-.030f*edge+.04f*u*u;
+                        float opening=(baseY+((-.075f-.016f*sign)-baseY)*blink)*envelope+.066f*edge;
                         float dx=u*(1.028f+.56f*t);
-                        float dy=Lerp(opening,sign*1.19f*envelope+.074f*edge,t);
+                        float dy=Lerp(opening,sign*1.19f*envelope+.066f*edge,t);
                         float x=c.x+r*dx,y=c.y+r*dy;
                         float skin=Front(x,y);
                         float zz=c.z+r*Sqrt(Max(0,1.127f-dx*dx-dy*dy));
                         float h=E(0,upper?.77f:.61f,v);
                         float eyelid=c.z+r*Sqrt(Max(0,1.127f-u*u*1.07f-opening*opening));
                         // Carry the orbital transition past the edge of the globe.
-                        float z=Max(zz,Lerp(eyelid,skin,h)+(upper?.00118f:.00049f)*Sin(PI*v)*envelope);
+                        float z=Max(zz,Lerp(eyelid,skin,h)+(upper?.00131f:.00067f)*Sin(PI*v)*envelope);
                         z=Lerp(z,skin-.00045f,E(.94f,1.40f,Abs(dx))*E(.04f,.46f,v));
-                        if(upper)z-=.00072f*Gauss(v-.56f,.114f)*envelope;
+                        if(upper)z-=.00081f*Gauss(v-.56f,.099f)*envelope;
                         z=Lerp(z,skin-.00036f,E(.57f,1,v));
                         return new Vector3(x,y,z);
                     }
                     var pt=Surface(0);
                     float duct=E(-.64f,-.97f,edge)*Gauss(v,.26f);
-                    var sw=AnimalCoat.Mix(.063f+.18f*Gauss(v,.49f)+.52f*duct
+                    var sw=AnimalCoat.Mix(.052f+.19f*Gauss(v,.41f)+.62f*duct
                         +(upper?.15f*Gauss(v-.56f,.12f):.016f),0);
-                    if(j==0||upper&&j==1)sw.y=(upper?.58f:2.8f)/128;
+                    if(j==0||upper&&j<=2)sw.y=(upper?.58f:2.8f)/128;
                     int id=Add(pt,head,sw);
                     // Both lids move together to keep the closure line intact.
-                    float canthus=(.71f*edge+.15f*envelope)*.00086f*(1-SmoothStep(0,1,v));
+                    float canthus=(.66f*edge+.075f*envelope)*.00086f*(1-SmoothStep(0,1,v));
                     Morph("SoftFace",id,new Vector3(.00031f*u*(1-v),canthus,.00022f*(1-v)));
                     Morph("LidHalf"+suffix,id,Surface(.55f)-pt);
                     Morph("Blink"+suffix,id,Surface(1)-pt);
@@ -188,7 +190,7 @@ namespace Axis75.Animals
                     Morph("Press",id,new Vector3(0,dir*-.0013f,-.0013f)*area);
                     var fullness=new Vector3(0,dir*.0021f*v,.0016f*Sin(PI*v))*area;
                     if(j<=rows){
-                        var lipDetail=fullness*(upper?.47f:.62f);
+                        var lipDetail=fullness*(upper?.50f:.54f);
                         shapes["SoftFace"].TryGetValue(id,out var baseSoft);
                         Morph("SoftFace",id,baseSoft+lipDetail);
                     }
@@ -306,40 +308,41 @@ namespace Axis75.Animals
             float noseTip=Gauss(ax,.012f)*Gauss(y-1.644f,.008f)*front;
             float jawArc=Gauss(y-1.576f,.029f)*Gauss(ax-.038f,.032f)*E(-.044f,.017f,z);
             var delta=new Vector3(
-                sign*(-.0098f*lower-.0031f*gonion-.0017f*alar*E(0,.01f,ax)
-                    +.0006f*cheekbone+.0014f*pad+.00066f*buccal+.00061f*jawArc),
-                .0094f*tip+.0028f*jawArc+.0038f*gonion+.0009f*pad+.00065f*noseTip,
-                .0032f*pad+.0008f*cheekbone-.0021f*arch+.0017f*round
-                    +.0022f*buccal+.00145f*rim
-                    -.00393f*bridge-.0011f*alar-.00055f*noseTip-.0022f*chin);
+                sign*(-.00975f*lower-.0024f*gonion-.0017f*alar*E(0,.01f,ax)
+                    +.00045f*cheekbone+.00135f*pad+.00111f*buccal+.00165f*jawArc),
+                .0102f*tip+.0033f*jawArc+.0031f*gonion+.0009f*pad+.00065f*noseTip,
+                .0041f*pad+.0006f*cheekbone-.0024f*arch+.0021f*round
+                    +.00255f*buccal+.00161f*rim
+                    -.00393f*bridge-.00128f*alar-.0007f*noseTip-.0030f*chin);
             Morph("SoftFace",k,delta);
         }
         // A cupped pinna with a recessed concha and an antihelix that
         // folds into the lobe. Keep the existing three ring allocations.
         void Auricle(float side,BoneWeight head){
-            var ear=new Vector3(.0718f*side,1.654f,-.004f);
+            var ear=new Vector3(.0713f*side,1.656f,-.005f);
             Vector3 Local(float x,float y,float z)=>ear+
-                new Vector3(side*(x+.071f*y-.19f*z),y,z-.21f*y);
+                new Vector3(side*(x+.064f*y-.24f*z),1.145f*y,z-.205f*y);
             Tube(14,26,(j,a)=>{
                 float phi=(j/13f-.5f)*PI*.98f;
                 float y=.028f*Sin(a)*Cos(phi),z=.0147f*Sin(phi)*(.94f+y*6);
                 float cup=Gauss(y-.001f,.014f)*Gauss(z-.002f,.009f);
-                float x=.010f*Cos(a)*Cos(phi)-.0058f*cup*Max(0,Cos(a))
-                    +.0035f*Gauss(y+.005f,.005f)*Gauss(z-.009f,.004f)*Max(0,Cos(a))
-                    +.0027f*Gauss(y-.010f,.008f)*Gauss(z+.001f,.004f)*Max(0,Cos(a));
+                float x=.010f*Cos(a)*Cos(phi)-.0063f*cup*Max(0,Cos(a))
+                    +.0055f*Gauss(y+.005f,.0055f)*Gauss(z-.009f,.004f)*Max(0,Cos(a))
+                    +.0034f*Gauss(y-.010f,.008f)*Gauss(z+.001f,.004f)
+                    *Max(0,Cos(a))-.0030f*Gauss(y+.002f,.004f)*Gauss(z-.004f,.003f)*Max(0,Cos(a));
                 return Local(x,y,z);
-            },(j,v)=>head,(j,v)=>AnimalCoat.Mix(.13f+.55f*Gauss(v.y-ear.y,.011f)*Gauss(v.z-ear.z,.009f),0),side<0);
+            },(j,v)=>head,(j,v)=>AnimalCoat.Mix(.105f+.77f*Gauss(v.y-ear.y+.002f,.010f)*Gauss(v.z-ear.z-.003f,.0062f),0),side<0);
             Tube(13,24,(j,t)=>{
-                float f=j/12f,a=Lerp(-.69f,3.54f,f);
+                float f=j/12f,a=Lerp(-.77f,3.66f,f);
                 float r=.0027f*(.36f+.64f*Sin(PI*f));
-                return Local(.0069f-.0037f*Pow(2*f-1,4)+r*Sin(t),(.016f+r*Cos(t))*Cos(a)-.001f,
+                return Local(.0069f-.0055f*Pow(2*f-1,4)+r*Sin(t),(.0145f+r*Cos(t))*Cos(a)-.001f,
                     -(.007f+r*Cos(t))*Sin(a)+.002f);
             },(j,v)=>head,(j,v)=>AnimalCoat.Mix(.22f,0),side<0);
             Tube(52,10,(j,t)=>{
                 float f=j/51f,a=Lerp(-1.18f,3.36f,f);
                 float r=.0029f*(.44f+.56f*Sin(PI*Pow(f,.74f)));
-                return Local(.0062f+r*Sin(t)-.0039f*Pow(2*f-1,6),(.0219f+r*Cos(t))*Cos(a),
-                    -(.010f+r*Cos(t))*Sin(a)*(1+.20f*Cos(a)));
+                return Local(.0060f+r*Sin(t)-.0047f*Pow(2*f-1,4),(.0221f+r*Cos(t))*Cos(a),
+                    -(.01035f+r*Cos(t))*Sin(a)*(1+.20f*Cos(a)));
             },(j,v)=>head,(j,v)=>AnimalCoat.Mix(.12f,0),side<0);
         }
         void HumanHead()
@@ -369,6 +372,12 @@ namespace Axis75.Animals
                     float x=Sin(t)*rx,front=E(.14f,.78f,Cos(t)),ax=Abs(x);
                     float y=h+(.002f*Gauss(ax-.023f,.006f)-.00038f*Gauss(ax,.003f))*Gauss(h-1.612f,.009f)*front;
                     float z=z0+Cos(t)*rz+front*Contour(x,h,0);
+                    // Trim occipital depth and vertex height without
+                    // shifting the facial skeleton or the eye pivots.
+                    z+=.014f*E(-.016f,-.111f,z)*E(1.59f,1.67f,h);
+                    y-=.012f*E(1.732f,1.809f,h);
+                    // Round the underside of the chin into the existing jaw rings.
+                    y+=.0027f*E(1.570f,1.56f,h)*(1-Max(0,Cos(t)));
                     float socket=E(1.36f,.88f,Sqrt(Pow((ax-.032f)/.0141f,2)+Pow((y-1.684f)/.0069f,2)))*front;
                     z=Lerp(z,.074f-(ax-.032f)*.33f,socket);
                     float lip=E(.0251f,.018f,ax)*front;
@@ -403,15 +412,15 @@ namespace Axis75.Animals
                 float sign=i==0?-1:1;
                 Vector3 eye=new Vector3(sign*.032f,1.684f,.0716f);
                 Eye(eye,sign,i==0?7:41,5,.0133f,skin,-.8f,.461f,false,false,true);
-                Vector3 nostril=new Vector3(.009f*sign,1.6382f,Front(.009f,1.6382f)-.00012f);
+                Vector3 nostril=new Vector3(.009f*sign,1.6382f,Front(.009f,1.6382f)+.00003f);
                 int noseStart=pos.Count;
-                Oval(nostril,new Vector3(.00329f,.00139f,.00117f),head,11,n:16,rot:Quaternion.Euler(26,0,sign*-13));
+                Oval(nostril,new Vector3(.00345f,.00146f,.00138f),head,11,n:16,rot:Quaternion.Euler(26,0,sign*-13));
                 for(int k=noseStart;k<pos.Count;k++)HumanExpression(k,pos[k].x,pos[k].y,pos[k].z,1);
                 int brow=pos.Count;
                 Tube(32,10,(j,t)=>{
-                    float v=j/31f,x=sign*(.013f+.041f*v),y=1.6997f+.0043f*Sin(PI*v)-.0024f*v+.00049f*sign;
+                    float v=j/31f,x=sign*(.013f+.041f*v),y=1.6997f+.0047f*Sin(PI*v*.935f)-.0033f*v+.00049f*sign;
                     float fat=(.16f+.84f*Sin(PI*Pow(v,.65f)))*(1-.59f*v)*(.96f+.06f*Sin(91*v));
-                    return new Vector3(x,y+.0025f*Cos(t)*fat,Front(x,y)+.00049f+Sin(t)*.00105f*fat);
+                    return new Vector3(x,y+.00291f*Cos(t)*fat,Front(x,y)+.00049f+Sin(t)*.00105f*fat);
                 },(j,v)=>head,(j,v)=>D(13),sign<0);
                 for(int k=brow;k<pos.Count;k++){
                     Morph(i==0?"BrowL":"BrowR",k,Y*.008f);
@@ -419,7 +428,7 @@ namespace Axis75.Animals
                     float u=E(.015f,.054f,Abs(pos[k].x));
                     var arc=Y*(.0038f*Sin(u*PI)-.001f);
                     Morph("ArchHigh",k,arc);Morph("ArchLow",k,-arc);
-                    float shape=.00105f+.00175f*Sin(PI*u*.91f);
+                    float shape=.00166f+.00223f*Sin(PI*u*.91f);
                     Morph("SoftFace",k,new Vector3(0,shape-.00043f*Cos((k-brow)*PI*.2f)*Sin(PI*u),-.0011f));
                 }
                 for(int k=brow;k<pos.Count;k++)Morph("BrowDown",k,new Vector3(-.002f*sign,-.004f,.001f));
@@ -428,16 +437,16 @@ namespace Axis75.Animals
             // Stagger the hairline of the brows and carry each fiber with its host.
             for(int side=-1;side<=1;side+=2)for(int j=0;j<68;j++){
                 float sign=side,u=(j+.4f)/68;
-                float x0=sign*(.013f+.041f*u);
+                float x0=sign*(.013f+.0405f*u);
                 float drift=.0018f+.0021f*u;
                 float grow=.0042f*(1-u)-.0006f*u;
-                float jitter=.00079f*Sin(j*21.55f);
+                float jitter=.00057f*Sin(j*21.55f);
                 int start=pos.Count;
                 Tube(3,4,(l,a)=>{
                     float t=l*.5f;
                     float x=x0+sign*drift*t;
                     float fade=(1-t*.88f)*(1-u*.5f);
-                    float y=1.6997f+.0043f*Sin(PI*u)-.0024f*u+.00049f*sign+(t-.43f)*grow+jitter+.00024f*fade*Cos(a);
+                    float y=1.6997f+.0047f*Sin(PI*u*.935f)-.0033f*u+.00049f*sign+(t-.43f)*grow+jitter+.00024f*fade*Cos(a);
                     return new Vector3(x,y,Front(x,y)+.00225f+.00018f*Sin(a)*fade);
                 },(l,p)=>head,(l,p)=>D(13),sign<0);
                 for(int id=start;id<pos.Count;id++){
@@ -447,7 +456,7 @@ namespace Axis75.Animals
                     float w=E(.015f,.054f,Abs(pos[id].x));
                     var arc=Y*(.0038f*Sin(w*PI)-.001f);
                     Morph("ArchHigh",id,arc);Morph("ArchLow",id,-arc);
-                    Morph("SoftFace",id,new Vector3(0,.00105f+.00175f*Sin(w*PI*.91f),-.0011f));
+                    Morph("SoftFace",id,new Vector3(0,.00166f+.00223f*Sin(w*PI*.91f),-.0011f));
                 }
             }
             // Append to preserve the established lip, lid and brow indices.
@@ -455,7 +464,7 @@ namespace Axis75.Animals
                 int root=lashBase[side]+k;
                 float u=Sin((k/48f-.5f)*PI);
                 float edge=(side==0?-1:1)*u;
-                float len=(.0031f+.0013f*Sin(29*k)+.0023f*edge)*Sqrt(1-u*u);
+                float len=(.00235f+.00082f*Sin(29*k)+.0017f*edge)*Sqrt(1-u*u);
                 var dir=new Vector3(u*.63f,.44f+.2f*edge,1);
                 int start=pos.Count;
                 Tube(3,4,(j,a)=>{
@@ -468,7 +477,7 @@ namespace Axis75.Animals
                     float t=Clamp01((id-start)/4*.5f);
                     foreach(var pair in shapes){
                         if(!pair.Value.TryGetValue(root,out var move))continue;
-                        if(pair.Key=="SoftFace")move+=dir*(.00115f*t);
+                        if(pair.Key=="SoftFace")move+=dir*(.00092f*t);
                         if(pair.Key==(side==0?"BlinkL":"BlinkR"))move-=Y*(.004f*t);
                         if(pair.Key==(side==0?"LidHalfL":"LidHalfR"))move-=Y*(.0016f*t);
                         pair.Value[id]=move;
@@ -496,10 +505,10 @@ namespace Axis75.Animals
                         float lip=Clamp01((j-795)/12f);
                         float ridge=Sin(105*t+3*lip*Sin(12*t))*.024f+.022f*Sin(222*t);
                         float light=Sin(PI*lip)*(1-t*t);
-                        var red=Color.Lerp(AnimalBreeds.Hex("a05a53"),AnimalBreeds.Hex("dd8a80"),
+                        var red=Color.Lerp(AnimalBreeds.Hex("9e5856"),AnimalBreeds.Hex("dd8984"),
                             (u<.5f?.37f:.59f)*light+.22f+ridge*light);
-                        red=Color.Lerp(red,skin,.61f*Gauss(lip,.17f)+.25f*E(.73f,1,Abs(t)));
-                        red=Color.Lerp(red,AnimalBreeds.Hex("441d22"),.51f*E(.76f,1,lip));
+                        red=Color.Lerp(red,skin,.72f*Gauss(lip,.20f)+.35f*E(.69f,1,Abs(t)));
+                        red=Color.Lerp(red,AnimalBreeds.Hex("441d22"),.40f*E(.75f,1,lip));
                         colors[j*size+i]=Color.Lerp(red,AnimalBreeds.Hex("180b12"),E(807,810,j));
                         continue;
                     }
@@ -512,14 +521,16 @@ namespace Axis75.Animals
                     float orbit=Spot(.033f,1.682f,.023f,.015f);
                     float nose=Spot(.005f,1.643f,.013f,.009f);
                     float fold=Spot(.016f+.45f*(1.638f-y),1.628f,.0038f,.014f);
-                    float shadowing=.41f*orbit+.16f*fold+.44f*Spot(.007f,1.635f,.013f,.003f)
+                    float tear=Spot(.023f,1.671f,.010f,.0041f);
+                    float temple=Spot(.063f,1.686f,.012f,.026f);
+                    float shadowing=.30f*orbit+.11f*tear+.17f*temple+.18f*fold+.28f*Spot(.007f,1.635f,.013f,.003f)
                         +.32f*Spot(0,1.599f,.016f,.0036f)+.23f*Spot(.027f,1.614f,.005f,.006f);
-                    float warm=.94f*cheek+.61f*nose+.17f*Spot(0,1.611f,.035f,.017f);
+                    float warm=1.06f*cheek+.55f*nose+.17f*Spot(0,1.611f,.035f,.017f);
                     float mottling=(Mathf.PerlinNoise(i*.088f,j*.074f)-.5f)*.068f;
                     float grain=(Mathf.PerlinNoise(i*.537f+.06f,j*.61f)-.5f)*.099f;
                     float freckle=E(.722f,.9f,Mathf.PerlinNoise(.316f*i,.334f*j))*(cheek+.62f*nose);
-                    Color c=skin+.82f*warmth*warm-shadow*(shadowing+1.24f*freckle)
-                        +Color.white*(.54f*grain+.60f*mottling+.025f*Spot(0,1.678f,.008f,.026f));
+                    Color c=skin+.82f*warmth*warm-shadow*(shadowing+1.11f*freckle)
+                        +Color.white*(.56f*grain+.58f*mottling+.025f*Spot(0,1.678f,.008f,.026f));
                     c.a=1;colors[j*size+i]=c;
                 }
             }
@@ -557,6 +568,8 @@ namespace Axis75.Animals
                     AnimalBreeds.Hex("68958b"),E(9,124,u)));
             for(int u=64;u<72;u++)for(int v=111;v<128;v++)
                 texture.SetPixel(u,v,AnimalBreeds.Hex("d2c5bd"));
+            for(int u=64;u<73;u++)for(int v=111;v<114;v++)
+                texture.SetPixel(u,v,Color.Lerp(AnimalBreeds.Hex("e2d6c9"),AnimalBreeds.Hex("ac8073"),E(65,72,u)));
             texture.Apply();
             var palette=texture;texture=SkinMap(palette);
             if(Application.isPlaying)Object.Destroy(palette);else Object.DestroyImmediate(palette);

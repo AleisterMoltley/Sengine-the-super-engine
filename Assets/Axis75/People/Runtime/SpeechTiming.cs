@@ -88,13 +88,13 @@ namespace Axis75
             int lo=0,hi=line.Length;
             while(lo<hi){
                 int mid=(lo+hi)/2;
-                if(line[mid].time<speechTime-.15f)lo=mid+1;else hi=mid;
+                if(line[mid].time<speechTime-.24f)lo=mid+1;else hi=mid;
             }
             speechOpen=speechRound=speechWide=press=lick=dorsum=retract=lipsApart=0;
             float aperture=0,lipJaw=0,jawSeal=0;
             for(int i=Max(0,lo-1);i<line.Length;i++){
                 float a=speechTime-line[i].time;
-                if(a<-.17f)break;
+                if(a<-.25f)break;
                 float b=i+1<line.Length?speechTime-line[i+1].time:-1;
                 float Band(float lead,float radius)=>
                     vol*(Envelope(a+lead,radius)-Envelope(b+lead,radius));
@@ -111,10 +111,17 @@ namespace Axis75
                     case SpeechShape.OH:x.jaw+=.032f*q;x.part-=.092f*q;break;
                     case SpeechShape.OO:x.jaw-=.035f*q;x.body-=.11f*q;x.part+=.101f*q;x.tip+=.23f*q;break;
                     case SpeechShape.EE:x.jaw-=.019f*q;x.tip-=.063f*q;x.body-=.079f*q;x.part+=.104f*q;break;
-                    case SpeechShape.L:x.tip-=.077f*q;x.part-=.015f*q;x.body+=.055f*q;break;
+                    case SpeechShape.L:x.tip-=.11f*q;x.part-=.015f*q;x.body+=.036f*q;break;
+                    case SpeechShape.TDN:x.jaw-=.050f*q;x.part+=.099f*q;x.tip-=.20f*q;x.body-=.102f*q;break;
+                    case SpeechShape.KG:x.jaw-=.06f*q;x.part+=.11f*q;x.tip+=.21f*q;break;
+                    case SpeechShape.R:x.body-=.257f*q;x.tip-=.18f*q;break;
                     case SpeechShape.S:x.jaw-=.015f*q;x.tip-=.102f*q;x.body-=.027f*q;x.part+=.064f*q;break;
                 }
-                float tongue=Weight(.001f,.12f,.545f),lips=Weight(.056f,.103f,.50f);
+                // The blade forms brief consonant contacts, while the
+                // dorsum starts to move towards the following vowel.
+                float blade=Lerp(Band(.018f,.139f),Band(.003f,.032f),.45f);
+                float body=Lerp(Band(.034f,.151f),Band(.008f,.041f),.44f);
+                float lips=Weight(.056f,.103f,.50f);
                 // Give the jaw its own anticipation and closure windows.
                 // A short vowel keeps a distinct accent even between two stops.
                 var sound=line[i].sound;
@@ -122,24 +129,34 @@ namespace Axis75
                 bool stressed=sound==SpeechShape.AA||sound==SpeechShape.OH||sound==SpeechShape.IH;
                 float amount=x.jaw;
                 if(stressed)amount*=1+.21f*SmoothStep(0,1,InverseLerp(.16f,.055f,span));
-                if(sound==SpeechShape.L)amount*=.83f;
+                if(sound==SpeechShape.L){
+                    amount*=.88f;
+                    blade=Lerp(Band(.029f,.120f),Band(.005f,.036f),.51f);
+                }
                 if(sound==SpeechShape.OO)amount*=.74f;
                 float jaw=stressed?Lerp(Band(.008f,.144f),Band(.004f,.057f),.68f)
                     :Lerp(Band(.008f,.144f),Band(.004f,.059f),.64f);
+                // Let the lower incisors reach their low point after
+                // the lips part. Short vowels still get a distinct accent.
+                if(sound==SpeechShape.AA)
+                    jaw=Lerp(Band(.046f,.185f),Band(-.016f,.080f),.53f);
                 speechOpen+=jaw*amount;
                 jawSeal+=Band(.020f,.051f)*x.seal;
                 lipJaw+=Weight(.008f,.124f,.59f)*x.jaw;
                 speechWide+=lips*x.wide;speechRound+=lips*x.round;
                 press+=Weight(.039f,.050f,.61f)*x.seal;
-                lick+=tongue*x.tip;dorsum+=tongue*x.body;retract+=tongue*x.back;
+                lick+=blade*x.tip;dorsum+=body*x.body;
+                // Forward and backward shifts can be faster than a change
+                // in tongue height, especially across rounded vowels.
+                retract+=Lerp(Band(.016f,.123f),Band(.003f,.025f),.51f)*x.back;
                 aperture+=lips*(x.part+1.93f*x.jaw);
             }
             // Let the lips part before the jaw arrives. Preserve closure on
             // bilabials even when the surrounding vowels are both open.
             float seal=1-SmoothStep(0,1,Min(1,press*1.35f));
             speechOpen*=1-SmoothStep(0,1,Min(1,jawSeal*1.68f));lipJaw*=seal;
-            lipsApart=Clamp01(aperture-1.93f*Lerp(lipJaw,speechOpen,.88f));
-            if(!manualClock&&speechTime>line[line.Length-1].time+.16f)StopSpeech();
+            lipsApart=Clamp01(aperture-1.93f*Lerp(lipJaw,speechOpen,.985f));
+            if(!manualClock&&speechTime>line[line.Length-1].time+.24f)StopSpeech();
         }
     }
 }

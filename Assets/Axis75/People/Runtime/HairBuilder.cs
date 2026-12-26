@@ -25,7 +25,7 @@ namespace Axis75
             static readonly BoneWeight head=new BoneWeight{boneIndex0=5,weight0=1};
             const float Circle=2*PI;
             public HairBuilder(Groom groom,Mesh mesh){
-                g=groom;cut=g.style;source=mesh.bindposes;
+                g=groom;cut=g.style;source=mesh.bindposes;scalp=new ScalpSurface(g,mesh);
                 length=1000*g.builtLength;bulk=g.volume;part=g.part;
             }
             float R()=>(float)rand.NextDouble();
@@ -33,11 +33,9 @@ namespace Axis75
             static float Smooth(float x)=>SmoothStep(0,1,x);
             static Vector3 Direction(float a)=>new Vector3(Sin(a),0,Cos(a));
             static Vector3 Normal(float a,float b)=>Direction(a)*Sin(b)+Y*Cos(b);
-            static Vector3 Surface(Vector3 n,float radius=0)=>O+Vector3.Scale(n,new Vector3(84,113,109))+n*(radius+6.6f*Smooth(n.y*2)*Smooth((.98f-n.y)*3));
-            static float Edge(float a){
-                float side=Abs(Sin(a)),back=Max(0,-Cos(a));
-                return 1.18f+.53f*Pow(side,3)+1.23f*back*back+.039f*Cos(6*a)-.11f*Smooth((side-.82f)/.14f);
-            }
+            readonly ScalpSurface scalp;
+            Vector3 Surface(Vector3 n,float offset=0)=>scalp.Point(n,offset);
+            float Edge(float a)=>scalp.Hairline(a);
             int Guide(System.Func<float,Vector3> path){
                 int first=guides.Count;
                 for(int j=0;j<Nodes;j++)guides.Add(path(j/(Nodes-1f)));
@@ -50,7 +48,13 @@ namespace Axis75
                     float t=Clamp01(s)*(Nodes-1);
                     int j=Min(Nodes-2,FloorToInt(t));
                     int b=RootSlots+guide+j;
-                    weights.Add(new BoneWeight{boneIndex0=b,boneIndex1=b+1,weight0=1-(t-j),weight1=t-j});
+                    // Pin locks beside the ear to the head through the turn.
+                    float fixedPart=Smooth((p.y-1582)/37)*Smooth((75-Abs(p.z+5))/32)
+                        *Smooth((Abs(p.x)-38)/19);
+                    // Short rooted cuts have no freely hanging section.
+                    if(guides[guide+Nodes-1].y>1635)fixedPart=Max(fixedPart,.74f);
+                    weights.Add(new BoneWeight{boneIndex0=b,boneIndex1=b+1,boneIndex2=5,
+                        weight0=(1-(t-j))*(1-fixedPart),weight1=(t-j)*(1-fixedPart),weight2=fixedPart});
                 }
                 return id;
             }
@@ -61,14 +65,21 @@ namespace Axis75
             }
             // Parallel transport keeps a curl's cross section from flipping.
             void Lock(System.Func<float,Vector3> curve,float width,float depth,int steps,float shade,
-                      int guide=-1,float end=.04f,bool round=false,float fixedRoot=0,float arcScale=1){
+                      int guide=-1,float end=.04f,bool round=false,float fixedRoot=0,float arcScale=1,bool rooted=true){
                 int sides=low?4:round?8:6;
                 steps=low?Max(4,steps*3/5):steps;
                 Vector3 lateral=Vector3.zero;
+                var start=curve(0);
+                var radial=Vector3.Scale(start-O,new Vector3(1f/78,1f/109,1f/101)).normalized;
+                // Do not let a broad sweep start below the hairline.
+                float azimuth=Atan2(radial.x,radial.z);
+                float pole=Min(Acos(Clamp(radial.y,-1,1)),Edge(azimuth)-.049f);
+                var root=rooted?Surface(Normal(azimuth,pole),-1.6f):start;
+                Vector3 Trace(float s)=>curve(s)+(root-start)*(1-Smooth(s*4.8f));
                 for(int i=0;i<=steps;i++){
                     float t=i/(float)steps;
-                    var p=curve(t);
-                    var tangent=(curve(Min(1,t+.005f))-curve(Max(0,t-.005f))).normalized;
+                    var p=Trace(t);
+                    var tangent=(Trace(Min(1,t+.005f))-Trace(Max(0,t-.005f))).normalized;
                     if(i==0)lateral=Vector3.Cross(tangent,(p-O).normalized);
                     lateral=Vector3.ProjectOnPlane(lateral,tangent);
                     if(lateral.sqrMagnitude<.00001f)lateral=Vector3.Cross(tangent,Abs(tangent.x)>.8f?Z:X);
@@ -78,7 +89,10 @@ namespace Axis75
                     for(int j=0;j<sides;j++){
                         float phi=Circle*j/sides;
                         float x=Sin(phi),y=Cos(phi);
-                        var pt=p+radius*(x*width*lateral+y*depth*n);
+                        float taper=rooted?Lerp(.19f,1,Smooth(t*6)):1;
+                        var pt=p+radius*taper*(x*width*lateral+y*depth*n);
+                        if(guide>=0&&(!rooted||i>0)&&(guides[guide+Nodes-1].y<1710||
+                            (pt.y<1693&&Abs(pt.z+5)<24)))pt=ScalpSurface.ClearEar(pt);
                         var normal=lateral*(x*depth)+n*(y*width);
                         int k=Add(pt,normal,.5f+.48f*x,shade*(.77f+.23f*Sin(t*PI)),guide,arcScale*InverseLerp(fixedRoot,1,t));
                         if(i>0){
@@ -101,11 +115,14 @@ namespace Axis75
                 int m=low?60:120,n=low?16:30;
                 for(int i=0;i<=n;i++)for(int j=0;j<=m;j++){
                     float a=Circle*j/m;
-                    float t=i/(float)n,b=t*(Edge(a)+.012f*Sin(a*43)+.008f*Sin(a*75));
+                    float t=i/(float)n,b=t*(Edge(a)+.009f*Sin(a*43)+.006f*Sin(a*75));
                     var dir=Normal(a,b);
-                    float thick=BaseDepth(a,b)+.40f*Sin(a*43+.8f*b)*t;
-                    var pt=Surface(dir,thick-3*Smooth((t-.92f)/.08f));
-                    int k=Add(pt,dir,j/(float)m,.22f+.18f*Pow(Cos(a*21+b),2));
+                    float thick=BaseDepth(a,b)+.31f*Sin(a*43+.8f*b)*t;
+                    if(cut==BuzzCut)thick*=1-.65f*Smooth((t-.58f)/.41f);
+                    var pt=Surface(dir,Lerp(thick,-1.15f,Smooth((t-.927f)/.073f)));
+                    float tint=.32f+.17f*Pow(Cos(a*21+b),2);
+                    if(cut==BuzzCut)tint=.47f+.12f*Sin(j*51f+i*63f)+.06f*Cos(j*19+i);
+                    int k=Add(pt,dir,j/(float)m,tint);
                     if(i>0&&j>0)Quad(k-m-2,k-m-1,k-1,k);
                 }
             }
@@ -129,9 +146,9 @@ namespace Axis75
                 var zones=Crown(9,Min(55,length*.51f),.65f);
                 bool peak=cut==FauxHawk||cut==SpikedTop;
                 bool clipped=cut==BuzzCut||cut==CrewCut;
-                int count=RoundToInt(g.density*(low?104:410));
+                int count=RoundToInt(g.density*(low?132:558));
                 for(int j=0;j<count;j++){
-                    float a=j*2.399963f,b=Edge(a)*Sqrt(R()),p=D(),q=R();
+                    float a=j*2.399963f,b=(Edge(a)-.059f)*Sqrt(R()),p=D(),q=R();
                     float lift=Min(length*.30f,13)*(1-Smooth((b-.68f)/.7f));
                     float spike=peak?Min(length*.65f,61)*(.57f+.49f*q):0;
                     if(cut==FauxHawk)spike*=Exp(-Pow(Sin(a)*Sin(b)*3,2));
@@ -139,14 +156,18 @@ namespace Axis75
                     float reach=Min(length,clipped?26:57)*(.58f+.48f*q)*size;
                     if(cut==HighTop||cut==ShortCoils||cut==RoundAfro||cut==CurlyFade)reach=9;
                     Vector3 Path(float t){
-                        float theta=a+(.28f*part+p*.13f)*t;
-                        float arc=Min(Edge(theta)+.016f,b+t*reach*.009f);
+                        float theta=a+(.28f*part+p*.13f)*t*(1-.82f*Smooth((b-1.42f)*2));
+                        float limit=Edge(theta)-.046f;
+                        float arc=Min(limit,b+t*reach*.009f);
                         var dir=Normal(theta,arc);
-                        float h=BaseDepth(theta,arc)+(.65f+lift*.43f)*Sin(t*PI)+spike*t*size;
+                        float h=BaseDepth(theta,arc)*Lerp(1,.80f,Smooth((arc-1.42f)*2.8f))+(.57f+lift*.36f)*Sin(t*PI)+spike*t*size;
                         return Surface(dir,h)+X*(peak?-dir.x*t*spike*.6f:0);
                     }
-                    float w=(low?9:4.7f)*(.66f+.56f*q);
-                    Lock(Path,w,clipped?1.15f:2.4f,6,.29f+.47f*R(),Sector(zones,a));
+                    if(cut==BuzzCut){
+                        Lock(Path,low?1.8f:.61f,.48f,5,.43f+.41f*R(),Sector(zones,a));continue;
+                    }
+                    float w=(low?8:3.85f)*(.66f+.56f*q);
+                    Lock(Path,w,clipped?.93f:1.31f,6,.29f+.47f*R(),Sector(zones,a));
                 }
             }
             void Front(){
@@ -226,10 +247,10 @@ namespace Axis75
                         float flare=Smooth((1583-y)/131);
                         float w=radius+bulk*8+(wave?11:3)*Sin(t*7+a*3)*Smooth(t*6);
                         if(sharp)w-=9*t*t;
-                        float x=(90+w+13*bend)*Sin(a)*(1+.12f*flare);
-                        float z=-13+(111+w)*Cos(a)-bend*(5+19*side)-flare*16;
+                        float x=(84+w+10*bend)*Sin(a)*(1+.12f*flare);
+                        float z=-13+(Cos(a)<0?94+w:103+w)*Cos(a)-bend*(5+19*side)-flare*16;
                         // Let the ends follow the slope of the shoulders.
-                        if(y<1645)z=Lerp(z,Min(z,-132-20*Smooth((1530-y)/115)),Smooth((1645-y)/134));
+                        if(y<1690)z=Lerp(z,Min(z,-138-18*Smooth((1540-y)/115)),Smooth((1690-y)/165));
                         return new Vector3(x,y,z);
                     }
                     int id=Guide(t=>Fall(t,baseAngle,3,1));
@@ -243,7 +264,7 @@ namespace Axis75
                             float hairline=Sign(Sin(a))*.47f*Smooth((Cos(a)+.11f)*2);
                             var u=Normal(a-hairline*Sin(t*PI),t*1.50f);
                             u.x+=part*.3f*(1-t);u.Normalize();
-                            return Vector3.Lerp(Surface(u,7+bulk*8+r*.53f),edge,Smooth((t-.60f)/.40f));
+                            return Vector3.Lerp(Surface(u,5+bulk*7+r*.48f),edge,Smooth((t-.60f)/.40f));
                         }
                         Vector3 Lower(float t){
                             float angle=t*travel*(ring?.108f:wave?.044f:.026f)+phase;
@@ -266,17 +287,17 @@ namespace Axis75
             }
             // Finer transition at the forehead and temples.
             void Hairline(){
-                if(low||cut==BuzzCut||cut==BraidedRows)return;
-                for(int i=0;i<176;i++){
-                    float a=3.12f*(i+R())/176-1.56f;
-                    float b=Edge(a)+D()*.055f;
-                    float graze=.5f+R()*.67f,drift=.105f*(D()+Sin(a));
+                if(low||cut==BuzzCut)return;
+                for(int i=0;i<232;i++){
+                    float a=4.02f*(i+R())/232-2.01f;
+                    float b=Edge(a)-.024f+D()*.017f;
+                    float graze=.20f+R()*.47f,drift=.141f*(.48f*D()+Sin(a));
                     Vector3 Path(float t){
                         float theta=a+drift*t;
-                        float q=b-t*graze;
+                        float q=Min(Edge(theta)-.014f,b-t*graze);
                         return Surface(Normal(theta,q),.73f+BaseDepth(theta,q)+1.55f*Sin(t*PI));
                     }
-                    Lock(Path,1.24f,.68f,8,.35f+.48f*R());
+                    Lock(Path,.46f,.31f,10,.35f+.48f*R());
                 }
             }
             void Gather(){
@@ -287,9 +308,9 @@ namespace Axis75
                 int total=twin?2:1;
                 for(int k=0;k<total;k++){
                     float side=twin?(k==0?-1:1):0;
-                    Vector3 tie=bun?(cut==ManBun?new Vector3(0,1765,-113):
-                        new Vector3(64*side,1809-8*Abs(side),cut==TopKnot?-30:-63)):
-                        new Vector3(side*85,high?1768:cut==TwinTails?1723:1644,twin?-65:high?-102:-110);
+                    Vector3 tie=bun?(cut==ManBun?new Vector3(0,1755,-98):
+                        new Vector3(60*side,1795-8*Abs(side),cut==TopKnot?-30:-63)):
+                        new Vector3(side*78,high?1758:cut==TwinTails?1723:1647,twin?-56:high?-89:-99);
                     // Flow lines converge toward the tie rather than falling from a fringe.
                     int number=RoundToInt((low?51:164)*g.density/total);
                     for(int i=0;i<number;i++){
@@ -299,7 +320,7 @@ namespace Axis75
                         var mid=(start+goal+Y*1.4f+X*side*.31f).normalized;
                         Vector3 Path(float t){
                             var dir=Vector3.Slerp(Vector3.Slerp(start,mid,t),Vector3.Slerp(mid,goal,t),t);
-                            return Vector3.Lerp(Surface(dir,3+6*Sin(PI*t)),tie,Smooth((t-.83f)/.17f));
+                            return Vector3.Lerp(Surface(dir,2+5*Sin(PI*t)),tie,Smooth((t-.79f)/.21f));
                         }
                         Lock(Path,low?9:4.1f,2.1f,18,.27f+.51f*R());
                     }
@@ -312,7 +333,7 @@ namespace Axis75
                                 float a=phi+6*t,b=PI*t;
                                 return tie+radius*(Direction(a)*Sin(b)+Y*(.3f-.88f*Cos(b)));
                             }
-                            Lock(Wrap,low?10:6,5,19,.36f+.48f*R(),top,.46f);
+                            Lock(Wrap,low?10:6,5,19,.36f+.48f*R(),top,.46f,rooted:false);
                         }
                         continue;
                     }
@@ -335,7 +356,7 @@ namespace Axis75
                             return PathTail(t)+(X*Sin(wave)+cross*Cos(wave)*(braid?.52f:1))*size*width+
                                 (braid?Vector3.zero:axis*drift*35*t);
                         }
-                        Lock(Tail,braid?11:low?9:5.6f,braid?9:5,braid?56:24,.38f+.45f*R(),guide,braid?.34f:.06f,true);
+                        Lock(Tail,braid?11:low?9:5.6f,braid?9:5,braid?56:24,.38f+.45f*R(),guide,braid?.34f:.06f,true,rooted:false);
                     }
                 }
             }
@@ -346,12 +367,12 @@ namespace Axis75
                     for(int i=0;i<3;i++){
                         float phase=i*Circle/3;
                         Vector3 Path(float t){
-                            float theta=1.21f-3.55f*t,turn=phase+64*t;
+                            float theta=.966f-3.105f*t,turn=phase+64*t;
                             float pivot=angle+.049f*Sin(turn);
                             var normal=X*Sin(pivot)+(Y*Cos(theta)+Z*Sin(theta))*Cos(pivot);
                             return Surface(normal,7+2.7f*Cos(turn));
                         }
-                        Lock(Path,4.2f,3.8f,85,.42f+.18f*i,Sector(zones,angle),.17f);
+                        Lock(Path,4.2f,3.8f,85,.42f+.18f*i,Sector(zones,angle),.22f);
                     }
                 }
             }
