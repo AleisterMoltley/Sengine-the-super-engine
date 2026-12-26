@@ -71,7 +71,10 @@ namespace Axis75
             if(line==null){
                 var a=Target(viseme);
                 float soft=1-Exp(-36*dt),quick=1-Exp(-57*dt);
-                speechOpen=Lerp(speechOpen,a.jaw*vol,soft);
+                // Attack and release follow different rates on the live path.
+                float drive=a.jaw*vol;
+                float rate=drive>speechOpen?56:a.seal>0?82:43;
+                speechOpen=Lerp(speechOpen,drive,1-Exp(-rate*dt));
                 speechRound=Lerp(speechRound,a.round*vol,quick);
                 speechWide=Lerp(speechWide,a.wide*vol,soft);
                 press=Lerp(press,a.seal*vol,quick);
@@ -88,7 +91,7 @@ namespace Axis75
                 if(line[mid].time<speechTime-.15f)lo=mid+1;else hi=mid;
             }
             speechOpen=speechRound=speechWide=press=lick=dorsum=retract=lipsApart=0;
-            float aperture=0;
+            float aperture=0,lipJaw=0,jawSeal=0;
             for(int i=Max(0,lo-1);i<line.Length;i++){
                 float a=speechTime-line[i].time;
                 if(a<-.17f)break;
@@ -111,8 +114,21 @@ namespace Axis75
                     case SpeechShape.L:x.tip-=.077f*q;x.part-=.015f*q;x.body+=.055f*q;break;
                     case SpeechShape.S:x.jaw-=.015f*q;x.tip-=.102f*q;x.body-=.027f*q;x.part+=.064f*q;break;
                 }
-                float jaw=Weight(.008f,.124f,.59f),tongue=Weight(.001f,.12f,.545f),lips=Weight(.056f,.103f,.50f);
-                speechOpen+=jaw*x.jaw;
+                float tongue=Weight(.001f,.12f,.545f),lips=Weight(.056f,.103f,.50f);
+                // Give the jaw its own anticipation and closure windows.
+                // A short vowel keeps a distinct accent even between two stops.
+                var sound=line[i].sound;
+                float span=i+1<line.Length?line[i+1].time-line[i].time:0;
+                bool stressed=sound==SpeechShape.AA||sound==SpeechShape.OH||sound==SpeechShape.IH;
+                float amount=x.jaw;
+                if(stressed)amount*=1+.21f*SmoothStep(0,1,InverseLerp(.16f,.055f,span));
+                if(sound==SpeechShape.L)amount*=.83f;
+                if(sound==SpeechShape.OO)amount*=.74f;
+                float jaw=stressed?Lerp(Band(.008f,.144f),Band(.004f,.057f),.68f)
+                    :Lerp(Band(.008f,.144f),Band(.004f,.059f),.64f);
+                speechOpen+=jaw*amount;
+                jawSeal+=Band(.020f,.051f)*x.seal;
+                lipJaw+=Weight(.008f,.124f,.59f)*x.jaw;
                 speechWide+=lips*x.wide;speechRound+=lips*x.round;
                 press+=Weight(.039f,.050f,.61f)*x.seal;
                 lick+=tongue*x.tip;dorsum+=tongue*x.body;retract+=tongue*x.back;
@@ -120,8 +136,9 @@ namespace Axis75
             }
             // Let the lips part before the jaw arrives. Preserve closure on
             // bilabials even when the surrounding vowels are both open.
-            speechOpen*=1-SmoothStep(0,1,Min(1,press*1.35f));
-            lipsApart=Clamp01(aperture-1.93f*speechOpen);
+            float seal=1-SmoothStep(0,1,Min(1,press*1.35f));
+            speechOpen*=1-SmoothStep(0,1,Min(1,jawSeal*1.68f));lipJaw*=seal;
+            lipsApart=Clamp01(aperture-1.93f*Lerp(lipJaw,speechOpen,.88f));
             if(!manualClock&&speechTime>line[line.Length-1].time+.16f)StopSpeech();
         }
     }

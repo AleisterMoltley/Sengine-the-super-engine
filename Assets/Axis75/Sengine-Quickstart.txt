@@ -1,5 +1,5 @@
 Sengine - the super engine
-Unity 6  |  v1.20.0  |  MIT
+Unity 6  |  v1.21.0  |  MIT
 
 Hair
 Select a human Base or Impact prefab, open Groom and choose a Style.
@@ -8,6 +8,13 @@ In Play mode call groom.SetStyle(HairStyle.BeachWaves). All forty new
 presets fit either rig. Adjust wind and flexibility during playback.
 Generate meshes on selection only. To change length or density, rebuild.
 Tools > Sengine > Check human hair runs the motion and detail tests.
+
+Clothing contact
+Add OutfitBinding to a skinned top made for the same skeleton. Assign
+Wearer and Outfit and leave Bind On Start and Hair Contact enabled.
+When equipping at runtime call Bind() after assigning both references.
+Hair Padding is measured in rig metres. Use zero for ordinary clothing.
+Tools > Sengine > Check hair against clothing tests two collar shapes.
 
 Timed speech
 Call face.PlaySpeech with an array of SpeechCue values in ascending

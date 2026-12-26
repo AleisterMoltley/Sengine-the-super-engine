@@ -27,7 +27,7 @@ namespace Axis75.Animals
         }
         void Quad(int a,int b,int c,int d,bool flip=false){Face(a,b,c,flip);Face(c,b,d,flip);}
         void Eye(Vector3 centre,float sign,int joint,int head,float radius,Vector2 skin,float yaw,float iris,bool feline,bool lite,bool human=false){
-            Quaternion orient=Quaternion.Euler(human?-2.4f:0,sign*yaw,0);
+            Quaternion orient=Quaternion.Euler(human?-.9f:0,sign*yaw,0);
             Vector3 u=orient*X,w=orient*Z;
             Vector3 Pt(float x,float y,float z)=>centre+radius*(x*u+y*Y+z*w);
             var ball=Skin(joint);var baseSkin=Skin(head);
@@ -41,8 +41,9 @@ namespace Axis75.Animals
                     float dx=Cos(a)*iris*frac*(feline&&layer<3?.53f:1),dy=Sin(a)*iris*frac*(feline&&layer<3?1.55f:1);
                     float depth=Sqrt(Max(0,1.023f-dx*dx-dy*dy));
                     int color=layer<2?15:layer==2?9:layer>6?9:layer==6?2:Sin(13*j+layer*.34f)>.45f?10:Cos(7*j+.31f)>.39f?9:2;
-                    float tone=layer<2?.04f:layer==2?.29f:layer>6?.31f:
-                        .77f+.12f*Sin(13*j+layer*.34f)+.065f*Cos(7*j+.31f);
+                    float tone=layer<2?.04f:layer==2?.29f:layer>6?.21f:
+                        .71f+.18f*Sin(13*j+layer*.34f)+.091f*Cos(7*j+.31f)
+                        -.16f*Max(0,Sin(a))+.07f*Sin(3*j+layer);
                     int id=Add(Pt(dx,dy,depth),ball,human?new Vector2(tone,.847f):D(color));
                     if(layer==1||layer==2){
                         float ex=dx*(feline?2:1.39f),ey=dy*(feline?1:1.3f);

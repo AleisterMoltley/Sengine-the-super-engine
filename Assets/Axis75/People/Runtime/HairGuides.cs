@@ -85,6 +85,7 @@ namespace Axis75
         Matrix4x4 torsoBind;
         Vector3[] studio;
         BodyProfile wearer;
+        bool hasDrape;
         Vector3 lastHead;
         Quaternion lastTurn;
         public int GuideCount=>rest==null?0:rest.Length/Nodes;
@@ -92,7 +93,7 @@ namespace Axis75
         // Maximum dynamic tip excursion in rig units. A reset frame has no inertia.
         public float TipMotion {get;private set;}
         void BindGuides(){
-            guideLive=false;guideMesh=close;
+            guideLive=false;guideMesh=close;hasDrape=false;
             MaxStretch=TipMotion=0;
             rest=null;guideBones=null;
             if(fur||!layer)return;
@@ -129,6 +130,7 @@ namespace Axis75
                 node.SetPositionAndRotation(anchor.TransformPoint(rest[i]),anchor.rotation);
             }
             layer.bones=bones;
+            for(int k=Nodes-1;k<n;k+=Nodes)hasDrape|=studio[k].y<1.589f;
         }
         static Vector3 Outside(Vector3 p,Vector3 c,Vector3 r){
             var v=p-c;
@@ -154,6 +156,7 @@ namespace Axis75
             // animated chest frame, independent of the actor's root pose.
             var world=chestJoint.localToWorldMatrix*torsoBind;
             var torso=world.inverse;
+            bool clothed=wearer&&hasDrape&&ReadClothing(torso);
             var axisBack=world.MultiplyVector(Vector3.back).normalized;
             float size=wearer?Clamp01((wearer.weightKg-76)/64):0;
             var inv=Quaternion.Inverse(rotation);
@@ -206,6 +209,7 @@ namespace Axis75
                             float back=.093f+.027f*SmoothStep(0,1,InverseLerp(1.51f,1.39f,body.y))
                                 -.029f*SmoothStep(0,1,InverseLerp(.08f,.18f,Abs(body.x)));
                             float limit=Lerp(.09f,-back-margin,drop);
+                            if(clothed)limit=ClothLimit(body,limit);
                             if(body.z>limit){
                                 float into=Vector3.Dot(point-basePoint,axisBack);
                                 float d=Clamp(into+(body.z-limit)*scale,-len,len);

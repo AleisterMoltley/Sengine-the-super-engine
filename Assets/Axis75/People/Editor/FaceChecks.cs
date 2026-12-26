@@ -175,6 +175,18 @@ namespace Sengine.Editor
                     if(v==SpeechShape.AA)Require(angle>17,"Vowel did not open");
                 }
                 a.ResetMotion();a.dialogue=1;
+                // After 42 ms, a live vowel should be at least 88% open
+                // and an ensuing bilabial should shut within the next 60 ms.
+                a.viseme=SpeechShape.AA;
+                for(int j=0;j<5;j++)a.Step(1f/120);
+                var attack=Quaternion.Angle(rig.Joint(6).localRotation,Quaternion.identity);
+                for(int j=0;j<24;j++)a.Step(1f/120);
+                var plateau=Quaternion.Angle(rig.Joint(6).localRotation,Quaternion.identity);
+                Require(plateau>7&&attack>=plateau*.88f&&attack<=plateau,"Weak live vowel onset");
+                a.viseme=SpeechShape.MBP;
+                for(int j=0;j<7;j++)a.Step(1f/120);
+                Require(Quaternion.Angle(rig.Joint(6).localRotation,Quaternion.identity)<.2f,"Live bilabial");
+                a.ResetMotion();a.dialogue=1;
                 a.PlaySpeech(new[]{new SpeechCue(0,SpeechShape.MBP),
                     new SpeechCue(.2f,SpeechShape.AA),new SpeechCue(.47f,SpeechShape.Rest)});
                 a.SeekSpeech(.31f);a.Step(0);

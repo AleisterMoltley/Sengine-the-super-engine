@@ -90,7 +90,7 @@ namespace Axis75
         float age,check;
         public void RetainAssets(){ownedA=null;ownedB=null;ownedMat=null;ownedTex=null;}
         static void Free(Object o){if(o){if(Application.isPlaying)Destroy(o);else DestroyImmediate(o);}}
-        void OnDestroy()=>ReleaseOwned();
+        void OnDestroy(){ReleaseOwned();Free(garmentPose);}
         void ReleaseOwned(){Free(ownedA);Free(ownedB);Free(ownedMat);Free(ownedTex);RetainAssets();}
         // Earlier studio prefabs contain the procedural ingredients and
         // four wind shapes but lack the root bindings. Upgrade only saved

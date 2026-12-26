@@ -14,7 +14,7 @@ namespace Sengine.Editor
         // Rasterize the posed body at 2 mm in rig space. Compare each hair
         // vertex in the upper torso band to the depth interval at the nearest
         // pixel. This conservative envelope also bridges overlapping surfaces.
-        const int W=320,H=210;
+        const int W=320,H=235;
         static readonly float[] rear=new float[W*H],front=new float[W*H];
         static Mesh scratch;
         static readonly List<Vector3> v=new();
@@ -48,18 +48,30 @@ namespace Sengine.Editor
         [MenuItem("Tools/Sengine/Check hair at shoulders")]
         public static void Run(){
             var scene=EditorSceneManager.NewPreviewScene();
-            try{Check(scene);}
+            try{Check(scene,false);}
             finally{
                 if(scratch)Object.DestroyImmediate(scratch);
                 EditorSceneManager.ClosePreviewScene(scene);
             }
         }
-        static void Check(UnityEngine.SceneManagement.Scene scene){
+        [MenuItem("Tools/Sengine/Check hair against clothing")]
+        public static void CheckOutfits(){
+            var scene=EditorSceneManager.NewPreviewScene();
+            try{Check(scene,true);}
+            finally{
+                if(scratch)Object.DestroyImmediate(scratch);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+        static void Check(UnityEngine.SceneManagement.Scene scene,bool dressed){
             scratch=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             int penetrations=0,frames=0,samples=0;
-            var path=Environment.GetEnvironmentVariable("SENGINE_SHOULDER_CSV");
+            var path=Environment.GetEnvironmentVariable(dressed?"SENGINE_CLOTHING_CSV":"SENGINE_SHOULDER_CSV");
             using var file=string.IsNullOrEmpty(path)?null:new StreamWriter(path);
-            file?.WriteLine("model,style,frame,samples,inside,depth_mm,x_mm,y_mm,z_mm,stretch_mm");
+            file?.WriteLine((dressed?"model,outfit":"model")+",style,frame,samples,inside,depth_mm,x_mm,y_mm,z_mm,stretch_mm");
+            var styles=dressed?new[]{16,26,28,29,30,31,33,35,38,39}:
+                new[]{15,16,22,23,24,25,26,27,28,29,30,31,33,34,35,38,39};
+            for(int kind=0;kind<(dressed?2:1);kind++)
             foreach(var sex in new[]{"Male","Female"}){
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Axis75Impact/Prefabs/Axis_"+sex+"_Impact.prefab");
                 var o=(GameObject)PrefabUtility.InstantiatePrefab(prefab,scene);
@@ -67,7 +79,9 @@ namespace Sengine.Editor
                 var rig=o.GetComponent<AxisRig>();rig.ResetPose();
                 var body=o.GetComponent<BodyProfile>();var g=o.GetComponent<Groom>();g.automaticLOD=false;
                 var head=rig.Joint(5);var pose=head.localRotation;
-                foreach(int id in new[]{15,16,22,23,24,25,26,27,28,29,30,31,33,34,35,38,39}){
+                var binding=dressed?Fit(body,kind):null;
+                var model=dressed?sex+","+kind:sex;
+                foreach(int id in styles){
                     head.localRotation=pose;g.SetStyle((HairStyle)(id+4));g.simulate=true;
                     for(int j=0;j<90;j++){
                         float a=j*PI/45;
@@ -75,13 +89,13 @@ namespace Sengine.Editor
                         g.wind=new Vector3(3*Cos(a),0,1.8f*Sin(a));
                         rig.Joint(10).localRotation=Quaternion.Euler(0,0,66+24*Sin(a));
                         rig.Joint(44).localRotation=Quaternion.Euler(0,0,-66+24*Sin(a));
-                        body.Apply();g.Step(1f/60);
-                        Body(body.Skin,o.transform);
+                        body.Apply();if(binding)binding.Sync();g.Step(1f/60);
+                        Body(binding?binding.outfit:body.Skin,o.transform);
                         Read(g.Renderer,o.transform);
                         int hits=0,probes=0;float max=0;Vector3 worst=Vector3.zero;
                         foreach(var p in v){
                             int x=RoundToInt(p.x),y=RoundToInt(p.y);
-                            if(x<0||x>=W||y<0||y>=H)continue;
+                            if(x<0||x>=W||y<0||y>=(dressed?H:210))continue;
                             int k=x+y*W;probes++;
                             float d=Min(p.z-rear[k],front[k]-p.z);
                             if(d>.5f)hits++;
@@ -90,15 +104,55 @@ namespace Sengine.Editor
                         frames++;
                         samples+=probes;
                         if(hits>0)penetrations++;
-                        file?.WriteLine(FormattableString.Invariant($"{sex},{id},{j},{probes},{hits},{max:F3},{worst.x*2-320:F1},{worst.y*2+1140:F1},{worst.z:F1},{g.MaxStretch*1000:F6}"));
+                        file?.WriteLine(FormattableString.Invariant($"{model},{id},{j},{probes},{hits},{max:F3},{worst.x*2-320:F1},{worst.y*2+1140:F1},{worst.z:F1},{g.MaxStretch*1000:F6}"));
                     }
                     file?.Flush();
                 }
+                if(binding)Object.DestroyImmediate(binding.outfit.sharedMesh);
                 Object.DestroyImmediate(o);
             }
-            if(frames!=3060||samples==0||penetrations>0)
+            if(frames!=(dressed?3600:3060)||samples==0||penetrations>0)
                 throw new InvalidOperationException($"Hair contact failed in {penetrations} of {frames} frames ({samples} vertices)");
-            Debug.Log($"SHOULDER PASS {frames} frames {samples} vertices");
+            Debug.Log((dressed?"CLOTHING":"SHOULDER")+$" PASS {frames} frames {samples} vertices");
+        }
+
+        // Two independent skinned fixtures, made only in the preview scene.
+        static OutfitBinding Fit(BodyProfile body,int kind){
+            var skin=body.Skin;
+            var go=new GameObject(kind==0?"Knit":"Quilted collar");
+            go.transform.SetParent(skin.transform,false);
+            var garment=go.AddComponent<SkinnedMeshRenderer>();
+            var m=UnityEngine.Object.Instantiate(skin.sharedMesh);
+            var v=m.vertices;var normal=m.normals;var uv=new Vector2[v.Length];
+            var tri=m.triangles;var faces=new List<int>();
+            for(int i=0;i<tri.Length;i+=3){
+                var p=(v[tri[i]]+v[tri[i+1]]+v[tri[i+2]])/3;
+                if(p.y<.89f||p.y>(kind==0?1.537f:1.570f)||Abs(p.x)>.50f)continue;
+                faces.Add(tri[i]);faces.Add(tri[i+1]);faces.Add(tri[i+2]);
+            }
+            for(int i=0;i<v.Length;i++){
+                var p=v[i];
+                float collar=SmoothStep(0,1,InverseLerp(1.43f,1.52f,p.y));
+                float loft=kind==0?.015f:.046f+.017f*collar+.003f*Cos(102*p.y);
+                v[i]+=normal[i]*loft;
+                // Roll the upper rim back into the neck. The final cropped
+                // edge is buried behind the outer surface of the wearer.
+                float cuff=kind==0?1.505f:1.533f;
+                float top=kind==0?1.519f:1.545f;
+                float rise=SmoothStep(0,1,InverseLerp(cuff-.029f,cuff,p.y));
+                float bend=SmoothStep(0,1,InverseLerp(cuff,cuff+.029f,p.y));
+                float radius=Lerp(kind==0?.081f:.108f,.041f,bend);
+                var radial=new Vector3(p.x,0,p.z+.013f).normalized;
+                var rim=radial*radius+new Vector3(0,top+.011f*Sin(PI*bend)-.010f*bend,-.013f);
+                v[i]=Vector3.Lerp(v[i],rim,rise);
+                uv[i]=new Vector2(p.x*3,p.y);
+            }
+            m.vertices=v;m.uv=uv;m.subMeshCount=1;m.SetTriangles(faces,0);m.RecalculateNormals();
+            garment.sharedMesh=m;garment.bones=skin.bones;garment.rootBone=skin.rootBone;
+            garment.updateWhenOffscreen=true;
+            var fit=go.AddComponent<OutfitBinding>();fit.wearer=body;fit.outfit=garment;
+            if(!fit.Bind())throw new System.Exception("Garment binding failed");
+            return fit;
         }
     }
 }
