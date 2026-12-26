@@ -45,6 +45,32 @@ namespace Axis75.Animals
             Morph("LowOuter"+side,k,new Vector3(0,-.0056f,.0003f)*(u*weight));
             Morph("Knit"+side,k,new Vector3(-Sign(x)*.0032f*(1-u),-.006f+.002f*u,.0011f)*weight);
         }
+        // Identity morphs are independent of actions. Surface details share
+        // their host field. Preserve sockets, oral aperture and scalp anchors.
+        void HeadProportions(int i,float x,float y,float z,float front){
+            float a=Abs(x),s=Sign(x);
+            float mandible=E(1.664f,1.608f,y)*E(.019f,.062f,a)*E(-.064f,-.020f,z);
+            float chin=Gauss(a,.042f)*E(1.605f,1.572f,y)*E(.012f,.056f,z);
+            float angle=Gauss(y-1.602f,.026f)*Gauss(a-.059f,.024f)*E(-.043f,.001f,z);
+            float malar=Gauss(y-1.65f,.026f)*E(1.68f,1.66f,y)*E(.021f,.055f,a);
+            float hollow=Gauss(y-1.625f,.023f)*Gauss(a-.047f,.018f)*E(.024f,.043f,a)*front;
+            float nose=Gauss(a,.017f)*Gauss(y-1.65f,.025f)*E(1.621f,1.636f,y)*front;
+            float temple=Gauss(y-1.701f,.032f)*E(1.755f,1.714f,y)*E(.052f,.076f,a)*E(-.035f,.002f,z);
+            void Pair(string plus,string minus,Vector3 delta){
+                Morph(plus,i,delta);Morph(minus,i,-delta);
+            }
+            Pair("JawBroad","JawFine",X*(s*.0084f*mandible));
+            Pair("JawAngle","JawRound",new Vector3(.0031f*s,-.0046f,.0019f)*angle);
+            Pair("MalarWide","MalarFine",new Vector3(.0036f*s,.0012f,.0027f*front)*(malar*E(-.028f,.018f,z)));
+            Pair("CheekFull","CheekLean",new Vector3(.0038f*s,.0004f,.0062f)*hollow);
+            Pair("ChinLong","ChinShort",-Y*(.0075f*chin));
+            Pair("ChinWide","ChinFine",X*(s*.006f*E(0,.026f,a)*Gauss(a-.03f,.022f)*E(1.608f,1.571f,y)*E(.008f,.041f,z)));
+            Pair("ChinOut","ChinIn",Z*(.0061f*chin));
+            Pair("BridgeHigh","BridgeLow",Z*(.0061f*nose));
+            Pair("NoseBroad","NoseFine",X*(s*.0047f*nose*E(0,.010f,a)));
+            Pair("TempleWide","TempleFine",X*(.004f*s*temple));
+        }
+
         void Sculpt(int k,float x,float y,float front,float corner,float cheek){
             float a=Abs(x),s=Sign(x);
             string side=s<0?"L":"R";
@@ -100,8 +126,8 @@ namespace Axis75.Animals
                         return new Vector3(x,y,z);
                     }
                     var pt=Surface(0);
-                    var sw=j==0?D(upper?13:14):j<=2&&upper?D(13):
-                        AnimalCoat.Mix(.075f+(upper?.21f:.115f)*Gauss(v,.44f),0);
+                    var sw=AnimalCoat.Mix(.075f+(upper?.21f:.115f)*Gauss(v,.44f),0);
+                    if(j==0||(upper&&j<=2))sw.y=(upper?.5f:2.5f)/128;
                     int id=Add(pt,head,sw);
                     Morph("LidHalf"+suffix,id,Surface(.55f)-pt);
                     Morph("Blink"+suffix,id,Surface(1)-pt);
@@ -128,20 +154,37 @@ namespace Axis75.Animals
                     float z=Front(x,y)+(.0025f*(1-v)+.0027f*Sin(PI*v))*d+.00027f;
                     float w=Lerp(.53f,upper?0:1,E(.0251f,.018f,ax));
                     if(inside>0){
-                        float seam=E(.60f,1,inside);
-                        y=Lerp(y+dir*.002f*Sin(PI*inside),1.608f,seam);
-                        z=Lerp(z,.053f,inside);w=Lerp(w,.5f,seam);
+                        // Both halves approach the same rear tangent and
+                        // side edges, even at full jaw displacement.
+                        float seam=1-Cos(PI*.5f*inside*inside);
+                        x*=1-.32f*inside*inside;
+                        y=Lerp(y+dir*.0035f*d*Sin(PI*inside),1.608f,seam);
+                        z=Lerp(z,.039f,Sin(PI*.5f*inside));w=Lerp(w,.5f,seam);
                     }
-                    var color=j>rows?D(j>rows+1?0:1):AnimalCoat.Mix(.78f-.15f*Sin(PI*v)+.19f*E(.24f,0,v),0);
+                    // Sample along the same row as the lip ramp. Interpolating
+                    // across the sclera strip creates a white line around the lips.
+                    var color=j>rows?new Vector2((j==rows+1?125.5f:127.5f)/128,.04f):AnimalCoat.Mix(.78f-.15f*Sin(PI*v)+.19f*E(.24f,0,v),0);
                     int id=Add(new Vector3(x,y,z),Skin(5,6,w),color);
                     HumanExpression(id,x,y,z,1-E(.28f,.84f,inside));
                     float area=d*(1-E(.24f,.89f,inside));
                     Morph(upper?"UpperLip":"LowerLip",id,new Vector3(0,dir*.0051f,.0007f)*area);
                     shapes[upper?"LowerLip":"UpperLip"].Remove(id);
                     Morph("Press",id,new Vector3(0,dir*-.0013f,-.0013f)*area);
+                    var fullness=new Vector3(0,dir*.0021f*v,.0016f*Sin(PI*v))*area;
+                    Morph("LipFull",id,fullness);Morph("LipFine",id,-fullness);
+                    if(!upper)Morph("VoiceFloor",id,-Y*.010f*d*Sin(inside*PI));
+                    if(!upper&&inside>0){
+                        // Lower the lining behind the incisors during extension.
+                        foreach(string key in new[]{"TongueRaise","TonguePass","TongueMid","TongueReach","Tongue"})
+                            Morph(key,id,-Y*.008f*d*Sin(PI*inside));
+                    }
                     if(upper)shapes["Chin"].Remove(id);
                     else Morph("Chin",id,Y*.0018f*area);
-                    if(k>0&&j>0)Quad(id-cols-2,id-cols-1,id-1,id,upper);
+                    if(k>0&&j>0){
+                        // Share the posterior row to keep normals continuous.
+                        int end=!upper&&j==rows+9?id-(rows+10)*(cols+1):id;
+                        Quad(id-cols-2,id-cols-1,end-1,end,upper);
+                    }
                 }
             }
             for(int half=0;half<2;half++){
@@ -149,8 +192,8 @@ namespace Axis75.Animals
                 for(int k=-5;k<5;k++){
                     float t=(k+.5f)*.00685f;
                     float x=.031f*Sin(t/.031f),z=.085f-.032f*(1-Cos(t/.031f));
-                    float height=(upper?.00525f:.0046f)-.0008f*Abs(t/.032f);
-                    float y=upper?1.6154f:1.6056f;
+                    float height=(upper?.00525f:.0041f)-.0008f*Abs(t/.032f);
+                    float y=upper?1.6154f:1.6061f;
                     Tube(12,18,(j,a)=>{
                         float phi=(j/11f-.5f)*PI;
                         float Round(float f)=>Sign(f)*Pow(Abs(f),.49f);
@@ -166,14 +209,17 @@ namespace Axis75.Animals
                 float u=j/30f;
                 float taper=Sqrt(Max(.0005f,1-Pow(Clamp01((u-.73f)/.27f),2)));
                 float x=(.0148f-.0038f*u)*Cos(a)*taper;
+                // Narrow the blade as it lengthens.
+                x*=1-.14f*Max(reach,0)*E(.25f,.82f,u);
                 float z=.054f+u*.0245f+Max(0,reach)*.039f*Pow(u,1.16f);
                 float y=reach<0?1.598f+.0035f*Sin(PI*u)+.0048f*Sin(a)*taper:
                     1.601f+.01375f*E(.060f,.082f,z)-.0083f*E(.090f,.119f,z)+.003f*Sin(a)*taper
-                    +.0022f*Gauss(z-.097f,.007f);
+                    +.0032f*Gauss(z-.096f,.007f);
                 y-=.001f*Gauss(x,.003f)*E(.18f,.85f,Sin(a))*Sin(PI*u);
                 return new Vector3(x,y,z);
             }
-            Tube(31,36,(j,a)=>TonguePoint(j,a,-1),(j,b)=>jaw,(j,b)=>D(j<6?1:j<16?7:b.y>1.601f?5:4));
+            Tube(31,36,(j,a)=>TonguePoint(j,a,-1),(j,b)=>jaw,(j,b)=>
+                new Vector2(E(4,31,j)*(.79f+.21f*E(1.596f,1.604f,b.y)),104.5f/128));
             for(int i=start;i<pos.Count;i++){
                 int index=i-start;
                 int j=index<1116?index/36:index==1116?0:30;
@@ -185,11 +231,19 @@ namespace Axis75.Animals
                 }
                 Key("TongueRaise",0);Key("TonguePass",.24f);Key("TongueMid",.52f);
                 Key("TongueReach",.78f);Key("Tongue",1);
-                float tip=E(.64f,1,j/30f);
+                float u=j/30f;
+                float tip=E(.64f,1,u);
+                float bend=E(.57f,1,u);
+                // Speech dorsum and blade are independent of protrusion.
+                Morph("TongueBody",i,Y*(.010f*Gauss(u-.39f,.31f)));
+                Morph("TongueCup",i,Y*(.0094f*E(.52f,.95f,u)));
+                Morph("TongueBack",i,-Z*(.006f*E(.15f,.90f,u)));
+                Morph("TongueCurl",i,new Vector3(0,.0034f,-.0068f)*E(.60f,.86f,u));
+                Morph("VoiceFloor",i,new Vector3(pos[i].x*.34f*(1-u),.0105f*Gauss(u-.36f,.42f),-.009f*(1-u)));
                 Morph("TipUp",i,Y*.0142f*tip);
                 Morph("TipDown",i,-Y*.009f*tip);
-                Morph("TipL",i,-X*.012f*tip);
-                Morph("TipR",i,X*.012f*tip);
+                Morph("TipL",i,-X*.019f*bend);
+                Morph("TipR",i,X*.019f*bend);
             }
         }
         void HumanExpression(int k,float x,float y,float z,float front){
@@ -199,6 +253,9 @@ namespace Axis75.Animals
             float cheek=Gauss(ax-.038f,.02f)*Gauss(y-1.652f,.017f)*front;
             float sign=Sign(x);
             Sculpt(k,x,y,front,corner,cheek);
+            HeadProportions(k,x,y,z,front);
+            float hollow=Gauss(ax-.038f,.017f)*Gauss(y-1.616f,.026f)*front;
+            Morph("DeepCheek",k,new Vector3(-sign*.0021f,0,-.0031f)*hollow);
 
             Morph("Smile",k,new Vector3(sign*corner*.005f,corner*.008f,-corner*.002f));
             Morph("Frown",k,new Vector3(-sign*corner*.002f,-corner*.005f,0));
@@ -222,7 +279,12 @@ namespace Axis75.Animals
                 "InnerL","InnerR","OuterL","OuterR","KnitL","KnitR","EyeWideL","EyeWideR",
                 "LiftL","LiftR","DropL","DropR","DimpleL","DimpleR","CheekL","CheekR",
                 "UpperLip","LowerLip","SneerL","SneerR","Chin","Stretch","Purse","Crease",
-                "TipUp","TipDown","TipL","TipR","LowOuterL","LowOuterR","NarrowNose","TongueRaise","TonguePass","TongueMid","TongueReach"})
+                "TipUp","TipDown","TipL","TipR","LowOuterL","LowOuterR","NarrowNose","TongueRaise","TonguePass","TongueMid","TongueReach",
+                "TongueBody","TongueCup","TongueBack","TongueCurl","VoiceFloor","DeepCheek",
+                "JawBroad","JawFine","JawAngle","JawRound","MalarWide","MalarFine",
+                "CheekFull","CheekLean","ChinLong","ChinShort","ChinWide","ChinFine",
+                "ChinOut","ChinIn","BridgeHigh","BridgeLow","NoseBroad","NoseFine",
+                "LipFull","LipFine","ArchHigh","ArchLow","TempleWide","TempleFine"})
                 shapes.Add(channel,new System.Collections.Generic.Dictionary<int,Vector3>());
             const int rows=147,n=144;
             int first=pos.Count;
@@ -287,6 +349,8 @@ namespace Axis75.Animals
                     Morph(i==0?"BrowL":"BrowR",k,Y*.008f);
                     BrowShape(k,pos[k].x,1);
                     float u=E(.015f,.054f,Abs(pos[k].x));
+                    var arc=Y*(.0038f*Sin(u*PI)-.001f);
+                    Morph("ArchHigh",k,arc);Morph("ArchLow",k,-arc);
                     float shape=.0013f+.0021f*Sin(PI*u);
                     Morph("SoftFace",k,new Vector3(0,shape-.00051f*Cos((k-brow)*PI*.2f)*Sin(PI*u),.00076f));
                 }
@@ -312,11 +376,25 @@ namespace Axis75.Animals
             mesh.RecalculateNormals();b.ApplyShapes(mesh,1);
             texture=new AnimalCoat(new AnimalFrame(new AnimalShape{coat=AnimalBreeds.Hex("bd987e"),contrast=AnimalBreeds.Hex("954f4b"),iris=AnimalBreeds.Hex("538788")})).Texture();
             // Separate gum, lip and tongue shadows from the skin ramp.
-            Color[] accents={AnimalBreeds.Hex("24121a"),AnimalBreeds.Hex("763e41"),AnimalBreeds.Hex("b45960"),
-                AnimalBreeds.Hex("cb7a77"),AnimalBreeds.Hex("dc8984"),AnimalBreeds.Hex("9d5157")};
+            Color[] accents={AnimalBreeds.Hex("140910"),AnimalBreeds.Hex("763e41"),AnimalBreeds.Hex("b45960"),
+                AnimalBreeds.Hex("cb7a77"),AnimalBreeds.Hex("be6d6a"),AnimalBreeds.Hex("3b101f")};
             int[] slots={0,1,4,5,6,7};
             for(int j=0;j<accents.Length;j++)
                 for(int u=0;u<8;u++)for(int v=111;v<128;v++)texture.SetPixel(8*slots[j]+u,v,accents[j]);
+            for(int u=0;u<128;u++)for(int v=0;v<=3;v++)
+                texture.SetPixel(u,v,Color.Lerp(AnimalBreeds.Hex("38201b"),
+                    texture.GetPixel(u,5),.22f*v));
+            for(int u=123;u<128;u++)for(int v=4;v<=6;v++)
+                texture.SetPixel(u,v,Color.Lerp(texture.GetPixel(122,5),
+                    AnimalBreeds.Hex("140910"),(u-122)/5f));
+            for(int u=0;u<128;u++)for(int v=103;v<=105;v++)
+                texture.SetPixel(u,v,Color.Lerp(AnimalBreeds.Hex("481622"),
+                    AnimalBreeds.Hex("d77879"),u/127f));
+            // Isolated iris ramp to avoid interpolating through unrelated
+            // palette entries on the way from pupil to limbal ring.
+            for(int u=0;u<128;u++)for(int v=106;v<111;v++)
+                texture.SetPixel(u,v,Color.Lerp(AnimalBreeds.Hex("12141a"),
+                    AnimalBreeds.Hex("649895"),E(9,124,u)));
             texture.Apply();texture.name="Face Palette";return mesh;
         }
     }

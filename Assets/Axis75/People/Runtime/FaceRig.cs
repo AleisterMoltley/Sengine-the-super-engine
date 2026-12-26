@@ -2,7 +2,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 namespace Axis75
 {
-    public enum SpeechShape { Rest, MBP, AA, EE, IH, OH, OO, FV, L, S }
+    public enum SpeechShape { Rest, MBP, AA, EE, IH, OH, OO, FV, L, S, TDN, KG, R }
     /// <summary>Overrides the eye and jaw pose after skeletal animation. The caller supplies speech timing.</summary>
     [DisallowMultipleComponent,DefaultExecutionOrder(120)]
     public sealed partial class FaceRig:MonoBehaviour
@@ -22,13 +22,21 @@ namespace Axis75
         [SerializeField,HideInInspector] AxisRig axis;
         [SerializeField,HideInInspector] Animals.AnimalRig animal;
         float age,blinkTime,nextBlink;float speechOpen,speechRound,speechWide,press,lick;
+        const int HeadStart=58;
+        float dorsum,retract,lipsApart;
+        Vector3 jawRest;
         float lx,rx,ly,ry;
         int[] channels;
         static readonly string[] keys={"LidHalfL","BlinkL","LidHalfR","BlinkR","Pupil","Smile","Frown","Round","Wide","Tongue","BrowL","BrowR","BrowDown","Puff","Nose","Press","SoftFace",
             "InnerL","InnerR","OuterL","OuterR","KnitL","KnitR","EyeWideL","EyeWideR",
             "LiftL","LiftR","DropL","DropR","DimpleL","DimpleR","CheekL","CheekR",
             "UpperLip","LowerLip","SneerL","SneerR","Chin","Stretch","Purse","Crease",
-            "TipUp","TipDown","TipL","TipR","LowOuterL","LowOuterR","NarrowNose","TongueRaise","TonguePass","TongueMid","TongueReach"};
+            "TipUp","TipDown","TipL","TipR","LowOuterL","LowOuterR","NarrowNose","TongueRaise","TonguePass","TongueMid","TongueReach",
+            "TongueBody","TongueCup","TongueBack","TongueCurl","VoiceFloor","DeepCheek",
+            "JawBroad","JawFine","JawAngle","JawRound","MalarWide","MalarFine",
+            "CheekFull","CheekLean","ChinLong","ChinShort","ChinWide","ChinFine",
+            "ChinOut","ChinIn","BridgeHigh","BridgeLow","NoseBroad","NoseFine",
+            "LipFull","LipFine","ArchHigh","ArchLow","TempleWide","TempleFine"};
         Mesh boundFace;
         public SkinnedMeshRenderer Skin=>skin;
         public bool IsHuman=>human;
@@ -40,6 +48,7 @@ namespace Axis75
         public void ResetMotion(){
             ResetExpression();
             age=blinkTime=0;nextBlink=1.38f;lx=rx=ly=ry=0;
+            dorsum=retract=lipsApart=0;
             speechOpen=speechRound=speechWide=press=lick=0;
         }
         void LateUpdate(){if(automatic)Step(Time.deltaTime);}
@@ -66,6 +75,12 @@ namespace Axis75
             if(!skin||!skin.sharedMesh||!left)return;
             if(channels==null||boundFace!=skin.sharedMesh){
                 boundFace=skin.sharedMesh;
+                if(human){
+                    var bind=boundFace.bindposes;
+                    jawRest=bind.Length>6&&jaw.parent==head
+                        ?bind[5].MultiplyPoint3x4(bind[6].inverse.MultiplyPoint3x4(Vector3.zero))
+                        :jaw.localPosition;
+                }
                 channels=new int[human?keys.Length:17];
                 for(int i=0;i<channels.Length;i++)channels[i]=boundFace.GetBlendShapeIndex(keys[i]);
             }
@@ -85,27 +100,42 @@ namespace Axis75
             float lClose=Max(blink,blinkLeft)+narrows+Max(0,ly)*.008f;
             float rClose=Max(blink,blinkRight)+narrows+Max(0,ry)*.008f;
             Lid(0,Max(lClose,-face.eyeL));Lid(2,Max(rClose,-face.eyeR));
-            float o=0,r=0,w=0,p=0,l=0;
-            if(human)switch(viseme){
-                case SpeechShape.MBP:p=1;break;
-                case SpeechShape.AA:o=.85f;w=.22f;break;
-                case SpeechShape.EE:o=.23f;w=.93f;break;
-                case SpeechShape.IH:o=.41f;w=.5f;break;
-                case SpeechShape.OH:o=.69f;r=.78f;break;
-                case SpeechShape.OO:o=.32f;r=1;break;
-                case SpeechShape.FV:o=.085f;p=.52f;break;
-                case SpeechShape.L:o=.45f;l=.76f;break;
-                case SpeechShape.S:o=.15f;w=.44f;break;
+            float o=0,r=0,w=0,p=0,l=0,body=0,back=0,part=0;
+            if(human){
+                // Dialogue uses less jaw excursion. The lips still part for
+                // vowels with a high tongue. The teeth stay together for MBP.
+                float q=Clamp01(dialogue);
+                switch(viseme){
+                    case SpeechShape.MBP:p=1;break;
+                    case SpeechShape.AA:o=Lerp(.85f,.363f,q);w=.2f;part=.075f;break;
+                    case SpeechShape.EE:o=Lerp(.23f,.029f,q);w=Lerp(.93f,.58f,q);body=.90f;l=.26f;part=.65f;break;
+                    case SpeechShape.IH:o=Lerp(.41f,.192f,q);w=.38f;body=.45f;l=.28f;part=.39f;break;
+                    case SpeechShape.OH:o=Lerp(.69f,.196f,q);r=Lerp(.78f,.62f,q);back=.95f;part=.37f;break;
+                    case SpeechShape.OO:o=Lerp(.32f,.109f,q);r=Lerp(1,.80f,q);body=.43f;back=.96f;part=.42f;break;
+                    case SpeechShape.FV:o=.085f;p=.52f;part=.24f;break;
+                    case SpeechShape.L:o=Lerp(.45f,.194f,q);l=1;body=.26f;back=.39f;part=.37f;break;
+                    case SpeechShape.S:o=Lerp(.15f,.023f,q);w=.31f;body=.32f;l=.43f;part=.63f;break;
+                    case SpeechShape.TDN:o=.097f;l=.84f;body=.31f;part=.32f;break;
+                    case SpeechShape.KG:o=.189f;body=1;back=.25f;part=.29f;break;
+                    case SpeechShape.R:o=.235f;body=.67f;l=.26f;back=.46f;part=.21f;r=.33f;break;
+                }
             }
-            float fade=1-Exp(-31*dt);
-            speechOpen=Lerp(speechOpen,o*voice,fade);speechRound=Lerp(speechRound,r*voice,fade);speechWide=Lerp(speechWide,w*voice,fade);
-            press=Lerp(press,p*voice,fade);lick=Lerp(lick,l*voice,fade);
+            float fade=1-Exp(-42*dt);
+            float volume=Clamp01(voice);
+            speechOpen=Lerp(speechOpen,o*volume,fade);speechRound=Lerp(speechRound,r*volume,fade);speechWide=Lerp(speechWide,w*volume,fade);
+            press=Lerp(press,p*volume,1-Exp(-58*dt));lick=Lerp(lick,l*volume,fade);
+            dorsum=Lerp(dorsum,body*volume,fade);retract=Lerp(retract,back*volume,fade);
+            lipsApart=Lerp(lipsApart,part*volume,1-Exp(-61*dt));
             float baseOpen=axis?axis.jawOpen:animal?animal.jaw:0;
             float closure=1-press;
             float extension=Max(tongue,face.tongue)*closure;
             float aperture=Max(face.open,human?.7f*SmoothStep(0,1,Clamp01(extension/.20f)):0);
             float amount=Clamp01(Max(Max(open,baseOpen),Max(speechOpen,closure*aperture)));
-            jaw.localRotation=Quaternion.Euler((human?22f:27f)*amount,5.1f*face.jawSide,0);
+            // The rig hinge sits well forward of the condyle. Compensate
+            // in head space for the short lever only in extreme opening.
+            float travel=human?Clamp01(face.jawTravel)*amount:0;
+            if(human)jaw.localPosition=jawRest+new Vector3(0,-.0158f,.0042f)*travel;
+            jaw.localRotation=Quaternion.Euler((human?22f:27f)*amount+4.4f*travel,5.1f*face.jawSide,0);
             Apply(4,pupil);Apply(5,smile);Apply(6,frown);Apply(7,Max(round,speechRound));Apply(8,Max(wide,speechWide));
             // A speech L raises the tongue within the teeth. Protrusion is a separate gesture.
             if(human){
@@ -127,15 +157,20 @@ namespace Axis75
             Apply(27,-face.cornerL);Apply(28,-face.cornerR);
             Apply(29,face.dimpleL);Apply(30,face.dimpleR);
             Apply(31,Max(smile,face.cheekL));Apply(32,Max(smile,face.cheekR));
-            Apply(33,face.upper*closure);Apply(34,face.lower*closure);
+            Apply(33,Max(face.upper,lipsApart)*closure);Apply(34,Max(face.lower,.87f*lipsApart)*closure);
             Apply(35,face.sneerL*closure);Apply(36,face.sneerR*closure);
             Apply(37,face.chin);Apply(38,face.width*(1-speechRound));Apply(39,-face.width*(1-speechWide));
             Apply(40,Max(Abs(face.innerL),Abs(face.innerR)));
-            float free=SmoothStep(0,1,InverseLerp(.63f,.94f,extension))*closure;
-            Apply(41,Max(.68f*lick,face.tip*free));Apply(42,-face.tip*free);
+            float free=SmoothStep(0,1,InverseLerp(.595f,.706f,extension))*closure;
+            Apply(41,face.tip*free);Apply(42,-face.tip*free);
             Apply(43,-face.side*free);Apply(44,face.side*free);
             Apply(45,-face.outerL);Apply(46,-face.outerR);
             Apply(47,-face.flare);
+            float speech=1-SmoothStep(0,1,InverseLerp(.01f,.18f,extension));
+            Apply(52,dorsum*speech);Apply(53,lick*speech);Apply(54,retract*speech);
+            Apply(55,face.curl*free);
+            Apply(56,travel*speech);Apply(57,travel);
+            ApplyHead();
         }
     }
 }

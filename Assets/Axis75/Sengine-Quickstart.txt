@@ -1,7 +1,14 @@
 Sengine - the super engine
-Unity 6  |  v1.17.0  |  MIT
+Unity 6  |  v1.18.0  |  MIT
 
 Human faces
+Choose Head Form in FaceRig on a human Base or Impact prefab. The default
+Original preserves the stock face. Choose among 30 more profiles, scale with
+Head Weight and blend toward Second Head using Head Mix. Try this in Play
+mode or call face.SetHead(HeadForm.HighOval) in a script. The same selection
+works on the male and female rigs. Use Contentment with Dialogue set to 1
+for quiet speech. Set viseme from a timed track to articulate syllables.
+
 Select the FaceRig on a human Base or Impact prefab. During Play choose
 an Expression. Enable Loop Expression for repeats, or Hold Expression
 for a sustained pose. Set Dialogue for a smaller reaction while speaking.

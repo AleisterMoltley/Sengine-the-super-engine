@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.17.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-v1.17.0-Unity6.unitypackage)** (`.unitypackage`, 182.3 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.17.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-v1.17.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.18.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-v1.18.0-Unity6.unitypackage)** (`.unitypackage`, 186.4 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.18.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-v1.18.0-Unity6.unitypackage.sha256)
 
-**New in v1.17.0** · [Human facial performance](#human-facial-performance) · [Facial tracking and results](docs/facial-performance.md) · [Breaking and tennis](#breaking-tennis-and-squirrel-climbing) · [12 wildlife rigs](#wildlife)
+**New in v1.18.0** · [30 head forms](#head-forms-and-facial-motion) · [Movement comparison](docs/head-forms.md#what-the-measurements-show) · [All expressions](#human-facial-performance) · [Breaking and tennis](#breaking-tennis-and-squirrel-climbing) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-v1.17.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-v1.18.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -53,13 +53,37 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
 
+## Head forms and facial motion
+
+[![Male and female human rigs opening the jaw, moving the tongue and speaking quietly in Unity](docs/images/head-forms.gif)](docs/videos/head-forms.mp4)
+
+[Watch the comparison](docs/videos/head-forms.mp4) · [Full resolution](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-Head-Forms.mp4) · [Male profiles](docs/images/head-forms-male.jpg) · [Female profiles](docs/images/head-forms-female.jpg) · [Setup and measurements](docs/head-forms.md)
+
+Select **FaceRig → Head Form** on either human prefab in Play mode. Pick one of 30 profiles or keep Original. Set **Head Weight** for strength. Blend toward **Second Head** with **Head Mix**. Both rigs keep the same gaze, speech and expression controls.
+
+```csharp
+face.SetHead(HeadForm.SoftDiamond);
+face.PlayExpression(Expression.Scream, 3.5f);
+```
+
+The jaw now slides as it opens for a scream. The tongue bends and narrows as it extends. For quieter speech use **Contentment** with **Dialogue** at 1 and drive **Viseme** from your phoneme track. On the RAVDESS comparison, mean error for six calm facial measurements fell from 1.08 to 0.83 normalized mm. The separate [PB2007 comparison](docs/head-forms.md#speech-articulation) found better agreement for each of four speech movements. Scream timing is authored.
+
+| Time | In the new video |
+|---|---|
+| 0:00 | Screaming and calling out |
+| 0:06 | Forward and lateral tongue movement, then a lower lip sweep |
+| 0:18.5 | Quiet speech |
+| 0:25 | Before and after with matching cameras |
+| 0:52.5 | All 30 new profiles on both rigs |
+| 1:27.5 | Articulography results |
+
 ## Human facial performance
 
 [![Both human heads smiling, showing sadness, screaming and extending the tongue in Unity](docs/images/facial-performance.gif)](docs/videos/facial-performance.mp4)
 
 [Watch all 69 settings on both rigs](docs/videos/facial-performance.mp4) · [Full resolution MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-Facial-Performance.mp4) · [Measurement tables and tools](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-Facial-Performance-Measurements.zip) · [Setup and comparison](docs/facial-performance.md)
 
-In Play mode select **FaceRig → Expression** on either human Base or Impact prefab. Try **Joy**, **LowMood**, **Scream** or **TongueOut**. Set intensity and duration, hold a pose, loop it, or blend toward a speaking reaction with **Dialogue**. The face has 52 blend shapes alongside the eye and jaw bones. You can also [drive it from your own OpenFace recordings](docs/facial-performance.md#bring-a-recorded-performance).
+In Play mode select **FaceRig → Expression** on either human Base or Impact prefab. Try **Joy**, **LowMood**, **Scream** or **TongueOut**. Set intensity and duration, hold a pose, loop it, or blend toward a speaking reaction with **Dialogue**. The 1.17 reel above documents the first 52 channels. The current mesh has 82 blend shapes alongside the eye and jaw bones. You can also [drive it from your own OpenFace recordings](docs/facial-performance.md#bring-a-recorded-performance).
 
 | Time | In the reel |
 |---|---|
@@ -69,7 +93,7 @@ In Play mode select **FaceRig → Expression** on either human Base or Impact pr
 | 1:51 | Independent eyelids, brows and mouth gestures |
 | 2:29 | Speaking examples and the tracking comparison |
 
-The dialogue setting moved six of seven tested expressions closer to the recorded speech patterns. Calm speech remained slightly closer with the larger cue. See [measurements and limitations](docs/facial-performance.md#what-was-measured). All ten test suites passed on a fresh Built-in import.
+In 1.17, Dialogue improved six of seven tested expressions. The [updated calm cue](docs/head-forms.md#calm-expression) also improves on the larger reaction. See [measurements and limitations](docs/facial-performance.md#what-was-measured). All ten test suites passed on a fresh Built-in import.
 
 ## Breaking, tennis and squirrel climbing
 
@@ -604,6 +628,8 @@ public sealed class RecoveryExample : MonoBehaviour
 Automatic recovery waits for the body to settle and checks for standing room. Characters at zero health stay down. When your game explicitly grants a revive, call `TryGetUp(revive: true)`. A false result means the transition could not start. If you drive the simulation manually, turn off `automatic`, sample the rig, call `AxisImpactRig.Sample(dt)`, update body, face and hair and call `FinishPose()` last.
 
 ## Run the checks
+
+**Human heads** — Run **Tools → Sengine → Check human faces** or use `-executeMethod Sengine.Editor.FaceChecks.Run`. The two Impact rigs cover 4,278 head and expression combinations. All ten suites passed after importing the full 1.18 package into a clean Unity 6000.3.21f1 Built-in project. See the [test scope](docs/head-forms.md#verification-and-limits) and [measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.18.0/Sengine-Head-Forms-Measurements.zip).
 
 **Wildlife** — In a disposable project, run Unity with `-batchmode -nographics -quit -executeMethod Sengine.Wildlife.ImportWild.Test`. Look for `RESULT 84 incomplete=0`. The suite covers eight land animals across ten courses each and four underwater cases. Completion checks do not measure anatomical accuracy. [Download the test data](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Checks.zip) or [inspect the generation and capture sources](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-Wildlife-Sources.zip).
 

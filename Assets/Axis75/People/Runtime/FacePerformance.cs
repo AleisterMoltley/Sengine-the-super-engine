@@ -18,7 +18,7 @@ namespace Axis75
     [System.Serializable]
     public struct FacePose {
         [Range(-1,1)] public float innerL,innerR,outerL,outerR,eyeL,eyeR,cornerL,cornerR,width,tip,side,jawSide,flare;
-        [Range(0,1)] public float open,cheekL,cheekR,upper,lower,press,chin,sneerL,sneerR,dimpleL,dimpleR,puff,tongue;
+        [Range(0,1)] public float open,cheekL,cheekR,upper,lower,press,chin,sneerL,sneerR,dimpleL,dimpleR,puff,tongue,jawTravel,curl;
         [Range(-28,28)] public float yaw;
         [Range(-20,20)] public float pitch;
 
@@ -34,7 +34,8 @@ namespace Axis75
                 upper=F(a.upper,b.upper),lower=F(a.lower,b.lower),press=F(a.press,b.press),
                 chin=F(a.chin,b.chin),flare=F(a.flare,b.flare),sneerL=F(a.sneerL,b.sneerL),
                 sneerR=F(a.sneerR,b.sneerR),dimpleL=F(a.dimpleL,b.dimpleL),dimpleR=F(a.dimpleR,b.dimpleR),
-                puff=F(a.puff,b.puff),tongue=F(a.tongue,b.tongue),yaw=F(a.yaw,b.yaw),
+                puff=F(a.puff,b.puff),tongue=F(a.tongue,b.tongue),
+                jawTravel=F(a.jawTravel,b.jawTravel),curl=F(a.curl,b.curl),yaw=F(a.yaw,b.yaw),
                 pitch=F(a.pitch,b.pitch),
             };
         }
@@ -140,7 +141,7 @@ namespace Axis75
             float eyes=Pulse(.012f,onset*.91f,.65f,.96f);
             float mouth=Pulse(.052f,onset+.044f,.70f,1);
             float gaze=Pulse(0,onset*.62f,.72f,.98f);
-            float tongue=Pulse(.23f,.47f,.62f,.81f);
+            float tongue=Pulse(.214f,.51f,.568f,.804f);
             var p=new FacePose();
             void Brows(float inner,float outer){p.innerL=p.innerR=inner;p.outerL=p.outerR=outer;}
             void Eyes(float aperture){p.eyeL=p.eyeR=aperture;}
@@ -214,14 +215,47 @@ namespace Axis75
                 case Expression.WideEyes: Eyes(1);Brows(.59f,.69f);break;
                 case Expression.RaisedBrow: p.innerR=.55f;p.outerR=.95f;p.eyeR=.24f;break;
                 case Expression.Scream:
-                    Brows(.79f,.39f);Eyes(.94f-1.13f*Pulse(.34f,.51f,.64f,.79f));Cheeks(.4f);
-                    Lips(-.31f,1,.33f);p.upper=.96f;p.lower=.94f;p.flare=.92f;break;
-                case Expression.Shout: Brows(-.71f,0);Eyes(-.28f);Lips(-.13f,.84f,.13f);p.upper=.71f;p.lower=.39f;p.flare=.6f;break;
+                    // Anticipation, release and recovery have different timings.
+                    float attack=Pulse(.105f,.337f,.50f,.943f);
+                    float effort=Pulse(.222f,.405f,.55f,.81f);
+                    float release=Pulse(.52f,.61f,.65f,.83f);
+                    mouth=eyes=brow=1;
+                    float alert=Pulse(.016f,.148f,.255f,.417f);
+                    Brows(.87f*alert+.50f*effort,.44f*alert-.23f*effort);
+                    p.innerR-=.13f*effort;
+                    Eyes(.96f*alert-.99f*effort+.39f*release);
+                    p.eyeL-=.12f*effort;
+                    Cheeks(.73f*effort);
+                    Lips(-.32f*attack,attack*(1-.09f*release),.33f*alert+.16f*attack);
+                    p.cornerR-=.084f*effort;
+                    p.jawTravel=attack*(1-.16f*release);
+                    p.upper=.91f*Pulse(.082f,.27f,.48f,.896f);
+                    p.lower=.83f*Pulse(.108f,.322f,.51f,.904f);
+                    p.sneerL=.31f*effort;p.sneerR=.22f*effort;
+                    p.flare=.88f*Pulse(.021f,.207f,.57f,.886f);
+                    Look(-2,-4*alert+3*release);break;
+                case Expression.Shout:
+                    Brows(-.71f,0);Eyes(-.28f);Cheeks(.27f);
+                    float stress=Pulse(.19f,.38f,.46f,.68f);
+                    Lips(-.13f,.61f+.26f*stress,.16f);p.upper=.71f;p.lower=.39f;
+                    p.jawTravel=.38f*stress;p.flare=.6f;break;
                 case Expression.Gasp: Brows(.72f,.71f);Eyes(.91f);Lips(0,.5f,-.57f);break;
                 case Expression.TongueOut: case Expression.TongueLeft: case Expression.TongueRight:
-                    Brows(.26f,.15f);Eyes(-.15f);Lips(.19f,.74f,.12f);p.tongue=tongue;
-                    p.tip=-.15f*Beat(1.9f);p.side=e==Expression.TongueOut?0:e==Expression.TongueLeft?-1:1;break;
-                case Expression.LipLick: Lips(0,.64f);p.tongue=.88f*tongue;p.tip=1;p.side=-1+2*Rise(.34f,.7f);break;
+                    Brows(.26f,.15f);Eyes(-.15f);Lips(.19f,.735f,.12f);
+                    p.tongue=tongue;
+                    float sweep=Pulse(.374f,.515f,.61f,.727f);
+                    p.side=e==Expression.TongueOut?0:e==Expression.TongueLeft?-sweep:sweep;
+                    p.tip=e==Expression.TongueOut
+                        ?.46f*Pulse(.379f,.458f,.56f,.661f)-.067f*Pulse(.51f,.568f,.592f,.64f)
+                        :-.38f*Pulse(.401f,.537f,.581f,.68f);
+                    p.curl=.27f*Pulse(.575f,.658f,.676f,.725f);
+                    break;
+                case Expression.LipLick:
+                    Lips(.05f,.712f,.03f);
+                    float lateral=-1+2*Rise(.394f,.646f);
+                    p.tongue=Pulse(.203f,.402f,.66f,.807f)*(.726f-.021f*lateral*lateral);
+                    p.tip=-.445f;p.curl=.32f+.075f*lateral*lateral;p.side=.79f*lateral;
+                    break;
                 case Expression.Kiss: Eyes(-.99f);Lips(.04f,0,-1);p.press=.38f;p.chin=.27f;break;
                 case Expression.Whistle: Lips(0,.18f,-.86f);p.puff=.39f;break;
                 case Expression.PuffCheeks: Lips(0,0,-.32f);p.puff=1;p.press=.81f;Eyes(.19f);break;
@@ -242,7 +276,13 @@ namespace Axis75
                 p.pitch=action.pitch*.6f;p.yaw=action.yaw*.8f;
                 switch(e){
                     case Expression.Contentment:
-                        Brows(.15f,.14f);Eyes(-.09f);Lips(.35f,0,.06f);p.flare=.16f;break;
+                        // Maintain a subtle expression through syllable boundaries.
+                        float phrase=Pulse(0,.098f,.918f,1);
+                        brow=Lerp(brow,phrase,dialogue);eyes=Lerp(eyes,phrase,dialogue);
+                        mouth=Lerp(mouth,phrase,dialogue);
+                        Brows(.068f+.048f*Pulse(.24f,.46f,.59f,.781f),.10f);
+                        Eyes(-.079f);Lips(.27f+.037f*Beat(2),0,.06f+.025f*Beat(4));
+                        p.flare=.17f;p.press=0;Cheeks(.16f);break;
                     case Expression.Joy:
                         Brows(.13f,.10f);Eyes(-.14f);Cheeks(.68f);
                         Lips(.72f,0,.22f);p.flare=.45f;break;

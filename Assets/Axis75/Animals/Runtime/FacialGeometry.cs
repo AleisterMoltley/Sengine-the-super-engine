@@ -41,7 +41,9 @@ namespace Axis75.Animals
                     float dx=Cos(a)*iris*frac*(feline&&layer<3?.53f:1),dy=Sin(a)*iris*frac*(feline&&layer<3?1.55f:1);
                     float depth=Sqrt(Max(0,1.023f-dx*dx-dy*dy));
                     int color=layer<2?15:layer==2?9:layer>6?9:layer==6?2:Sin(13*j+layer*.34f)>.45f?10:Cos(7*j+.31f)>.39f?9:2;
-                    int id=Add(Pt(dx,dy,depth),ball,D(color));
+                    float tone=layer<2?.04f:layer==2?.29f:layer>6?.31f:
+                        .77f+.12f*Sin(13*j+layer*.34f)+.065f*Cos(7*j+.31f);
+                    int id=Add(Pt(dx,dy,depth),ball,human?new Vector2(tone,.847f):D(color));
                     if(layer==1||layer==2){
                         float ex=dx*(feline?2:1.39f),ey=dy*(feline?1:1.3f);
                         Morph("Pupil",id,Pt(ex,ey,Sqrt(Max(0,1.025f-ex*ex-ey*ey)))-pos[id]);
@@ -50,7 +52,7 @@ namespace Axis75.Animals
                     if(layer>0)Quad(id-steps,id,next-steps,next);
                 }
             }
-            int cap=Add(Pt(0,0,1.013f),ball,D(15));
+            int cap=Add(Pt(0,0,1.013f),ball,human?new Vector2(.04f,.847f):D(15));
             for(int j=0;j<steps;j++)Face(cap,first+j,first+(j+1)%steps);
             Oval(Pt(-.151f,.175f,.994f),new Vector3(.089f,.078f,.032f)*radius,ball,3,n:12,rot:orient);
             Oval(Pt(.122f,-.076f,1.017f),new Vector3(.032f,.033f,.017f)*radius,ball,3,n:8,rot:orient);

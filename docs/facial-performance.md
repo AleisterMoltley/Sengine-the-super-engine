@@ -1,5 +1,7 @@
 # Human facial performance
 
+This page records version 1.17. For the 30 additional head forms, revised jaw and tongue animation and new quiet speech results, see [version 1.18](head-forms.md).
+
 [Watch both faces](videos/facial-performance.mp4) · [Full resolution](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-Facial-Performance.mp4) · [Measurements and tools](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.17.0/Sengine-Facial-Performance-Measurements.zip) · [Runtime controls](../Assets/Axis75/People/Runtime/FacePerformance.cs)
 
 Version 1.17.0 adds **68 acting cues plus Neutral** to both human rigs. The shared mesh has 39,592 vertices and 52 blend shapes. The first 17 channels retain their previous names and order. The new targets separate the inner and outer eyebrows, lids, cheeks, nostrils, lips, mouth corners and tongue. The jaw and eyeballs still use bones. The names describe choices an animator can make. They do not identify a person's mental state. In particular, LowMood is a downcast performance. There is no single facial sign that defines depression.

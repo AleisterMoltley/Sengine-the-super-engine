@@ -12,6 +12,75 @@ namespace Sengine.Editor
         static void Require(bool ok,string message){
             if(!ok)throw new InvalidOperationException(message);
         }
+        static int CheckHeadForms(FaceRig face,Mesh result,List<Vector3> v){
+            var sk=face.Skin;
+            var signatures=new List<Vector3[]>();
+            int count=0;
+            const int lip=21312+12*65+32,lid=29650+1635+24;
+            face.performanceWeight=face.dialogue=0;
+            face.viseme=SpeechShape.Rest;face.ResetMotion();
+            var frame=face.transform.worldToLocalMatrix*sk.transform.localToWorldMatrix*
+                Matrix4x4.Scale(Vector3.one/sk.transform.lossyScale.x);
+            Vector3 Point(int index)=>frame.MultiplyPoint3x4(v[index]);
+            void Read(){
+                sk.BakeMesh(result);result.GetVertices(v);
+                foreach(var p in v)Require(float.IsFinite(p.sqrMagnitude),"Non-finite head");
+            }
+            foreach(HeadForm h in Enum.GetValues(typeof(HeadForm))){
+                face.SetHead(h);
+                foreach(Expression e in Enum.GetValues(typeof(Expression))){
+                    face.SampleExpression(e,e==Expression.Scream?.41f:.54f);Read();count++;
+                    if(e==Expression.Neutral){
+                        var sample=new Vector3[250];
+                        for(int i=0;i<sample.Length;i++)sample[i]=Point(72+44*i);
+                        foreach(var previous in signatures){
+                            float diff=0;
+                            for(int i=0;i<sample.Length;i++)
+                                diff=Mathf.Max(diff,(sample[i]-previous[i]).sqrMagnitude);
+                            Require(diff>1e-6f,"Indistinguishable head "+h);
+                        }
+                        signatures.Add(sample);
+                        Require(Point(lip).y<=Point(lip+1430).y,"Open lips at rest "+h);
+                    }
+                    if(e==Expression.Scream)Require(Point(lip).y-Point(lip+1430).y>.04f,"Restricted scream "+h);
+                    if(e==Expression.Blink)foreach(int side in new[]{0,4971})
+                        Require(Point(lid+side).y-Point(lid+side+833).y<.0005f,"Incomplete blink "+h);
+                    if(e==Expression.TongueOut)Require(Point(29649).z>Point(lip).z+.008f,"Blocked tongue "+h);
+                    if(e==Expression.TongueLeft||e==Expression.TongueRight){
+                        float side=e==Expression.TongueLeft?-1:1;
+                        Require(side*Point(29649).x>.016f,"Tongue direction "+h);
+                    }
+                    if(e==Expression.LipLick){
+                        float x=Point(29649).x;
+                        face.SampleExpression(e,.41f);Read();
+                        Require(Point(29649).x<x-.010f,"Lip sweep left "+h);
+                        face.SampleExpression(e,.64f);Read();
+                        Require(Point(29649).x>x+.009f,"Lip sweep right "+h);
+                    }
+                }
+                face.dialogue=1;face.SampleExpression(Expression.Contentment,.54f);
+                foreach(SpeechShape speech in Enum.GetValues(typeof(SpeechShape))){
+                    face.viseme=speech;
+                    for(int i=0;i<16;i++)face.Step(.015f);
+                    Read();
+                    float gap=Point(lip).y-Point(lip+1430).y;
+                    if(speech==SpeechShape.MBP)Require(gap<.0002f,"Broken seal "+h);
+                    if(speech==SpeechShape.AA)Require(gap>.004f&&gap<.011f,"Dialogue aperture "+h);
+                }
+                face.dialogue=0;face.viseme=SpeechShape.Rest;face.ResetMotion();
+            }
+            Require(signatures.Count>=31,"Missing head forms");
+            face.SetHead(HeadForm.LongOval);
+            face.secondHead=HeadForm.WideRound;
+            face.SampleExpression(Expression.Neutral,0);Read();
+            int id=144*13+108;
+            Vector3 start=Point(id);
+            face.headMix=1;face.Step(0);Read();Vector3 end=Point(id);
+            face.headMix=.5f;face.Step(0);Read();
+            Require((start-end).magnitude>.003f&&
+                (Point(id)-(start+end)*.5f).magnitude<.0001f,"Invalid head blend");
+            return count;
+        }
         static void CheckActor(string sex,UnityEngine.SceneManagement.Scene scene){
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Axis75Impact/Prefabs/Axis_"+sex+"_Impact.prefab");
@@ -24,7 +93,7 @@ namespace Sengine.Editor
                 Require(a&&a.IsHuman&&a.Skin,"Missing human face");
                 var sk=a.Skin;
                 var src=sk.sharedMesh;
-                Require(src.vertexCount==39592&&src.blendShapeCount==52,"Unexpected face layout");
+                Require(src.vertexCount==39592&&src.blendShapeCount==82,"Unexpected face layout");
                 a.automatic=false;a.saccades=false;a.autoblink=false;
                 a.ResetMotion();
                 var points=new List<Vector3>(src.vertexCount);
@@ -43,7 +112,7 @@ namespace Sengine.Editor
                             peak=Mathf.Max(peak,Mathf.Abs(v-neutral[c]));
                         }
                         float jaw=Quaternion.Angle(Quaternion.identity,rig.Joint(6).localRotation);
-                        Require(float.IsFinite(jaw)&&jaw<23,"Invalid jaw");
+                        Require(float.IsFinite(jaw)&&jaw<(e==Expression.Scream?26.5f:23f),"Invalid jaw");
                         if(i%25==0||i==54){
                             sk.BakeMesh(mesh);mesh.GetVertices(points);bakes++;
                             foreach(var p in points)Require(float.IsFinite(p.sqrMagnitude),"Non-finite face");
@@ -78,7 +147,7 @@ namespace Sengine.Editor
                     new Vector2(-1,1),new Vector2(2,-1),4,8,2);
                 a.performanceWeight=1;a.Step(0);
                 Require(a.CurrentPose.innerL>0&&a.CurrentPose.innerR<0&&a.CurrentPose.open>0,"Capture channels");
-                a.performanceWeight=0;a.dialogue=1;
+                a.performanceWeight=0;a.dialogue=0;
                 a.PlayExpression(Expression.Joy,1,1,true);
                 foreach(SpeechShape v in Enum.GetValues(typeof(SpeechShape))){
                     a.viseme=v;
@@ -87,7 +156,8 @@ namespace Sengine.Editor
                     if(v==SpeechShape.MBP)Require(angle<.2f,"Lips did not close");
                     if(v==SpeechShape.AA)Require(angle>17,"Vowel did not open");
                 }
-                Debug.Log($"FACE PASS {sex} {poses} poses {bakes} baked meshes");
+                int heads=CheckHeadForms(a,mesh,points);
+                Debug.Log($"FACE PASS {sex} {poses} poses {bakes} baked meshes, {heads} head/expression combinations");
             }finally{
                 Object.DestroyImmediate(mesh);
                 Object.DestroyImmediate(obj);
