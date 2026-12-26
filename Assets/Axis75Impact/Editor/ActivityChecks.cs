@@ -52,6 +52,7 @@ namespace Sengine.Editor {
                         track.Play(take);
                         if(!track.Active||track.Frames<2)throw new Exception("Missing "+take);
                         float peakAdjustment=0;
+                        Vector3 lastSpacing=Vector3.zero,previousStep=Vector3.zero,lastOffset=Vector3.zero;
                         for(int f=0;f<track.Frames;f++){
                             track.Sample(f/120f);
                             if(!float.IsFinite(rig.Joint(0).position.sqrMagnitude+rig.Joint(48).position.sqrMagnitude))
@@ -68,6 +69,16 @@ namespace Sengine.Editor {
                             if(take==AxisPerformance.Take.Slip&&sex=="Female"&&f==220){
                                 if(!hair||hair.sharedMesh==original||hair.GetBlendShapeWeight(hair.sharedMesh.blendShapeCount-1)<99)
                                     throw new Exception("Missing hair compression");
+                            }
+                            if(take==AxisPerformance.Take.Salsa){
+                                var separation=rig.Joint(0).position-track.partner.Joint(0).position;
+                                var step=separation-lastSpacing;
+                                var shift=Vector3.ProjectOnPlane(track.PairAdjustment,rig.transform.up);
+                                if(f>0&&(step.magnitude>.034f||(shift-lastOffset).magnitude>.012f))
+                                    throw new Exception("Salsa spacing jump at "+f);
+                                if(f>1&&(step-previousStep).magnitude>.007f)
+                                    throw new Exception("Salsa acceleration spike at "+f);
+                                previousStep=step;lastSpacing=separation;lastOffset=shift;
                             }
                             float change=track.PairAdjustment.magnitude;
                             if(!float.IsFinite(change)||change>.25f||(take!=AxisPerformance.Take.Salsa&&change!=0))

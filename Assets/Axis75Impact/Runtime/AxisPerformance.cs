@@ -25,7 +25,7 @@ namespace Axis75.Gameplay {
             public float scale;
             public int frames;
             readonly float[] pose,ground,body;
-            readonly bool secondShape,slip;
+            readonly bool secondShape,slip,follow;
             readonly int Stride;
             public static int Header(byte[] b)=>b.Length>=4&&b[0]=='S'&&b[1]=='T'&&b[2]=='G'&&b[3]=='2'?4:0;
             public static int Count(byte[] b){
@@ -33,7 +33,7 @@ namespace Axis75.Gameplay {
                 return (b.Length-h)%step==0?(b.Length-h)/step:0;
             }
             public Track(AxisRig actor,string id,TextAsset source=null){
-                slip=id=="90_18";rig=actor;var profile=actor.GetComponent<BodyProfile>();secondShape=profile&&profile.bodyType==BodyType.Female;impact=rig.GetComponent<AxisImpactRig>();
+                follow=id=="follow";slip=id=="90_18";rig=actor;var profile=actor.GetComponent<BodyProfile>();secondShape=profile&&profile.bodyType==BodyType.Female;impact=rig.GetComponent<AxisImpactRig>();
                 var bytes=(source?source:Resources.Load<TextAsset>("AxisCapture/"+id)).bytes;
                 int h=source?Header(bytes):0;Stride=h==4?93:75;frames=(bytes.Length-h)/(4*Stride);
                 pose=new float[frames*Stride];System.Buffer.BlockCopy(bytes,h,pose,0,bytes.Length-h);
@@ -87,6 +87,20 @@ namespace Axis75.Gameplay {
                     float length=Vector3.Distance(rig.Joint(34).position,rig.Joint(36).position)+Vector3.Distance(rig.Joint(36).position,rig.Joint(38).position);
                     float Value(int t)=>slip?Metric(t-70):At(t);
                     Vector3 Goal(int t)=>hips+rig.transform.rotation*new Vector3(Value(t),Value(t+1),Value(t+2))*length;
+                    var left=rig.Joint(10).position;
+                    var right=rig.Joint(44).position;
+                    var centre=(left+right)*.5f;
+                    Vector3 line=right-left;
+                    if(follow){
+                        // Transport the captured shoulder line as one segment. Keep
+                        // the actor's span even when the source has a shorter torso.
+                        var chest=rig.Joint(3);
+                        var lateral=(Goal(84)-Goal(75)).normalized;
+                        if(Vector3.Dot(lateral,line)>0)line=lateral*line.magnitude;
+                        var d=(Goal(75)+Goal(84))*.5f-centre;
+                        var slide=Vector3.ClampMagnitude(Vector3.ProjectOnPlane(d,chest.up),length*.038f);
+                        centre+=slide+chest.up*Clamp(Vector3.Dot(d,chest.up)*.42f,-.084f*length,.025f*length);
+                    }
                     for(int side=0;side<2;side++){
                         int k=10+34*side,t=75+9*side;
                         var collar=rig.Joint(k-1);var shoulder=rig.Joint(k);
@@ -99,8 +113,23 @@ namespace Axis75.Gameplay {
                             var up=rig.transform.up;
                             offset-=up*Min(0,Vector3.Dot(offset,up)+.011f*length);
                         }
-                        var target=Quaternion.FromToRotation(clavicle,clavicle+offset);
-                        collar.rotation=Quaternion.RotateTowards(Quaternion.identity,target,slip?17:30)*collar.rotation;
+                        if(follow){
+                            // Intersect the two reach spheres. Project the bind collar
+                            // onto the feasible circle without stretching either link.
+                            var anchor=collar.parent.position;
+                            var delta=centre+line*(side==0?-.5f:.5f)-anchor;
+                            float aLen=Vector3.Distance(anchor,collar.position),bLen=clavicle.magnitude;
+                            float span=Clamp(delta.magnitude,Abs(aLen-bLen)+.0001f,aLen+bLen-.0001f);
+                            float along=(aLen*aLen-bLen*bLen+span*span)/(2*span);
+                            var axis=delta.normalized;
+                            var pole=Vector3.ProjectOnPlane(collar.position-anchor,axis).normalized;
+                            if(pole.sqrMagnitude<.5f)pole=Vector3.ProjectOnPlane(rig.Joint(3).up,axis).normalized;
+                            collar.position=anchor+axis*along+pole*Sqrt(Max(0,aLen*aLen-along*along));
+                            collar.rotation=Quaternion.FromToRotation(clavicle,anchor+axis*span-collar.position)*collar.rotation;
+                        }else{
+                            var target=Quaternion.FromToRotation(clavicle,clavicle+offset);
+                            collar.rotation=Quaternion.RotateTowards(Quaternion.identity,target,slip?17:30)*collar.rotation;
+                        }
                         shoulder.rotation=arm;
                         var goal=Goal(t+6);
                         if(slip){
@@ -164,48 +193,57 @@ namespace Axis75.Gameplay {
             var a=leader.GetComponent<BodyProfile>();
             var b=partner.GetComponent<BodyProfile>();
             if(!a||!b||a.bodyType==b.bodyType)return;
+            // The contact tracks are fitted to the two default skeletons in metres.
+            bool Stock(AxisRig rig,BodyProfile profile){
+                float reach=Vector3.Distance(rig.Joint(34).position,rig.Joint(36).position)
+                    +Vector3.Distance(rig.Joint(36).position,rig.Joint(38).position);
+                return Abs(reach-(profile.bodyType==BodyType.Female?.7909f:.8526f))<.003f;
+            }
+            if(!Stock(leader,a)||!Stock(partner,b))return;
             var asset=Resources.Load<TextAsset>("AxisCapture/SalsaSpacing");
             if(!asset)return;
             var bytes=asset.bytes;
-            if(bytes.Length!=16*Frames)return;
-            spacing=new float[4*Frames];
+            if(bytes.Length!=sizeof(float)*4*PoseSize*Frames)return;
+            spacing=new float[4*PoseSize*Frames];
             System.Buffer.BlockCopy(bytes,0,spacing,0,bytes.Length);
-            roleOffset=a.bodyType==BodyType.Female?2*Frames:0;
+            roleOffset=a.bodyType==BodyType.Female?2*PoseSize*Frames:0;
         }
-        // A residual track measured after the hand and torso solvers. The two
-        // performers share the correction, retaining the centre of the dance.
+        // Per actor: root, two ankle targets with orientation, six arm rotations.
+        const int PoseSize=3+2*7+6*4;
+        static readonly int[] salsaArm={10,12,14,44,46,48};
         void ApplySpacing(float frame){
-            if(spacing==null)return;
             int lo=(int)frame,hi=Min(lo+1,Frames-1);
-            float Read(int i)=>Lerp(spacing[roleOffset+lo*2+i],spacing[roleOffset+hi*2+i],frame-lo);
-            var delta=leader.transform.TransformDirection(new Vector3(Read(0),0,Read(1)));
-            if(delta.sqrMagnitude<1e-14f)return;
-            PairAdjustment=delta;
-            // In the low cross-body passage, restoring the old knee position
-            // puts it through the other dancer's fingers. Ease foot pinning
-            // out before that passage and back in after the hands clear it.
-            float pin=1-SmoothStep(0,1,InverseLerp(711,745,frame))
-                          +SmoothStep(0,1,InverseLerp(914,945,frame));
-            if(roleOffset!=0)pin*=1-SmoothStep(0,1,InverseLerp(632,649,frame))
-                                    +SmoothStep(0,1,InverseLerp(670,690,frame));
-            void Move(AxisRig rig,Vector3 displacement){
+            float blend=frame-lo;
+            Vector3 Move(AxisRig rig,int actor){
+                int a=roleOffset+(2*lo+actor)*PoseSize,b=roleOffset+(2*hi+actor)*PoseSize;
+                Vector3 Point(int i)=>new Vector3(spacing[i],spacing[i+1],spacing[i+2]);
+                Quaternion Q(int i)=>new Quaternion(spacing[i],spacing[i+1],spacing[i+2],spacing[i+3]);
+                Vector3 Read(int k)=>rig.transform.position+rig.transform.rotation*Vector3.Lerp(Point(a+k),Point(b+k),blend);
+                Quaternion Turn(int k)=>rig.transform.rotation*Quaternion.Slerp(Q(a+k),Q(b+k),blend);
                 var root=rig.Joint(0);
-                root.position+=displacement;
-                // Preserve foot orientation and recover the original planted point
-                // as far as the two leg segments allow.
+                var previous=root.position;
+                root.position=Read(0);
                 for(int side=0;side<2;side++){
                     int k=side==0?34:68;
                     var thigh=rig.Joint(k);var knee=rig.Joint(k+2);var foot=rig.Joint(k+4);
-                    var rotation=foot.rotation;
-                    var height=rig.transform.InverseTransformPoint(foot.position).y;
-                    float plant=pin*(1-SmoothStep(0,1,InverseLerp(.12f,.25f,height)));
-                    if(plant<=0)continue;
                     var pole=knee.position-thigh.position;
-                    AxisRig.Solve(thigh,knee,foot,foot.position-displacement*plant,pole);
-                    foot.rotation=rotation;
+                    var ankle=Read(3+side*7);
+                    AxisRig.Solve(thigh,knee,foot,ankle,pole);
+                    // FromToRotation can round a small residual to identity. Rebuild
+                    // the final swing using the half-angle form, preserving twist.
+                    Vector3 from=(foot.position-knee.position).normalized;
+                    Vector3 to=(ankle-knee.position).normalized;
+                    var cross=Vector3.Cross(from,to);
+                    if(Vector3.Dot(from,to)>.99f)
+                        knee.rotation=new Quaternion(cross.x,cross.y,cross.z,1+Vector3.Dot(from,to)).normalized*knee.rotation;
+                    foot.rotation=Turn(6+side*7);
                 }
+                for(int j=0;j<salsaArm.Length;j++)rig.Joint(salsaArm[j]).rotation=Turn(17+4*j);
+                return root.position-previous;
             }
-            Move(leader,-delta*.5f);Move(partner,delta*.5f);
+            var da=Move(leader,roleOffset==0?0:1);
+            var db=Move(partner,roleOffset==0?1:0);
+            PairAdjustment=db-da;
         }
         AxisRig leader,boundPartner;
         AxisImpactRig ownerImpact,otherImpact;
@@ -255,7 +293,7 @@ namespace Axis75.Gameplay {
                 if((bool)tangoLead!=(bool)tangoFollow)return;
                 if(tangoLead&&tangoFollow){
                     if(Track.Count(tangoLead.bytes)<2||Track.Count(tangoLead.bytes)!=Track.Count(tangoFollow.bytes))return;
-                    first=new Track(actor,"",tangoLead);second=new Track(partner,"",tangoFollow);
+                    first=new Track(actor,"",tangoLead);second=new Track(partner,"follow",tangoFollow);
                 }
                 Active=true;return;
             }
@@ -299,6 +337,10 @@ namespace Axis75.Gameplay {
                 hair.SetBlendShapeWeight(pad,floor?100*SmoothStep(0,1,InverseLerp(121,149,frame)):0);
             if(take==Take.Limp&&mirrorLimp)Reflect();
             if(take==Take.Tango&&floor){Plant(leader);Plant(partner);}
+            if(take==Take.Salsa&&partnerContacts&&spacing!=null){
+                ApplySpacing(frame);
+                return;
+            }
             if(second!=null)Separate();
             if(ImportedTango&&partnerContacts)ImportedHold();
             if(take==Take.Handshake){
@@ -312,7 +354,7 @@ namespace Axis75.Gameplay {
                 }
                 float w=1-SmoothStep(0,1,InverseLerp(.21f,.31f,Vector3.Distance(first.rig.Joint(48).position,second.rig.Joint(14).position)));
                 if(w>0)Join(first,second,48,14,w);
-                if(partnerContacts){ResolveFingers();ApplySpacing(frame);}
+                if(partnerContacts){ResolveFingers();}
             }
         }
         const int SamplesPerHand=40;

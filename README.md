@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.7.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.7.0/Sengine-v1.7.0-Unity6.unitypackage)** (`.unitypackage`, 175.7 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.7.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.7.0/Sengine-v1.7.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.8.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.8.0/Sengine-v1.8.0-Unity6.unitypackage)** (`.unitypackage`, 176.9 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.8.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.8.0/Sengine-v1.8.0-Unity6.unitypackage.sha256)
 
-**New in v1.7.0** · [Full salsa and handshake tests](#full-partner-sequences) · [Integration and results](docs/partner-checks.md) · [12 wildlife rigs](#wildlife)
+**New in v1.8.0** · [Salsa footwork and tango](#salsa-footwork-and-tango) · [Integration and results](docs/flow.md) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.7.0/Sengine-v1.7.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.8.0/Sengine-v1.8.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,16 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Salsa footwork and tango
+
+[![Salsa with rings marking the planted foot points](docs/images/salsa-step.gif)](docs/videos/flow-motion.mp4)
+
+**[Watch the 54-second Unity reel](docs/videos/flow-motion.mp4)** · [MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.8.0/Sengine-Flow-Motion.mp4) · [Measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.8.0/Sengine-Flow-Measurements.zip)
+
+Watch both salsa roles at 0:00 and 0:19. Rings mark fixed support points. The authored tango starts at 0:37 with a close-up at 0:45. The video has German captions.
+
+Across 225 inferred stance windows, mean horizontal drift fell from 25.9 mm to 0.065 mm. The second imported tango role follows the captured shoulder tilt closely, while torso proportions still affect absolute shoulder position. See [playback, measurements and limits](docs/flow.md).
 
 ## Full partner sequences
 
