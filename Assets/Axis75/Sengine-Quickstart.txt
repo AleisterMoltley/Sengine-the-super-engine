@@ -1,5 +1,5 @@
 Sengine - the super engine
-Unity 6  |  v1.10.0  |  MIT
+Unity 6  |  v1.11.0  |  MIT
 
 Human activities: add AxisActivity to either Impact prefab and select an action.
 Add AxisGripDemo for grip guides. For motion capture, use AxisPerformance
@@ -55,5 +55,6 @@ uses shorter spine offsets and fitted arm tracks on the two stock body types.
 See docs/alignment.md for measurements and limits.
 
 Fit Tango Leader and Fit Tango Arms enable STG2 torso and arm fitting.
-Keep both roles fitted with Partner Contacts for the shared grip. Turn off
-the two new switches to use the previous solver. See docs/arms.md.
+Keep both roles fitted with Partner Contacts for the shared grip. Disable
+arm fitting to keep stock arm lengths. See docs/tango-contact.md.
+For STG2 toe clearance, keep Partner Contacts and floor sampling enabled.

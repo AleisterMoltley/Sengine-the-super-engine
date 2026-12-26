@@ -165,7 +165,7 @@ namespace Axis75.Gameplay {
                             // reach of the grip. Include the intermediate twist joints.
                             Vector3 Rest(int n)=>new Vector3(pose[n],pose[n+1],pose[n+2]);
                             void FitLink(int j,Transform a,Transform b,float size){
-                                float ratio=Clamp(size/Max(.001f,Vector3.Distance(a.position,b.position)),.76f,1.08f);
+                                float ratio=Clamp(size/Max(.001f,Vector3.Distance(a.position,b.position)),.69f,1.08f);
                                 rig.Joint(j+1).localPosition*=ratio;
                                 b.localPosition*=ratio;
                             }
@@ -382,7 +382,10 @@ namespace Axis75.Gameplay {
                 return;
             }
             if(second!=null)Separate();
-            if(ImportedTango&&partnerContacts)ImportedHold();
+            if(ImportedTango&&partnerContacts){
+                ImportedHold();
+                if(floor&&first.HasTargets&&second.HasTargets)ClearToes();
+            }
             if(take==Take.Handshake){
                 float w=SmoothStep(0,1,InverseLerp(21,44,frame))*(1-SmoothStep(0,1,InverseLerp(168,196,frame)));
                 if(w>0)Join(first,second,48,48,w);
@@ -442,6 +445,37 @@ namespace Axis75.Gameplay {
                 if(shift.sqrMagnitude>0){ShiftWrist(leader,a,shift*.5f);ShiftWrist(partner,b,-shift*.5f);}
             }
         }
+        // Lift the passing foot over the lower forefoot, retaining its pitch
+        // and the support leg. Solve from the sampled pose for random access.
+        void ClearToes(){
+            var up=leader.transform.up;
+            for(int i=38;i<=72;i+=34)for(int j=38;j<=72;j+=34){
+                var a=leader.Joint(i);var b=partner.Joint(j);
+                var local=new Vector3(0,-.061f,.161f);
+                var delta=a.TransformPoint(local)-b.TransformPoint(local);
+                float unit=(a.lossyScale.x+b.lossyScale.x)*.5f;
+                float height=Vector3.Dot(delta,up)/unit;
+                float distance=Vector3.ProjectOnPlane(delta,up).magnitude/unit;
+                if(distance>=.163f||Abs(height)>=.089f)continue;
+                var across=Vector3.ProjectOnPlane(delta,up);
+                var direction=across.normalized;
+                if(distance<.025f)direction=Vector3.ProjectOnPlane(a.position-b.position,up).normalized;
+                // Separate adjacent planted feet in the floor plane. Transfer
+                // clearance to the higher foot as it enters its swing phase.
+                float swing=SmoothStep(0,1,InverseLerp(.008f,.034f,Abs(height)));
+                float lift=SmoothStep(0,1,InverseLerp(.163f,.078f,distance))*(.089f-Abs(height))*swing;
+                var step=direction*(.5f*Max(0,.141f-distance)*(1-swing));
+                void Shift(AxisRig rig,int id,Vector3 offset){
+                    if(offset.sqrMagnitude<1e-10f)return;
+                    var thigh=rig.Joint(id-4);var knee=rig.Joint(id-2);var foot=rig.Joint(id);
+                    var held=foot.rotation;
+                    AxisRig.Solve(thigh,knee,foot,foot.position+offset*unit,knee.position-thigh.position);
+                    foot.rotation=held;
+                }
+                Shift(leader,i,step+up*(height>0?lift:0));
+                Shift(partner,j,-step+up*(height<0?lift:0));
+            }
+        }
         void ImportedHold(){
             var up=leader.transform.up;
             var a=leader.Joint(14);var b=partner.Joint(48);
@@ -459,14 +493,20 @@ namespace Axis75.Gameplay {
                 // Rotate both palms together toward the recorded wrist separation.
                 // Allow extra finger clearance as the hold opens.
                 var span=b.position-a.position;
-                var clearance=axis*(.0012f*strength*SmoothStep(0,1,InverseLerp(.32f,.38f,span.magnitude)));
+                strength=1-SmoothStep(0,1,InverseLerp(.32f,.51f,span.magnitude));
+                var clearance=axis*(.006f*strength*SmoothStep(0,1,InverseLerp(.24f,.32f,span.magnitude)));
                 off+=clearance;
                 otherOffset+=clearance;
                 var rest=off*sa+otherOffset*sb;
                 gripRotation=Quaternion.FromToRotation(rest,Vector3.RotateTowards(rest,span,1.55f,0));
                 off=gripRotation*off;
                 otherOffset=gripRotation*otherOffset;
-                centre+=.5f*(off*sa-otherOffset*sb);
+                // Share residual reach according to actor size. Keep the
+                // smaller dancer closer to the captured wrist path.
+                float Leg(AxisRig rig)=>Vector3.Distance(rig.Joint(34).position,rig.Joint(36).position)
+                    +Vector3.Distance(rig.Joint(36).position,rig.Joint(38).position);
+                var bias=Clamp((Leg(partner)-Leg(leader))/(sa+sb)*1.6f,-.06f,.06f);
+                centre=Vector3.Lerp(a.position+off*sa,b.position-otherOffset*sb,.5f-bias);
             }
             float Reach(AxisRig rig,int id){
                 return Vector3.Distance(rig.Joint(id).position,rig.Joint(id+2).position)
@@ -485,7 +525,7 @@ namespace Axis75.Gameplay {
                 var shoulder=rig.Joint(i);var elbow=rig.Joint(i+2);var hand=rig.Joint(i+4);
                 var rotation=hand.rotation;
                 var goal=Vector3.Lerp(hand.position,centre+(sign<0?off:otherOffset)*(scale*sign),strength);
-                AxisRig.Solve(shoulder,elbow,hand,goal,elbow.position-shoulder.position-up*.035f);
+                AxisRig.Solve(shoulder,elbow,hand,goal,elbow.position-shoulder.position-up*(adapted?.008f:.035f));
                 hand.rotation=Quaternion.Slerp(rotation,gripRotation*Quaternion.LookRotation(sign<0?across:up,axis*sign),strength);
                 Wrap(rig,i+4,strength);
             }
@@ -496,7 +536,7 @@ namespace Axis75.Gameplay {
             }
             if(strength>0){Grip(leader,10,sa,-1);Grip(partner,44,sb,1);}
             GuardHand(leader,44,partner,fitTangoFollower&&second.HasTargets,adapted);
-            GuardHand(partner,10,leader);
+            GuardHand(partner,10,leader,false,adapted);
             if(strength>.999f)PalmGap=Vector3.Distance(a.position+off*sa,b.position-otherOffset*sb);
         }
         // Project the hand and distal forearm away from the torso before solving the arm.
@@ -519,6 +559,7 @@ namespace Axis75.Gameplay {
                 }
                 var d=tip-centre;
                 float r=(k<=1?.05f:.036f)*actor.transform.lossyScale.x;
+                if(adapted&&!guardShoulder)r*=.87f;
                 var n=right*(Vector3.Dot(d,right)/(.162f*scale+r))+front*(Vector3.Dot(d,front)/(.136f*scale+r))+up*(Vector3.Dot(d,up)/(.108f*scale+r));
                 if(n.sqrMagnitude<1){
                     float distance=n.magnitude;
@@ -540,8 +581,34 @@ namespace Axis75.Gameplay {
                     var delta=point-start-segment*t;
                     goal+=delta.normalized*Max(0,radius-delta.magnitude);
                     var trunk=other.Joint(2).position;
+                    if(adapted){
+                        // Check the pelvis as the open hand passes below the ribs.
+                        var hip=other.Joint(68).position;
+                        var thigh=other.Joint(70).position-hip;
+                        var closest=hip+thigh*Clamp(Vector3.Dot(point-hip,thigh)/Max(1e-8f,thigh.sqrMagnitude),0,.55f);
+                        var away=point-closest;
+                        goal+=away.normalized*Max(0,.122f*scale-away.magnitude);
+                    }
                     var radial=point-trunk-up*Clamp(Vector3.Dot(point-trunk,up),-.27f*scale,.18f*scale);
-                    goal+=radial.normalized*Max(0,(adapted?.180f:.202f)*scale-radial.magnitude);
+                    goal+=radial.normalized*Max(0,(adapted?.181f:.202f)*scale-radial.magnitude);
+                }
+            }
+            if(adapted){
+                // Deflect the fingers before shifting the wrist away from the head.
+                var tip=hand.right*((guardShoulder?.135f:-.135f)*actor.transform.lossyScale.x);
+                var turn=Quaternion.RotateTowards(Quaternion.identity,Quaternion.FromToRotation(tip,tip+goal-hand.position),guardShoulder?10:20);
+                goal-=turn*tip-tip;
+                held=turn*held;
+                // The thumb and outer fingers follow different arcs when the
+                // wrist turns. Recheck them against the partner's upper arm.
+                if(guardShoulder){
+                    var origin=other.Joint(10).position;
+                    var axis=other.Joint(12).position-origin;
+                    for(int j=49;j<=67;j++){
+                        var d=goal+turn*(actor.Joint(j).position-hand.position)-origin;
+                        d-=axis*Clamp01(Vector3.Dot(d,axis)/Max(1e-8f,axis.sqrMagnitude));
+                        goal+=d.normalized*Max(0,.085f*scale+.019f*actor.transform.lossyScale.x-d.magnitude);
+                    }
                 }
             }
             if(!guardShoulder&&(goal-hand.position).sqrMagnitude<1e-10f)return;
@@ -552,7 +619,7 @@ namespace Axis75.Gameplay {
                 var chest=actor.Joint(3);
                 var reach=(goal-shoulder.position).normalized;
                 var transported=Quaternion.FromToRotation(chest.forward,reach)*(chest.right-chest.up*.85f);
-                bend=transported*(adapted?.24f:.34f)+(elbow.position-shoulder.position);
+                bend=transported*(adapted?.15f:.34f)+(elbow.position-shoulder.position);
             }
             AxisRig.Solve(shoulder,elbow,hand,goal,bend);
             hand.rotation=held;
