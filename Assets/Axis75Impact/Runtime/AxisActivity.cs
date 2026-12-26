@@ -17,6 +17,23 @@ namespace Axis75.Gameplay {
             public float Arm=>Max(shoulder,grip);
         }
         public Load left,right;
+        [Range(0,1)] public float abdomen;
+        public float Mobility=>Max(abdomen,Max(left.Leg,right.Leg));
+        public bool ShouldInterrupt(AxisPerformance.Take motion){
+            if(motion==AxisPerformance.Take.ForwardFall||motion==AxisPerformance.Take.Slip)return false;
+            if(Mobility>=.8f)return true;
+            if(motion==AxisPerformance.Take.Limp||motion==AxisPerformance.Take.GuardAbdomen)return false;
+            return Mobility>.35f||Max(left.Arm,right.Arm)>.45f;
+        }
+        // The game decides when treatment or rest restores function.
+        public void RestoreCapacity(float amount){
+            if(!float.IsFinite(amount)||amount<=0)return;
+            Load Reduce(Load l){
+                l.grip=Max(0,l.grip-amount);l.knee=Max(0,l.knee-amount);
+                l.shoulder=Max(0,l.shoulder-amount);l.ankle=Max(0,l.ankle-amount);return l;
+            }
+            left=Reduce(left);right=Reduce(right);abdomen=Max(0,abdomen-amount);
+        }
         // Flexion landmarks in degrees. CMU 64_01, 16_01, 141_22, 13_17.
         static readonly float[] lead={28,28,28,28,27,25,35,39,30,14,76,91,85};
         static readonly float[] trail={20,20,20,21,32,77,106,110,99,26,59,83,82};
@@ -119,7 +136,7 @@ namespace Axis75.Gameplay {
         public bool Blocked{get;private set;}
         public int WorstJoint{get;private set;}
         public float MaxReachError{get;private set;}
-        public float TravelSpeed=>Blocked||action!=Move.GuardedWalk?0:1.35f*(1-.8f*Max(left.Leg,right.Leg))*speed;
+        public float TravelSpeed=>Blocked||action!=Move.GuardedWalk?0:1.35f*(1-.8f*Mobility)*speed;
         AxisRig rig;
         AxisImpactRig impact;
         Damageable life;
@@ -144,12 +161,17 @@ namespace Axis75.Gameplay {
             if(previous!=Move.Off&&rig&&(!impact||!impact.Busy))rig.StandAfterFall();
             previous=Move.Off;
         }
-        public void Clear(){left=right=default;Blocked=false;}
+        public void Clear(){left=right=default;abdomen=0;Blocked=false;}
         public void Play(Move next){action=next;Seconds=0;Blocked=false;}
         void Hit(HitReport h){
             if(!reactToDamage||h.health<=0)return;
-            float v=Clamp01(h.health/45);
-            switch(h.zone){
+            ApplyRestriction(h.zone,h.health/45);
+        }
+        public void ApplyRestriction(BodyZone zone,float amount){
+            if(!float.IsFinite(amount)||amount<=0)return;
+            float v=Clamp01(amount);
+            switch(zone){
+                case BodyZone.Abdomen:case BodyZone.Pelvis:abdomen=Clamp01(abdomen+v);break;
                 case BodyZone.LeftShoulder:case BodyZone.LeftUpperArm:left.shoulder=Clamp01(left.shoulder+v);break;
                 case BodyZone.RightShoulder:case BodyZone.RightUpperArm:right.shoulder=Clamp01(right.shoulder+v);break;
                 case BodyZone.LeftHand:case BodyZone.LeftForearm:left.grip=Clamp01(left.grip+v);break;
@@ -158,7 +180,9 @@ namespace Axis75.Gameplay {
                 case BodyZone.RightThigh:case BodyZone.RightShin:right.knee=Clamp01(right.knee+v);break;
                 case BodyZone.LeftFoot:left.ankle=Clamp01(left.ankle+v);break;
                 case BodyZone.RightFoot:right.ankle=Clamp01(right.ankle+v);break;
+                default:return;
             }
+            if(action==Move.Off&&(!impact||!impact.Busy))Play(Move.GuardedWalk);
         }
         void LateUpdate(){
             if(impact&&impact.Busy){HasLeftGrip=HasRightGrip=false;ClearPads();previous=action=Move.Off;return;}
@@ -166,8 +190,8 @@ namespace Axis75.Gameplay {
             if(action==Move.Off){ClearPads();HasLeftGrip=HasRightGrip=false;Blocked=false;return;}
             float d=Duration(action);
             Sample(action,Seconds/d);
-            Seconds+=Time.deltaTime*speed*(action==Move.GuardedWalk?AxisRig.Frequency(1.35f*(1-.8f*Max(left.Leg,right.Leg))):1);
-            Seconds=loop?Repeat(Seconds,d):Min(d,Seconds);
+            Seconds+=Time.deltaTime*speed*(action==Move.GuardedWalk?AxisRig.Frequency(1.35f*(1-.8f*Mobility)):1);
+            Seconds=loop||action==Move.GuardedWalk?Repeat(Seconds,d):Min(d,Seconds);
         }
         public void ReleaseToGravity(Vector3 worldVelocity){
             if(!impact||impact.Busy||!float.IsFinite(worldVelocity.sqrMagnitude))return;
@@ -181,10 +205,10 @@ namespace Axis75.Gameplay {
             if(!rig)rig=GetComponent<AxisRig>();
             ClearPads();HasLeftGrip=HasRightGrip=false;GripError=0;
             if(m==Move.Off||impact&&impact.Busy)return;
-            float u=Clamp01(phase),t=Tau*u,w=Sin(t),legs=Max(left.Leg,right.Leg),arms=Max(left.Arm,right.Arm);
+            float u=Clamp01(phase),t=Tau*u,w=Sin(t),legs=Mobility,arms=Max(left.Arm,right.Arm);
             bool both=m is Move.Golf or Move.Breaking or Move.JabCross or Move.BowStance or Move.Drive or Move.Motorcycle or Move.Cycle or Move.Tango;
             Blocked=m!=Move.FreeFall&&m!=Move.DolphinDive&&
-                (legs>=.8f || legs>.55f&&m is Move.Cycle or Move.Tango or Move.Forehand or Move.Golf or Move.JabCross || legs>.35f&&m is Move.Jump or Move.Breaking or Move.BowStance ||
+                (legs>=.8f || abdomen>.4f&&m!=Move.GuardedWalk || legs>.55f&&m is Move.Cycle or Move.Tango or Move.Forehand or Move.Golf or Move.JabCross || legs>.35f&&m is Move.Jump or Move.Breaking or Move.BowStance ||
                 both&&arms>.55f || right.Arm>.55f&&m is Move.Forehand or Move.HighFive or Move.Scratch or Move.Reach);
             MaxReachError=0;
             rig.ResetPose();
@@ -207,6 +231,14 @@ namespace Axis75.Gameplay {
                     float k=Max((s<0?left:right).Arm,legs*1.04f);
                     B(a).localRotation=Quaternion.Slerp(B(a).localRotation,Quaternion.Euler(0,0,-s*83),k);
                     B(a+2).localRotation=Quaternion.Slerp(B(a+2).localRotation,Quaternion.Euler(0,-s*88,0),k);
+                }
+                if(abdomen>0){
+                    B(1).localRotation*=Quaternion.Euler(17*abdomen,0,0);
+                    B(2).localRotation*=Quaternion.Euler(10*abdomen,0,0);
+                    int arm=right.Arm<=left.Arm?44:10;
+                    float side=arm==44?1:-1;
+                    var contact=B(1).TransformPoint(side*.044f,.018f,.17f);
+                    Solve(arm,Vector3.Lerp(Local(arm+4),transform.InverseTransformPoint(contact),SmoothStep(0,1,abdomen*1.65f)),null,new Vector3(side,-1,-.28f),148);
                 }
                 return;
             }

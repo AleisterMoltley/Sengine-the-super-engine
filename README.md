@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.4.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.4.0/Sengine-v1.4.0-Unity6.unitypackage)** (`.unitypackage`, 175.5 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.4.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.4.0/Sengine-v1.4.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.5.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.5.0/Sengine-v1.5.0-Unity6.unitypackage)** (`.unitypackage`, 175.7 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.5.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.5.0/Sengine-v1.5.0-Unity6.unitypackage.sha256)
 
-**New in v1.4.0** · [Watch the grip close-ups and paired performances](#grips-and-motion-capture) · [Integration and checks](docs/performance.md) · [12 wildlife rigs](#wildlife)
+**New in v1.5.0** · [Watch the tango and mobility tests](#partner-motion) · [Integration and checks](docs/paired-motion.md) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.4.0/Sengine-v1.4.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.5.0/Sengine-v1.5.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,16 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Partner motion
+
+[![Two Axis75 characters performing an eight-count tango](docs/images/paired-tango.gif)](docs/videos/body-motion.mp4)
+
+**[Watch the 79-second Unity reel](docs/videos/body-motion.mp4)** · [MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.5.0/Sengine-Body-Motion.mp4) · [Measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.5.0/Sengine-Body-Measurements.zip)
+
+Watch both roles in the authored tango at 0:00, partner interactions at 0:16, breaking and falls at 0:35, acted restrictions at 0:51 and four procedural load demonstrations at 1:03. The video uses German captions.
+
+[Set up the two actors](docs/paired-motion.md) or inspect the [14-landmark comparison](docs/whole-body.csv). The motion capture comparison covers 112,074 actor frames across CMU recordings and a separate local tango import. The second imported role still shows substantial wrist and shoulder errors. The authored tango and procedural restrictions are evaluated separately.
 
 ## Grips and motion capture
 

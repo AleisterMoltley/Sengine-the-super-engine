@@ -55,11 +55,21 @@ namespace Sengine.Editor {
                                 throw new Exception("Invalid pose "+take);
                             if(take==AxisPerformance.Take.Handshake&&f>=92&&f<=155&&track.PalmGap>.001f)
                                 throw new Exception("Lost handshake at "+f);
+                            if(track.OverlapAfter>.001f || (take==AxisPerformance.Take.Tango&&track.PalmGap>.001f))
+                                throw new Exception("Partner contact "+take+" at "+f);
                             samples++;
                         }
                     }
                     Debug.Log($"PERFORMANCE PASS {sex} {samples} frames");
                 }finally{UnityEngine.Object.DestroyImmediate(other);}
+                a.Clear();
+                a.ApplyRestriction(Axis75.Gameplay.BodyZone.Abdomen,.5f);
+                if(!a.ShouldInterrupt(AxisPerformance.Take.Tango)||a.left.Leg!=0||a.right.Leg!=0)throw new Exception("Abdominal load");
+                a.RestoreCapacity(.25f);
+                if(a.Mobility!=.25f||a.ShouldInterrupt(AxisPerformance.Take.Tango))throw new Exception("Recovery");
+                a.ApplyRestriction(Axis75.Gameplay.BodyZone.LeftShin,.9f);
+                if(a.right.Leg!=0||!a.ShouldInterrupt(AxisPerformance.Take.Limp))throw new Exception("Unilateral load");
+                a.Clear();
                 a.right.shoulder=.9f;a.Sample(M.Golf,.5f);if(!a.Blocked)throw new Exception("Shoulder");
                 a.Clear();a.left.knee=.65f;a.Sample(M.Jump,.5f);if(!a.Blocked)throw new Exception("Knee");
                 a.Clear();a.action=M.GuardedWalk;if(a.TravelSpeed<1)throw new Exception("Gait");a.right.ankle=.95f;a.Sample(M.GuardedWalk,.5f);if(a.TravelSpeed!=0)throw new Exception("Ankle");

@@ -1,5 +1,5 @@
 Sengine - the super engine
-Unity 6  |  v1.4.0  |  MIT
+Unity 6  |  v1.5.0  |  MIT
 
 Human activities: add AxisActivity to either Impact prefab and select an action.
 Add AxisGripDemo for grip guides. For motion capture, use AxisPerformance
@@ -41,3 +41,10 @@ For setup examples, input bindings and tests, see the repository README.
 https://github.com/AleisterMoltley/Sengine-the-super-engine#quick-start
 
 Keep the license notice in Sengine-LICENSE.txt with redistributed copies.
+
+Paired tango
+Place both human prefab roots at the same origin and orientation. Add one
+AxisPerformance to the first, assign the second AxisRig as partner, and
+play AxisPerformance.Take.Tango. Leave both tango track fields empty for
+the included choreography. See docs/paired-motion.md on GitHub for imports,
+partner contacts and AxisActivity.ApplyRestriction.

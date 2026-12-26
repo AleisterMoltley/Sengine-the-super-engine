@@ -3,8 +3,8 @@ using static UnityEngine.Mathf;
 namespace Axis75.Gameplay {
     // Derived from the CMU Graphics Lab database, NSF EIA-0196217.
     [DefaultExecutionOrder(91),RequireComponent(typeof(AxisRig)),DisallowMultipleComponent]
-    public sealed class AxisPerformance: MonoBehaviour {
-        public enum Take { None,Handshake,Stumble,Salsa,Turn,Breaking,Slip,ForwardFall,Limp,GuardAbdomen }
+    public sealed partial class AxisPerformance: MonoBehaviour {
+        public enum Take { None,Handshake,Stumble,Salsa,Turn,Breaking,Slip,ForwardFall,Limp,GuardAbdomen,Tango }
         public Take take;
         [Tooltip("Place both roots at the same origin and orientation. Only the leader needs this component.")]
         public AxisRig partner;
@@ -12,8 +12,10 @@ namespace Axis75.Gameplay {
         public bool loop;
         public float Seconds{get;private set;}
         public bool Active{get;private set;}
-        public int Frames=>first?.frames??0;
-        public float Duration=>Max(0,Frames-1)/120f;
+        public bool ImportedTango=>take==Take.Tango&&first!=null;
+        public float Rate=>ImportedTango?100:120;
+        public int Frames=>first?.frames??(Active&&take==Take.Tango?961:0);
+        public float Duration=>Max(0,Frames-1)/Rate;
         static readonly string[] Lead={"","18_01","22_12","60_01","05_02","90_28","90_18","90_16","77_19","91_26"};
         static readonly string[] Follow={"","19_01","23_12","61_01","","","","","",""};
         static readonly int[] keys={0,1,2,3,4,5,10,12,14,34,36,38,44,46,48,68,70,72};
@@ -22,20 +24,25 @@ namespace Axis75.Gameplay {
             public AxisImpactRig impact;
             public float scale;
             public int frames;
-            readonly float[] pose,ground;
+            readonly float[] pose,ground,body;
             readonly bool secondShape;
             const int Stride=75;
-            public Track(AxisRig actor,string id){
+            public Track(AxisRig actor,string id,TextAsset source=null){
                 rig=actor;var profile=actor.GetComponent<BodyProfile>();secondShape=profile&&profile.bodyType==BodyType.Female;impact=rig.GetComponent<AxisImpactRig>();
-                var bytes=Resources.Load<TextAsset>("AxisCapture/"+id).bytes;
+                var bytes=(source?source:Resources.Load<TextAsset>("AxisCapture/"+id)).bytes;
                 frames=bytes.Length/(4*Stride);
                 pose=new float[frames*Stride];System.Buffer.BlockCopy(bytes,0,pose,0,bytes.Length);
-                var contact=Resources.Load<TextAsset>("AxisCapture/"+id+"_floor");
+                var calibration=source?null:Resources.Load<TextAsset>("AxisCapture/"+id+"_body");
+                if(calibration){
+                    body=new float[frames*5];
+                    System.Buffer.BlockCopy(calibration.bytes,0,body,0,calibration.bytes.Length);
+                }
+                var contact=source?null:Resources.Load<TextAsset>("AxisCapture/"+id+"_floor");
                 if(contact){ground=new float[frames*2];System.Buffer.BlockCopy(contact.bytes,0,ground,0,contact.bytes.Length);}
                 scale=(rig.Joint(36).localPosition.magnitude+rig.Joint(38).localPosition.magnitude)/.883f;
             }
             Quaternion Q(int i)=>new Quaternion(pose[i],pose[i+1],pose[i+2],pose[i+3]);
-            public void Set(float frame,bool floor){
+            public void Set(float frame,bool floor,bool solo){
                 rig.ResetPose();
                 int i=(int)frame,j=Min(frames-1,i+1),a=i*Stride,b=j*Stride;
                 float f=frame-i;
@@ -46,13 +53,42 @@ namespace Axis75.Gameplay {
                     y+=scale*Lerp(ground[offset+i],ground[offset+j],f);
                 }
                 rig.Joint(0).localPosition=new Vector3(At(0)*.93f,y,At(2)*.93f);
+                float Metric(int k)=>Lerp(body[5*i+k],body[5*j+k],f);
+                if(body!=null&&solo)rig.Joint(0).localPosition=new Vector3(Metric(3),y,Metric(4));
                 for(int k=0;k<keys.Length;k++){
                     int d=3+4*k;
+                    if(k==6&&body!=null){
+                        var hips=(rig.Joint(34).position+rig.Joint(68).position)*.5f;
+                        var target=rig.transform.TransformDirection(new Vector3(Metric(0),Metric(1),Metric(2)));
+                        var spine=rig.Joint(1);
+                        var head=rig.Joint(5).rotation;
+                        for(int pass=0;pass<2;pass++){
+                            var axis=rig.Joint(4).position-hips;
+                            spine.rotation=Quaternion.FromToRotation(axis,target)*spine.rotation;
+                        }
+                        rig.Joint(5).rotation=head;
+                    }
                     rig.Joint(keys[k]).rotation=rig.transform.rotation*Quaternion.Slerp(Q(a+d),Q(b+d),f);
                 }
             }
         }
         Track first,second;
+        AxisRig leader,boundPartner;
+        AxisImpactRig ownerImpact,otherImpact;
+        public TextAsset tangoLead,tangoFollow;
+        public bool mirrorLimp;
+        AxisActivity injury,partnerInjury;
+        void Reflect(){
+            var root=leader.Joint(0);
+            var position=root.localPosition;position.x=-position.x;root.localPosition=position;
+            Quaternion Flip(Quaternion q)=>new Quaternion(q.x,-q.y,-q.z,q.w);
+            for(int i=0;i<7;i++)leader.Joint(i).localRotation=Flip(leader.Joint(i).localRotation);
+            for(int i=7;i<=40;i++){
+                var a=leader.Joint(i);var b=leader.Joint(i+34);
+                var rotation=a.localRotation;
+                a.localRotation=Flip(b.localRotation);b.localRotation=Flip(rotation);
+            }
+        }
         Take current;
         public void Play(Take next){
             take=next;Seconds=0;Bind();
@@ -60,7 +96,9 @@ namespace Axis75.Gameplay {
         void OnDisable(){first=second=null;Active=false;current=Take.None;}
         public bool PlayGuarded(AxisActivity load){
             if(!load)return false;
-            if(load.right.Leg>.15f&&load.right.Leg<.8f&&load.left.Leg<.15f){
+            if(load.abdomen>.15f&&load.abdomen<.8f&&Max(load.left.Leg,load.right.Leg)<.15f){load.Play(AxisActivity.Move.Off);Play(Take.GuardAbdomen);return true;}
+            if(Max(load.left.Leg,load.right.Leg)>.15f&&Max(load.left.Leg,load.right.Leg)<.8f&&Min(load.left.Leg,load.right.Leg)<.15f){
+                mirrorLimp=load.left.Leg>load.right.Leg;
                 load.Play(AxisActivity.Move.Off);
                 Play(Take.Limp);
                 return true;
@@ -72,17 +110,37 @@ namespace Axis75.Gameplay {
         void Bind(){
             Active=false;first=second=null;current=take;
             if(take==Take.None)return;
-            int k=(int)take;var actor=GetComponent<AxisRig>();
+            int k=(int)take;var actor=leader=GetComponent<AxisRig>();
+            injury=GetComponent<AxisActivity>();
+            ownerImpact=GetComponent<AxisImpactRig>();
+            boundPartner=partner;partnerInjury=partner?partner.GetComponent<AxisActivity>():null;
+            otherImpact=partner?partner.GetComponent<AxisImpactRig>():null;
+            if(take==Take.Tango){
+                if(!partner||actor==partner)return;
+                if(tangoLead&&tangoFollow){
+                    if(tangoLead.bytes.Length!=tangoFollow.bytes.Length||tangoLead.bytes.Length%300!=0||tangoLead.bytes.Length<600)return;
+                    first=new Track(actor,"",tangoLead);second=new Track(partner,"",tangoFollow);
+                }
+                Active=true;return;
+            }
             if(Follow[k]!=""&&(!partner||partner==actor))return;
             first=new Track(actor,Lead[k]);
             if(Follow[k]!="")second=new Track(partner,Follow[k]);
             Active=true;
         }
         void LateUpdate(){
-            if(current!=take||second!=null&&second.rig!=partner||!Active&&take!=Take.None&&partner)Play(take);
+            if(current!=take||take!=Take.None&&boundPartner!=partner)Play(take);
             if(!Active)return;
             if(second!=null&&!second.rig){Play(Take.None);return;}
-            if(first.impact&&first.impact.Busy||second!=null&&second.impact&&second.impact.Busy){Play(Take.None);return;}
+            if(ownerImpact&&ownerImpact.Busy||(second!=null||take==Take.Tango)&&otherImpact&&otherImpact.Busy){Play(Take.None);return;}
+            bool interrupt=injury&&injury.enabled&&injury.reactToDamage&&injury.ShouldInterrupt(take);
+            bool partnerStop=(second!=null||take==Take.Tango)&&partnerInjury&&partnerInjury.enabled&&partnerInjury.reactToDamage&&partnerInjury.ShouldInterrupt(take);
+            if(interrupt||partnerStop){
+                Play(Take.None);
+                if(interrupt)injury.Play(AxisActivity.Move.GuardedWalk);
+                if(partnerStop)partnerInjury.Play(AxisActivity.Move.GuardedWalk);
+                return;
+            }
             Sample(Seconds);
             Seconds+=Time.deltaTime*speed;
             Seconds=loop?Repeat(Seconds,Duration):Min(Duration,Seconds);
@@ -90,9 +148,14 @@ namespace Axis75.Gameplay {
         public float PalmGap{get;private set;}
         public void Sample(float time,bool floor=true){
             if(!Active||!float.IsFinite(time))return;
-            float frame=Clamp(time*120,0,Frames-1);
-            first.Set(frame,floor);second?.Set(frame,floor);
-            PalmGap=0;
+            PalmGap=OverlapBefore=OverlapAfter=Correction=0;
+            if(take==Take.Tango&&!partner)return;
+            if(take==Take.Tango&&!ImportedTango){Dance(Clamp(time,0,8));return;}
+            float frame=Clamp(time*Rate,0,Frames-1);
+            first.Set(frame,floor,second==null);second?.Set(frame,floor,false);
+            if(take==Take.Limp&&mirrorLimp)Reflect();
+            if(take==Take.Tango&&floor){Plant(leader);Plant(partner);}
+            if(second!=null)Separate();
             if(take==Take.Handshake){
                 float w=SmoothStep(0,1,InverseLerp(49,92,frame))*(1-SmoothStep(0,1,InverseLerp(155,194,frame)));
                 if(w>0)Join(first,second,48,48,w);
