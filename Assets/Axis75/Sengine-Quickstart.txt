@@ -1,6 +1,9 @@
 Sengine - the super engine
-Unity 6  |  v1.2.0  |  MIT
+Unity 6  |  v1.3.0  |  MIT
 
+Human activities: add AxisActivity to either Impact prefab and select an action.
+Use Tools > Sengine > Check human activities for the editor tests.
+Movement reference: CMU Graphics Lab Motion Capture Database (NSF EIA-0196217).
 Wildlife uses the Built-in pipeline. URP and HDRP support covers Axis75 only.
 
 Choose the render pipeline

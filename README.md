@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.2.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-v1.2.0-Unity6.unitypackage)** (`.unitypackage`, 172.8 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.2.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-v1.2.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.3.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-v1.3.0-Unity6.unitypackage)** (`.unitypackage`, 172.6 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.3.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-v1.3.0-Unity6.unitypackage.sha256)
 
-**New in v1.2.0** · [Watch the 12 wildlife rigs in motion](#wildlife) or open the [Wildlife demo](Assets/Wildlife/Wildlife.unity) in Unity. The complete package includes all 12 alongside the human, dog and cat rigs.
+**New in v1.3.0** · [Human activities and injury comparisons](#human-activities) · [Integration guide](docs/human-activities.md) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.2.0/Sengine-v1.2.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-v1.3.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,23 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Human activities
+
+[![Golf swing, jump and restricted shoulder movement on the two Impact rigs](docs/images/activities.gif)](docs/videos/activities.mp4)
+
+**[Watch all 21 chapters · 1:24](docs/videos/activities.mp4)** · [Full MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.3.0/Sengine-Human-Activities.mp4) · [Motion capture measurements](docs/angle-comparison.csv)
+
+Add **AxisActivity** to either human Impact prefab, press Play and choose an action. Enable Loop for repeated movement. [See the setup and limits](docs/human-activities.md) before combining it with a movement controller.
+
+| Start | Four seconds per example |
+|---|---|
+| 0:00 | Golf, tennis forehand, steering, motorcycle lean, pedalling |
+| 0:20 | Jump, underwater kick, airborne pose, head scratch, high five |
+| 0:40 | Tango weight shift, breaking support, jab and cross, bow stance, reach, guarded walk |
+| 1:04 | Paired comparisons for shoulder reach, grip loss, knee loading, ankle loading and blocked jumping |
+
+Both rigs use the same camera. Amber marks the affected side in the last five chapters. The controls and sports equipment are visual guides. These are isolated movements, with no ball, vehicle, partner or high-impact landing simulation in the reel.
 
 ## Wildlife
 
