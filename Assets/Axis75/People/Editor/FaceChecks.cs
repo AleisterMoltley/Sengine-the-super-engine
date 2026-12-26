@@ -208,6 +208,43 @@ namespace Sengine.Editor
                 }
                 float onset=JawAt(.30f),early=JawAt(.33f),crest=JawAt(.38f);
                 Require(onset<early&&crest>early+.5f&&crest>JawAt(.43f),"Premature AA peak");
+                // Sustained AA after a stop should crest later than after a pause.
+                float CrestTime(SpeechShape prior,float span){
+                    a.PlaySpeech(new[]{new SpeechCue(0,prior),new SpeechCue(.30f,SpeechShape.AA),
+                        new SpeechCue(.30f+span,SpeechShape.Rest)});
+                    float best=-1,at=0;
+                    for(int i=0;i<Mathf.RoundToInt(span*200);i++){
+                        float dt=i*.005f,angle=JawAt(.30f+dt);
+                        if(angle>best){best=angle;at=dt;}
+                    }
+                    return at;
+                }
+                float pause=CrestTime(SpeechShape.Rest,.32f),stop=CrestTime(SpeechShape.MBP,.32f);
+                Require(stop>pause+.005f&&pause>CrestTime(SpeechShape.Rest,.085f)+.025f,"AA timing lost context");
+                var cues=new[]{new SpeechCue(0,SpeechShape.AA),new SpeechCue(.06f,SpeechShape.Rest)};
+                var recorded=new[]{0f,.16f,.19f,.44f,.13f,.01f};
+                a.PlaySpeech(cues,recorded,100);
+                for(int i=0;i<5;i++){
+                    float lo=22*recorded[i],hi=22*recorded[i+1];
+                    Require(Mathf.Abs(JawAt(i*.01f)-lo)<.07f,"Jaw sample drift");
+                    for(int j=1;j<10;j++){
+                        float q=JawAt((i*10+j)*.001f);
+                        Require(q>=Mathf.Min(lo,hi)-.07f&&q<=Mathf.Max(lo,hi)+.07f,"Jaw overshoot");
+                    }
+                }
+                Require(JawAt(.18f)<.1f&&JawAt(.03f)>9.6f,"Recorded jaw seeking");
+                a.PlaySpeech(new[]{new SpeechCue(0,SpeechShape.MBP),new SpeechCue(.06f,SpeechShape.Rest)},
+                    new[]{.7f,.7f,.7f,.7f,.7f,.7f},100);
+                JawAt(.03f);
+                sk.BakeMesh(mesh);mesh.GetVertices(points);
+                Require(points[22124].y-points[23554].y<.0002f,"Jaw capture broke the lip seal");
+                a.PlaySpeech(cues);
+                Require(JawAt(0)>.5f,"Old recording still active");
+                foreach(var bad in new[]{new float[2],new[]{0f,0,0,float.NaN,0,0},new[]{0f,1.1f,0,0,0,0}}){
+                    bool rejected=false;
+                    try{a.PlaySpeech(cues,bad,100);}catch(ArgumentException){rejected=true;}
+                    Require(rejected,"Invalid recorded opening");
+                }
                 a.StopSpeech();
                 bool invalid=false;
                 try{a.PlaySpeech(new[]{new SpeechCue(.3f,SpeechShape.OH),new SpeechCue(.1f,SpeechShape.Rest)});}

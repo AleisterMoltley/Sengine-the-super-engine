@@ -37,7 +37,7 @@ namespace Axis75.Animals
                 // corners are warmer and darker than the central field.
                 for(int k=pos.Count-842;k<pos.Count;k++){
                     var local=(pos[k]-centre)/radius;
-                    uv[k]=new Vector2(.51f+.046f*Clamp01(Abs(local.x)+.31f*local.y),.876f);
+                    uv[k]=new Vector2(.51f+.046f*Clamp01(1.14f*Abs(local.x)+.74f*Max(0,local.y)+.41f*Abs(local.y)),.876f);
                 }
             }
             int steps=lite?28:72;
@@ -45,7 +45,7 @@ namespace Axis75.Animals
             for(int layer=0;layer<9;layer++){
                 for(int j=0;j<steps;j++){
                     float a=PI*2*j/steps;
-                    float frac=layer==0?.02f:layer==1?.42f:layer==2?.455f:layer==3?.51f:layer==4?.64f:layer==5?.84f:layer==6?.93f:layer==7?.96f:1;
+                    float frac=layer==0?.02f:layer==1?(human?.357f:.42f):layer==2?(human?.40f:.455f):layer==3?.51f:layer==4?.64f:layer==5?.84f:layer==6?.93f:layer==7?.96f:1;
                     float dx=Cos(a)*iris*frac*(feline&&layer<3?.53f:1),dy=Sin(a)*iris*frac*(feline&&layer<3?1.55f:1);
                     float depth=Sqrt(Max(0,1.023f-dx*dx-dy*dy));
                     int color=layer<2?15:layer==2?9:layer>6?9:layer==6?2:Sin(13*j+layer*.34f)>.45f?10:Cos(7*j+.31f)>.39f?9:2;
@@ -63,7 +63,7 @@ namespace Axis75.Animals
             }
             int cap=Add(Pt(0,0,1.013f),ball,human?new Vector2(.04f,.847f):D(15));
             for(int j=0;j<steps;j++)Face(cap,first+j,first+(j+1)%steps);
-            Oval(Pt(-.151f,.175f,.994f),new Vector3(.089f,.078f,.032f)*radius,ball,3,n:12,rot:orient);
+            Oval(Pt(-.151f,.175f,.994f),new Vector3(human?.065f:.089f,human?.062f:.078f,.032f)*radius,ball,3,n:12,rot:orient);
             Oval(Pt(.122f,-.076f,1.017f),new Vector3(.032f,.033f,.017f)*radius,ball,3,n:8,rot:orient);
             if(human){
                 HumanLids(centre,sign,radius,baseSkin);

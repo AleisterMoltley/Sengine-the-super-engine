@@ -266,7 +266,7 @@ namespace Axis75
                 case Expression.LipLick:
                     Lips(.05f,.712f,.03f);
                     float lateral=-1+2*Rise(.394f,.646f);
-                    p.tongue=Pulse(.203f,.402f,.66f,.807f)*(.726f-.021f*lateral*lateral);
+                    p.tongue=Pulse(.203f,.402f,.66f,.807f)*(.699f-.020f*lateral*lateral);
                     p.tip=-.445f;p.curl=.32f+.075f*lateral*lateral;p.side=.79f*lateral;
                     p.cornerL+=.065f*Max(-lateral,0);p.cornerR+=.065f*Max(lateral,0);
                     break;

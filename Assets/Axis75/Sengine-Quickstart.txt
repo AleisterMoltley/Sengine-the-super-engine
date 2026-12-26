@@ -1,5 +1,5 @@
 Sengine - the super engine
-Unity 6  |  v1.22.0  |  MIT
+Unity 6  |  v1.23.0  |  MIT
 
 Hair
 Select a human Base or Impact prefab, open Groom and choose a Style.
@@ -28,8 +28,11 @@ Call face.PlaySpeech with an array of SpeechCue values in ascending
 seconds. Finish the sequence with SpeechShape.Rest. Use face.SeekSpeech
 to sync to an audio clock. Call face.StopSpeech to resume live visemes.
 Use the separate TDN, KG and R cues when you have these consonant labels.
-AA uses an anticipatory motion and a later peak. Keep cue times aligned
-to the start of each sound.
+AA timing adapts to duration and adjacent consonants. Keep cue times
+at sound onsets. Optional jaw capture uses face.PlaySpeech(cues, track, hz).
+Pass uniformly sampled float values from 0 to 1 starting at time zero
+and covering the whole line. Keep both arrays unchanged during playback.
+See docs/articulation.md for the controls and measurement results.
 
 Scream and portrait controls
 On FaceRig, use Softness for the continuous face profile. Female and male
