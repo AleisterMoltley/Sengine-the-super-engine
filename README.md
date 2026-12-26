@@ -2,9 +2,9 @@
 
 **Character animation and gameplay for Unity 6.** Animate a 75-bone human rig, give dogs and cats independent paw placement, or try the training range with 36 weapon profiles. Eleven playable scenes are included under the [MIT license](LICENSE).
 
-**[Download Sengine v1.6.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.6.0/Sengine-v1.6.0-Unity6.unitypackage)** (`.unitypackage`, 175.7 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.6.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.6.0/Sengine-v1.6.0-Unity6.unitypackage.sha256)
+**[Download Sengine v1.7.0 for Unity 6](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.7.0/Sengine-v1.7.0-Unity6.unitypackage)** (`.unitypackage`, 175.7 MiB) · [Release notes](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/tag/v1.7.0) · [SHA-256](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.7.0/Sengine-v1.7.0-Unity6.unitypackage.sha256)
 
-**New in v1.6.0** · [Watch the grip and landing tests](#contact-and-landing) · [Integration and checks](docs/contacts.md) · [12 wildlife rigs](#wildlife)
+**New in v1.7.0** · [Full salsa and handshake tests](#full-partner-sequences) · [Integration and results](docs/partner-checks.md) · [12 wildlife rigs](#wildlife)
 
 **30-second overview** · 1080p · 60 fps
 
@@ -18,7 +18,7 @@ Use **Unity 6000.3.21f1** with **Built-in** for all eleven demos. URP and HDRP s
 
 ### Import into your game
 
-1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.6.0/Sengine-v1.6.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
+1. [Download the complete Unity package](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.7.0/Sengine-v1.7.0-Unity6.unitypackage). If your project already contains `Assets/Axis75*` or `Assets/Wildlife`, back up your changes before importing.
 2. In your Unity project choose **Assets → Import Package → Custom Package…** and select the downloaded file. Keep all six folders selected and click **Import**. The modules share scripts, meshes and prefabs. The package leaves your project settings and package manifest intact.
 3. **URP or HDRP** — After compilation, choose **Tools → Axis 75 → Materialien an Render Pipeline anpassen**. [Check your pipeline settings](#render-pipelines) first. Skip this step for a fresh Built-in import.
 4. For wildlife, open [Wildlife](Assets/Wildlife/Wildlife.unity) and press **Play**. For humans, open [`Assets/Axis75Impact/Demo/TerrainLab.unity`](Assets/Axis75Impact/Demo/TerrainLab.unity) and press **Play**. Select **Female** or **Male** and a course. Turn off **Auto cycle** to replay the same walk, run, fall and recovery.
@@ -52,6 +52,16 @@ For v1.1.0 we built and launched all ten scenes in separate URP and HDRP macOS p
 ### Open as a standalone project
 
 Clone this repository or extract **Code → Download ZIP**. In Unity Hub choose **Add → Add project from disk**, select the directory containing `Assets`, `Packages` and `ProjectSettings`, then open any [demo scene](#explore-the-project). The checkout already contains all six modules.
+
+## Full partner sequences
+
+[![Handshake with the two roles reversed and a wrist close-up](docs/images/hand-contact.gif)](docs/videos/partner-motion.mp4)
+
+**[Watch the 67-second Unity reel](docs/videos/partner-motion.mp4)** · [MP4](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.7.0/Sengine-Partner-Motion.mp4) · [Measurement archive](https://github.com/AleisterMoltley/Sengine-the-super-engine/releases/download/v1.7.0/Sengine-Partner-Measurements.zip)
+
+Watch the handshake at 0:00, both full salsa performances at 0:05, the authored tango at 0:43 and the backward fall at 0:59. The video has German captions.
+
+With the two stock rigs, the mesh test found no body triangle crossings across 5,090 handshake and salsa pair frames at 120 Hz. Some foot sliding and gaps remain possible. In a separate local tango import, mean shoulder error fell from 124 to 107 mm. See the [setup, limitations and per-track comparison](docs/partner-checks.md).
 
 ## Contact and landing
 

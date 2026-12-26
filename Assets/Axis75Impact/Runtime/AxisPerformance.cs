@@ -39,7 +39,7 @@ namespace Axis75.Gameplay {
                 pose=new float[frames*Stride];System.Buffer.BlockCopy(bytes,h,pose,0,bytes.Length-h);
                 var calibration=source?null:Resources.Load<TextAsset>("AxisCapture/"+id+"_body");
                 if(calibration){
-                    body=new float[frames*5];
+                    body=new float[calibration.bytes.Length/4];
                     System.Buffer.BlockCopy(calibration.bytes,0,body,0,calibration.bytes.Length);
                 }
                 var contact=source?null:Resources.Load<TextAsset>("AxisCapture/"+id+"_floor");
@@ -58,7 +58,8 @@ namespace Axis75.Gameplay {
                     y+=scale*Lerp(ground[offset+i],ground[offset+j],f);
                 }
                 rig.Joint(0).localPosition=new Vector3(At(0)*.93f,y,At(2)*.93f);
-                float Metric(int k)=>Lerp(body[5*i+k],body[5*j+k],f);
+                int fields=body==null?0:body.Length/frames;
+                float Metric(int k)=>Lerp(body[fields*i+k],body[fields*j+k],f);
                 if(body!=null&&solo)rig.Joint(0).localPosition=new Vector3(Metric(3),y,Metric(4));
                 for(int k=0;k<keys.Length;k++){
                     int d=3+4*k;
@@ -81,23 +82,41 @@ namespace Axis75.Gameplay {
                     }
                     rig.Joint(keys[k]).rotation=rig.transform.rotation*Quaternion.Slerp(Q(a+d),Q(b+d),f);
                 }
-                if(Stride==93){
+                if(Stride==93||slip&&fields==23){
                     var hips=(rig.Joint(34).position+rig.Joint(68).position)*.5f;
                     float length=Vector3.Distance(rig.Joint(34).position,rig.Joint(36).position)+Vector3.Distance(rig.Joint(36).position,rig.Joint(38).position);
-                    Vector3 Goal(int t)=>hips+rig.transform.rotation*new Vector3(At(t),At(t+1),At(t+2))*length;
+                    float Value(int t)=>slip?Metric(t-70):At(t);
+                    Vector3 Goal(int t)=>hips+rig.transform.rotation*new Vector3(Value(t),Value(t+1),Value(t+2))*length;
                     for(int side=0;side<2;side++){
                         int k=10+34*side,t=75+9*side;
                         var collar=rig.Joint(k-1);var shoulder=rig.Joint(k);
                         var elbow=rig.Joint(k+2);var wrist=rig.Joint(k+4);
-                        var hand=wrist.rotation;var arm=shoulder.rotation;
-                        var target=Quaternion.FromToRotation(shoulder.position-collar.position,Goal(t)-collar.position);
-                        collar.rotation=Quaternion.RotateTowards(Quaternion.identity,target,20)*collar.rotation;
+                        var hand=wrist.rotation;var arm=shoulder.rotation;var originalWrist=wrist.position;
+                        var clavicle=shoulder.position-collar.position;
+                        var offset=Goal(t)-shoulder.position;
+                        if(slip){
+                            // Keep the shoulder blade off the ground in the supine phase.
+                            var up=rig.transform.up;
+                            offset-=up*Min(0,Vector3.Dot(offset,up)+.011f*length);
+                        }
+                        var target=Quaternion.FromToRotation(clavicle,clavicle+offset);
+                        collar.rotation=Quaternion.RotateTowards(Quaternion.identity,target,slip?17:30)*collar.rotation;
                         shoulder.rotation=arm;
                         var goal=Goal(t+6);
+                        if(slip){
+                            var up=rig.transform.up;
+                            float brace=SmoothStep(0,1,InverseLerp(99,114,frame))*(1-SmoothStep(0,1,InverseLerp(129,146,frame)));
+                            goal=Vector3.Lerp(originalWrist,goal,.77f*(1-brace));
+                            goal+=up*Max(0,Vector3.Dot(originalWrist-goal,up)-.035f*length);
+                        }
                         var bend=Goal(t+3)-shoulder.position;
                         // Keep the elbow on the outside as a nearly straight arm folds.
                         var outside=rig.Joint(3).right*(side==0?-1:1);
-                        bend+=outside*.051f-rig.transform.up*.043f;
+                        if(slip){
+                            bend=Vector3.Lerp(elbow.position-shoulder.position,bend,.45f);
+                            var up=rig.transform.up;
+                            bend+=up*Max(0,Vector3.Dot(elbow.position-shoulder.position-bend,up));
+                        }else bend+=outside*.051f-rig.transform.up*.043f;
                         AxisRig.Solve(shoulder,elbow,wrist,goal,bend);
                         wrist.rotation=hand;
                     }
@@ -138,6 +157,56 @@ namespace Axis75.Gameplay {
             softHair=null;originalHair=null;hair=null;
         }
         Track first,second;
+        float[] spacing;
+        int roleOffset;
+        public Vector3 PairAdjustment{get;private set;}
+        void BindSpacing(){
+            var a=leader.GetComponent<BodyProfile>();
+            var b=partner.GetComponent<BodyProfile>();
+            if(!a||!b||a.bodyType==b.bodyType)return;
+            var asset=Resources.Load<TextAsset>("AxisCapture/SalsaSpacing");
+            if(!asset)return;
+            var bytes=asset.bytes;
+            if(bytes.Length!=16*Frames)return;
+            spacing=new float[4*Frames];
+            System.Buffer.BlockCopy(bytes,0,spacing,0,bytes.Length);
+            roleOffset=a.bodyType==BodyType.Female?2*Frames:0;
+        }
+        // A residual track measured after the hand and torso solvers. The two
+        // performers share the correction, retaining the centre of the dance.
+        void ApplySpacing(float frame){
+            if(spacing==null)return;
+            int lo=(int)frame,hi=Min(lo+1,Frames-1);
+            float Read(int i)=>Lerp(spacing[roleOffset+lo*2+i],spacing[roleOffset+hi*2+i],frame-lo);
+            var delta=leader.transform.TransformDirection(new Vector3(Read(0),0,Read(1)));
+            if(delta.sqrMagnitude<1e-14f)return;
+            PairAdjustment=delta;
+            // In the low cross-body passage, restoring the old knee position
+            // puts it through the other dancer's fingers. Ease foot pinning
+            // out before that passage and back in after the hands clear it.
+            float pin=1-SmoothStep(0,1,InverseLerp(711,745,frame))
+                          +SmoothStep(0,1,InverseLerp(914,945,frame));
+            if(roleOffset!=0)pin*=1-SmoothStep(0,1,InverseLerp(632,649,frame))
+                                    +SmoothStep(0,1,InverseLerp(670,690,frame));
+            void Move(AxisRig rig,Vector3 displacement){
+                var root=rig.Joint(0);
+                root.position+=displacement;
+                // Preserve foot orientation and recover the original planted point
+                // as far as the two leg segments allow.
+                for(int side=0;side<2;side++){
+                    int k=side==0?34:68;
+                    var thigh=rig.Joint(k);var knee=rig.Joint(k+2);var foot=rig.Joint(k+4);
+                    var rotation=foot.rotation;
+                    var height=rig.transform.InverseTransformPoint(foot.position).y;
+                    float plant=pin*(1-SmoothStep(0,1,InverseLerp(.12f,.25f,height)));
+                    if(plant<=0)continue;
+                    var pole=knee.position-thigh.position;
+                    AxisRig.Solve(thigh,knee,foot,foot.position-displacement*plant,pole);
+                    foot.rotation=rotation;
+                }
+            }
+            Move(leader,-delta*.5f);Move(partner,delta*.5f);
+        }
         AxisRig leader,boundPartner;
         AxisImpactRig ownerImpact,otherImpact;
         public TextAsset tangoLead,tangoFollow;
@@ -174,7 +243,7 @@ namespace Axis75.Gameplay {
         }
         void Bind(){
             if(take!=Take.Slip)ClearHair();
-            Active=false;first=second=null;current=take;
+            Active=false;first=second=null;current=take;spacing=null;
             if(take==Take.None)return;
             int k=(int)take;var actor=leader=GetComponent<AxisRig>();
             injury=GetComponent<AxisActivity>();
@@ -196,6 +265,7 @@ namespace Axis75.Gameplay {
                 if(profile&&profile.bodyType==BodyType.Female)BindHair();
             }
             first=new Track(actor,Lead[k]);
+            if(take==Take.Salsa)BindSpacing();
             if(Follow[k]!="")second=new Track(partner,Follow[k]);
             Active=true;
         }
@@ -219,6 +289,7 @@ namespace Axis75.Gameplay {
         public float PalmGap{get;private set;}
         public void Sample(float time,bool floor=true){
             if(!Active||!float.IsFinite(time))return;
+            PairAdjustment=Vector3.zero;
             PalmGap=OverlapBefore=OverlapAfter=Correction=0;
             if(take==Take.Tango&&!partner)return;
             if(take==Take.Tango&&!ImportedTango){Dance(Clamp(time,0,8));return;}
@@ -231,7 +302,7 @@ namespace Axis75.Gameplay {
             if(second!=null)Separate();
             if(ImportedTango&&partnerContacts)ImportedHold();
             if(take==Take.Handshake){
-                float w=SmoothStep(0,1,InverseLerp(32,59,frame))*(1-SmoothStep(0,1,InverseLerp(184,196,frame)));
+                float w=SmoothStep(0,1,InverseLerp(21,44,frame))*(1-SmoothStep(0,1,InverseLerp(168,196,frame)));
                 if(w>0)Join(first,second,48,48,w);
             }
             if(take==Take.Salsa){
@@ -241,7 +312,7 @@ namespace Axis75.Gameplay {
                 }
                 float w=1-SmoothStep(0,1,InverseLerp(.21f,.31f,Vector3.Distance(first.rig.Joint(48).position,second.rig.Joint(14).position)));
                 if(w>0)Join(first,second,48,14,w);
-                if(partnerContacts)ResolveFingers();
+                if(partnerContacts){ResolveFingers();ApplySpacing(frame);}
             }
         }
         const int SamplesPerHand=40;
@@ -391,6 +462,11 @@ namespace Axis75.Gameplay {
                 var shoulder=r.Joint(k-4);var elbow=r.Joint(k-2);
                 var source=wrist.position-shoulder.position;
                 var aim=Vector3.Slerp(source,target-shoulder.position,w);
+                // Let go along the palm normal and withdraw before rolling the wrist.
+                if(take==Take.Handshake&&w<1){
+                    float release=4*w*(1-w)*(tr==a?1:-1);
+                    aim+=(side*.049f-axis*.069f)*release;
+                }
                 var pole=Quaternion.FromToRotation(source,aim)*(elbow.position-shoulder.position);
                 AxisRig.Solve(shoulder,elbow,wrist,shoulder.position+aim,pole);
                 wrist.rotation=Quaternion.Slerp(q,rot,w);

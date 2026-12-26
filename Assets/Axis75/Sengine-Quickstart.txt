@@ -1,5 +1,5 @@
 Sengine - the super engine
-Unity 6  |  v1.6.0  |  MIT
+Unity 6  |  v1.7.0  |  MIT
 
 Human activities: add AxisActivity to either Impact prefab and select an action.
 Add AxisGripDemo for grip guides. For motion capture, use AxisPerformance

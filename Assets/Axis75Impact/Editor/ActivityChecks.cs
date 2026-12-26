@@ -51,6 +51,7 @@ namespace Sengine.Editor {
                         if(take==AxisPerformance.Take.None)continue;
                         track.Play(take);
                         if(!track.Active||track.Frames<2)throw new Exception("Missing "+take);
+                        float peakAdjustment=0;
                         for(int f=0;f<track.Frames;f++){
                             track.Sample(f/120f);
                             if(!float.IsFinite(rig.Joint(0).position.sqrMagnitude+rig.Joint(48).position.sqrMagnitude))
@@ -68,8 +69,14 @@ namespace Sengine.Editor {
                                 if(!hair||hair.sharedMesh==original||hair.GetBlendShapeWeight(hair.sharedMesh.blendShapeCount-1)<99)
                                     throw new Exception("Missing hair compression");
                             }
+                            float change=track.PairAdjustment.magnitude;
+                            if(!float.IsFinite(change)||change>.25f||(take!=AxisPerformance.Take.Salsa&&change!=0))
+                                throw new Exception("Invalid pair correction at "+f);
+                            peakAdjustment=Mathf.Max(peakAdjustment,change);
                             samples++;
                         }
+                        if(take==AxisPerformance.Take.Salsa&&peakAdjustment<.01f)
+                            throw new Exception("Missing salsa calibration");
                     }
                     if(hair&&hair.sharedMesh!=original)throw new Exception("Hair mesh was not restored");
                     Debug.Log($"PERFORMANCE PASS {sex} {samples} frames");
